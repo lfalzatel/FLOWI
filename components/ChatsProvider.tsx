@@ -66,7 +66,7 @@ export function ChatsProvider({ children }: { children: ReactNode }) {
         // Con FLOWI en pantalla: aviso dentro de la app con sonido. Si no, el servidor manda la notificación
         // al celular (functions/index.js · avisarMensajeChat), también con la app cerrada.
         if (document.visibilityState === 'visible') {
-          push({ title, body });
+          push({ title, body, chatId: c.id, href: `/amigos/chat?u=${peer}` });
           playNotificationSound();
         }
       }

@@ -7,7 +7,7 @@
 //    los deja de mostrar apenas vencen. Un cambio de duración queda como aviso en la conversación (kind 'ttl').
 // Solo se puede escribir a un amigo aceptado (lo revisan las reglas). Los mensajes solo los ven los dos.
 // Bloqueo por chat: users/{uid}.lockedChats (lista de conversaciones que piden PIN o huella para abrirse).
-import { Timestamp, arrayRemove, arrayUnion, collection, doc, serverTimestamp, writeBatch, updateDoc } from 'firebase/firestore';
+import { Timestamp, arrayRemove, arrayUnion, collection, deleteDoc, doc, serverTimestamp, writeBatch, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { setDoc } from '@/lib/db';
 
@@ -40,6 +40,7 @@ export interface ChatMessage {
   createdAt: Timestamp | null;
   expiresAt?: Timestamp | null;
   kind?: 'ttl';   // aviso: alguien cambió la duración de los mensajes
+  editedAt?: Timestamp | null; // quien lo escribió lo corrigió
   ttl?: number;
 }
 
@@ -82,6 +83,25 @@ export async function sendChatMessage(myUid: string, otherUid: string, raw: stri
   }, { merge: true });
   batch.set(msgRef, { from: myUid, text, createdAt: serverTimestamp(), ...(expiresAt ? { expiresAt } : {}) });
   await batch.commit();
+}
+
+/** Corrige un mensaje propio. Si es el último de la conversación, también cambia el texto de la lista. */
+export async function editChatMessage(myUid: string, otherUid: string, msgId: string, raw: string, isLast: boolean) {
+  const text = raw.trim().slice(0, MAX_CHAT_TEXT);
+  if (!text) return;
+  const chatRef = doc(db, 'fl_chats', chatIdFor(myUid, otherUid));
+  const batch = writeBatch(db);
+  batch.update(doc(chatRef, 'messages', msgId), { text, editedAt: serverTimestamp() });
+  if (isLast) batch.update(chatRef, { lastText: text.slice(0, 140) });
+  await batch.commit();
+}
+
+/** Borra un mensaje propio para los dos. Si era el último, la lista muestra "Mensaje eliminado". */
+export async function deleteChatMessage(myUid: string, otherUid: string, msgId: string, isLast: boolean, deletedLabel: string) {
+  const chatRef = doc(db, 'fl_chats', chatIdFor(myUid, otherUid));
+  await deleteDoc(doc(chatRef, 'messages', msgId));
+  // Si ya no son amigos las reglas no dejan cambiar la lista; el mensaje igual queda borrado
+  if (isLast) await updateDoc(chatRef, { lastText: deletedLabel.slice(0, 140) }).catch(() => {});
 }
 
 /** Cambia cuánto duran los mensajes de la conversación (para los dos) y lo deja anotado en el chat. */

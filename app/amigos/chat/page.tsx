@@ -3,7 +3,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { Ban, ChevronLeft, Lock, MessageCircle, MoreVertical, Search, Send, Timer, Users, X } from 'lucide-react';
+import { Ban, Check, ChevronLeft, Lock, MessageCircle, MoreVertical, Pencil, Search, Send, Timer, Trash2, Users, X } from 'lucide-react';
+import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { blockUser, reportUser, unblockUser } from '@/lib/chatSafety';
 import { ChatLockGate, ChatOptionsSheet } from '@/components/chat/ChatExtras';
@@ -18,7 +19,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { Avatar } from '@/components/friends/Avatar';
 import { PublicProfile, getPublicProfile } from '@/lib/friends';
 import {
-  ChatMessage, MAX_CHAT_TEXT, chatIdFor, chatPeer, chatTime, isUnread, lastExpired, markChatRead, msgExpired, sendChatMessage,
+  ChatMessage, MAX_CHAT_TEXT, chatIdFor, deleteChatMessage, editChatMessage, chatPeer, chatTime, isUnread, lastExpired, markChatRead, msgExpired, sendChatMessage,
   setChatLocked, setChatTtl, setOpenChat, ttlLabel,
 } from '@/lib/chat';
 
@@ -184,7 +185,24 @@ function Conversation({ peerUid }: { peerUid: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const chat = chats.find(c => c.id === chatId);
+  // Tocar un mensaje propio muestra Editar / Eliminar
+  const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [toDelete, setToDelete] = useState<ChatMessage | null>(null);
+  // ¿Es el último mensaje de la conversación? (entonces también se corrige el texto de la lista de chats)
+  const isLastMsg = (m: ChatMessage) => {
+    const real = (messages || []).filter(x => x.kind !== 'ttl' && !msgExpired(x));
+    return chat?.lastFrom === uid && real[real.length - 1]?.id === m.id;
+  };
+  const startEdit = (m: ChatMessage) => { setSelected(null); setEditing(m); setText(m.text); setTimeout(() => inputRef.current?.focus(), 50); };
+  const cancelEdit = () => { setEditing(null); setText(''); };
+  const removeMsg = async (m: ChatMessage) => {
+    setToDelete(null); setError('');
+    try { await deleteChatMessage(uid, peerUid, m.id, isLastMsg(m), tr('Mensaje eliminado')); if (editing?.id === m.id) cancelEdit(); }
+    catch { setError(tr('No se pudo eliminar. Revisa tu conexión.')); }
+  };
   const ttl = chat?.ttl || 0;
   const isLocked = !!myProfile?.lockedChats?.includes(chatId);
   const [unlocked, setUnlocked] = useState(false);
@@ -260,6 +278,15 @@ function Conversation({ peerUid }: { peerUid: string }) {
     const t = text.trim();
     if (!t || sending || !uid) return;
     setSending(true); setError('');
+    if (editing) {
+      const m = editing;
+      try {
+        if (t !== m.text) await editChatMessage(uid, peerUid, m.id, t, isLastMsg(m));
+        setEditing(null); setText('');
+      } catch { setError(tr('No se pudo guardar el cambio. Revisa tu conexión.')); }
+      finally { setSending(false); }
+      return;
+    }
     setText('');
     try { await sendChatMessage(uid, peerUid, t, ttl); }
     catch (e: any) {
@@ -337,13 +364,27 @@ function Conversation({ peerUid }: { peerUid: string }) {
                                 : tr('{a} desactivó los mensajes temporales', { a: person.name.split(/\s+/)[0] }))}
                     </p>
                   ) : (
-                  <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[80%] px-3 py-2 text-sm whitespace-pre-wrap break-words ${isTech ? 'rounded-none' : 'rounded-2xl'} ${mine
+                  <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                    <div onClick={mine && canWrite ? () => setSelected(s => (s === m.id ? null : m.id)) : undefined}
+                         role={mine && canWrite ? 'button' : undefined} aria-label={mine && canWrite ? tr('Opciones del mensaje') : undefined}
+                         className={`max-w-[80%] px-3 py-2 text-sm whitespace-pre-wrap break-words ${mine && canWrite ? 'cursor-pointer select-none' : ''} ${editing?.id === m.id || selected === m.id ? 'ring-2 ring-accent/50' : ''} ${isTech ? 'rounded-none' : 'rounded-2xl'} ${mine
                       ? `bg-accent ${isLight ? 'text-white' : 'text-black'} ${isTech ? '' : 'rounded-br-md'}`
                       : `glass-card glass-static text-text-primary ${isTech ? '' : 'rounded-bl-md'}`}`}>
                       {m.text}
-                      <span className={`block text-[9px] mt-0.5 text-right ${mine ? 'opacity-70' : 'text-text-muted'}`}>{t ? new Date(t).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' }) : ''}</span>
+                      <span className={`block text-[9px] mt-0.5 text-right ${mine ? 'opacity-70' : 'text-text-muted'}`}>{m.editedAt ? `${tr('Editado')} · ` : ''}{t ? new Date(t).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' }) : ''}</span>
                     </div>
+                    {selected === m.id && (
+                      <div className={`mt-1 flex gap-1 p-1 glass-dropdown border border-glass-border/50 shadow-lg animate-slide-down ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                        <button type="button" onClick={() => startEdit(m)}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-glass ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                          <Pencil className="w-3.5 h-3.5" /> {tr('Editar')}
+                        </button>
+                        <button type="button" onClick={() => { setSelected(null); setToDelete(m); }}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-400/10 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                          <Trash2 className="w-3.5 h-3.5" /> {tr('Eliminar')}
+                        </button>
+                      </div>
+                    )}
                   </div>
                   )}
                 </div>
@@ -360,15 +401,24 @@ function Conversation({ peerUid }: { peerUid: string }) {
              style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           <div className="max-w-2xl mx-auto px-4 pt-3">
             {error && <p className="text-xs text-amber-300 mb-2">{error}</p>}
+            {editing && (
+              <div className="flex items-center gap-2 mb-2 pl-3 border-l-2 border-accent">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11px] font-semibold text-accent">{tr('Editando mensaje')}</p>
+                  <p className="text-xs text-text-muted truncate">{editing.text}</p>
+                </div>
+                <button type="button" onClick={cancelEdit} aria-label={tr('Cancelar')} className="p-1.5 text-text-muted hover:text-text-primary"><X className="w-4 h-4" /></button>
+              </div>
+            )}
             {canWrite || !ready ? (
               <form onSubmit={e => { e.preventDefault(); send(); }} className="flex items-end gap-2">
-                <textarea value={text} onChange={e => setText(e.target.value.slice(0, MAX_CHAT_TEXT))} rows={1}
+                <textarea ref={inputRef} value={text} onChange={e => setText(e.target.value.slice(0, MAX_CHAT_TEXT))} rows={1}
                           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }}
                           placeholder={tr('Escribe un mensaje…')} aria-label={tr('Mensaje')}
                           className={`flex-1 min-w-0 max-h-32 resize-none px-3 py-2.5 bg-glass border border-glass-border text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent/60 ${box}`} />
-                <button type="submit" disabled={!text.trim() || sending || !canWrite} aria-label={tr('Enviar')}
+                <button type="submit" disabled={!text.trim() || sending || !canWrite} aria-label={editing ? tr('Guardar cambio') : tr('Enviar')}
                         className={`w-11 h-11 shrink-0 flex items-center justify-center bg-gradient-to-br from-accent to-accent-dim ${isLight ? 'text-white' : 'text-black'} disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-full'}`}>
-                  <Send className="w-5 h-5" />
+                  {editing ? <Check className="w-5 h-5" /> : <Send className="w-5 h-5" />}
                 </button>
               </form>
             ) : isBlocked ? (
@@ -384,6 +434,10 @@ function Conversation({ peerUid }: { peerUid: string }) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog isOpen={!!toDelete} title={tr('¿Eliminar mensaje?')}
+        message={tr('Se borra para los dos. No se puede deshacer.')} confirmText={tr('Eliminar')} cancelText={tr('Cancelar')}
+        onConfirm={() => toDelete && removeMsg(toDelete)} onCancel={() => setToDelete(null)} />
 
       {showOptions && uid && (
         <ChatOptionsSheet uid={uid} peerName={person.name} locked={isLocked} ttl={ttl} blocked={isBlocked} isTech={isTech} onClose={() => setShowOptions(false)}

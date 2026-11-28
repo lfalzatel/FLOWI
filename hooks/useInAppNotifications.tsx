@@ -6,6 +6,8 @@ export interface InAppNotif {
   title: string;
   body?: string;
   reminderId?: string;
+  href?: string;   // al tocar el aviso abre esta página (p. ej. el chat)
+  chatId?: string; // mensaje de un amigo: sale como aviso emergente, pero en la campanita ya está la tarjeta del chat
   ts: number;
 }
 

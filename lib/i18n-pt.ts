@@ -3124,4 +3124,14 @@ export const PT: Record<string, string> = {
   'Algo falló en FLOWI': 'Algo falhou no FLOWI',
   'Tus datos están a salvo. Toma una captura de esta pantalla y envíasela al soporte para arreglarlo.': 'Os teus dados estão seguros. Faz uma captura deste ecrã e envia-a ao suporte para o corrigirmos.',
   'Volver a abrir FLOWI': 'Voltar a abrir o FLOWI',
+  // Chat: editar y eliminar mensajes
+  'Mensaje eliminado': 'Mensagem eliminada',
+  'No se pudo eliminar. Revisa tu conexión.': 'Não foi possível eliminar. Verifica a tua ligação.',
+  'No se pudo guardar el cambio. Revisa tu conexión.': 'Não foi possível guardar a alteração. Verifica a tua ligação.',
+  'Opciones del mensaje': 'Opções da mensagem',
+  'Editado': 'Editada',
+  'Editando mensaje': 'A editar mensagem',
+  'Guardar cambio': 'Guardar alteração',
+  '¿Eliminar mensaje?': 'Eliminar mensagem?',
+  'Se borra para los dos. No se puede deshacer.': 'É apagada para os dois. Não se pode desfazer.',
 };
