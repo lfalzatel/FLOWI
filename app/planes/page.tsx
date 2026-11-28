@@ -14,6 +14,7 @@ import { LinkAccountModal } from '@/components/layout/GuestBanner';
 import { Header } from '@/components/layout/Header';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { FREE_LIMITS, INTL_PLANS, PLANS, PlanOption, usePlan } from '@/lib/plans';
+import { PlayPlans } from '@/components/plans/PlayPlans';
 import { openPaddleCheckout, paddleReady } from '@/lib/paddle';
 import { confirmPayment, payPlan } from '@/lib/wompi';
 import { formatCurrency } from '@/lib/format';
@@ -158,9 +159,7 @@ export default function PlanesPage() {
         </div>
 
         {playStore && (
-          <p data-tour="plans-play" className={`text-xs text-center text-text-secondary leading-relaxed p-3 border border-glass-border ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
-            {tr('En la app de Play Store todavía no se puede adquirir Premium. Si ya lo tienes, sigue activo en todos tus dispositivos.')}
-          </p>
+          <PlayPlans isTech={isTech} light={theme === 'light' || theme === 'nova'} premium={premium} onNeedAccount={() => setNeedLink(true)} />
         )}
 
         {!playStore && intlAvailable && (
