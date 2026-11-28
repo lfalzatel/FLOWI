@@ -62,7 +62,8 @@ export function Header() {
     };
   }, [showLogoModal]);
 
-  const { notifications } = useInAppNotifications();
+  // Los mensajes de chat ya salen en la campanita como tarjeta con la foto (unreadChats): no repetirlos
+  const notifications = useInAppNotifications().notifications.filter(n => !n.chatId);
   const { incoming: friendRequests, friends } = useFriends(); // solicitudes de amistad sin responder
   const { chats } = useChats();
   const { user, profile } = useAuth();

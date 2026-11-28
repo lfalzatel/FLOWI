@@ -222,7 +222,7 @@ service cloud.firestore {
 
     // ── Chat entre amigos (lib/chat.ts) ──
     // id = "{a}_{b}" (los dos uid en orden). Solo los dos lo leen. Para escribir hay que ser amigos aceptados.
-    // Cada mensaje: { from, text, createdAt, expiresAt? } y no se puede editar; quien lo escribió lo puede borrar.
+    // Cada mensaje: { from, text, createdAt, expiresAt?, editedAt? }. Quien lo escribió lo puede corregir (solo el texto) o borrar.
     // ttl = duración de los mensajes temporales (0, 24 h, 7 días o 90 días); un cambio deja un aviso (kind 'ttl').
     function chatKeys() { return ['users', 'lastText', 'lastFrom', 'lastAt', 'lastExpiresAt', 'read', 'ttl']; }
     function validChatTtl(d) { return !('ttl' in d) || d.ttl in [0, 86400, 604800, 7776000]; }
@@ -267,6 +267,15 @@ service cloud.firestore {
               : (request.resource.data.text.size() > 0 && !('ttl' in request.resource.data)))
           && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt is timestamp)
           && request.resource.data.createdAt == request.time
+          && friendsAccepted(chatId.split('_')[0], chatId.split('_')[1])
+          && notBlocked(chatId.split('_')[0], chatId.split('_')[1]);
+        allow update: if signedIn()
+          && resource.data.from == request.auth.uid
+          && resource.data.get('kind', '') != 'ttl'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.editedAt == request.time
           && friendsAccepted(chatId.split('_')[0], chatId.split('_')[1])
           && notBlocked(chatId.split('_')[0], chatId.split('_')[1]);
         allow delete: if signedIn() && resource.data.from == request.auth.uid;
