@@ -31,6 +31,7 @@ export interface Chat {
   lastExpiresAt?: Timestamp | null; // el último mensaje es temporal y vence entonces
   read?: Record<string, Timestamp | null>;
   ttl?: number;
+  cleared?: Record<string, Timestamp | null>; // cuándo vació cada uno la conversación (solo para esa persona)
 }
 
 export interface ChatMessage {
@@ -103,6 +104,13 @@ export async function deleteChatMessage(myUid: string, otherUid: string, msgId: 
   // Si ya no son amigos las reglas no dejan cambiar la lista; el mensaje igual queda borrado
   if (isLast) await updateDoc(chatRef, { lastText: deletedLabel.slice(0, 140) }).catch(() => {});
 }
+
+/** Momento en que vacié la conversación (0 si nunca): los mensajes anteriores ya no los veo. */
+export const clearedAt = (c: Chat | undefined, myUid: string) => ms(c?.cleared?.[myUid]);
+
+/** Vacía la conversación solo para mí (la otra persona la sigue viendo completa). */
+export const clearChatForMe = (chatId: string, myUid: string) =>
+  updateDoc(doc(db, 'fl_chats', chatId), { [`cleared.${myUid}`]: serverTimestamp() });
 
 /** Cambia cuánto duran los mensajes de la conversación (para los dos) y lo deja anotado en el chat. */
 export async function setChatTtl(myUid: string, otherUid: string, ttlSec: number) {

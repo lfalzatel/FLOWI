@@ -19,7 +19,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { Avatar } from '@/components/friends/Avatar';
 import { PublicProfile, getPublicProfile } from '@/lib/friends';
 import {
-  ChatMessage, MAX_CHAT_TEXT, chatIdFor, deleteChatMessage, editChatMessage, chatPeer, chatTime, isUnread, lastExpired, markChatRead, msgExpired, sendChatMessage,
+  ChatMessage, MAX_CHAT_TEXT, chatIdFor, clearChatForMe, clearedAt, deleteChatMessage, editChatMessage, chatPeer, chatTime, isUnread, lastExpired, markChatRead, msgExpired, sendChatMessage,
   setChatLocked, setChatTtl, setOpenChat, ttlLabel,
 } from '@/lib/chat';
 
@@ -143,6 +143,7 @@ function ChatList() {
                             {!c ? tr('Toca para escribirle')
                               : isLocked ? tr('Chat bloqueado')
                               : lastExpired(c) ? tr('Mensaje temporal vencido')
+                              : chatTime(c.lastAt) <= clearedAt(c, uid) ? ''
                               : `${c.lastFrom === uid ? `${tr('Tú')}: ` : ''}${c.lastText || ''}`}
                           </p>
                         </div>
@@ -191,6 +192,8 @@ function Conversation({ peerUid }: { peerUid: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [toDelete, setToDelete] = useState<ChatMessage | null>(null);
+  const [askClear, setAskClear] = useState(false);
+  const clearedMs = clearedAt(chat, uid);
   // ¿Es el último mensaje de la conversación? (entonces también se corrige el texto de la lista de chats)
   const isLastMsg = (m: ChatMessage) => {
     const real = (messages || []).filter(x => x.kind !== 'ttl' && !msgExpired(x));
@@ -336,13 +339,13 @@ function Conversation({ peerUid }: { peerUid: string }) {
           <div className="min-h-full flex flex-col justify-end gap-1.5 pb-3">
             {messages === null ? (
               <div className="flex justify-center py-6"><div className="w-6 h-6 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>
-            ) : !messages.length ? (
+            ) : !messages.some(m => chatTime(m.createdAt) > clearedMs) ? (
               <div className={`glass-card glass-static p-5 text-center space-y-1 ${box}`}>
                 <MessageCircle className="w-9 h-9 text-accent/40 mx-auto" />
                 <p className="text-sm text-text-primary">{tr('Escríbele a {a}', { a: person.name.split(/\s+/)[0] })}</p>
                 <p className="text-[11px] text-text-muted">{tr('Le llega al instante dentro de FLOWI.')}</p>
               </div>
-            ) : messages.filter(m => !msgExpired(m)).map((m, i, shown) => {
+            ) : messages.filter(m => !msgExpired(m) && chatTime(m.createdAt) > clearedMs).map((m, i, shown) => {
               const mine = m.from === uid;
               const t = chatTime(m.createdAt);
               const prevT = i ? chatTime(shown[i - 1].createdAt) : 0;
@@ -438,9 +441,15 @@ function Conversation({ peerUid }: { peerUid: string }) {
       <ConfirmDialog isOpen={!!toDelete} title={tr('¿Eliminar mensaje?')}
         message={tr('Se borra para los dos. No se puede deshacer.')} confirmText={tr('Eliminar')} cancelText={tr('Cancelar')}
         onConfirm={() => toDelete && removeMsg(toDelete)} onCancel={() => setToDelete(null)} />
+      <ConfirmDialog isOpen={askClear} title={tr('¿Vaciar chat?')}
+        message={tr('Se borran todos los mensajes de esta conversación solo para ti. {a} los sigue viendo. No se puede deshacer.', { a: person.name.split(/\s+/)[0] })}
+        confirmText={tr('Vaciar')} cancelText={tr('Cancelar')}
+        onConfirm={async () => { setAskClear(false); setError(''); try { await clearChatForMe(chatId, uid); } catch { setError(tr('No se pudo vaciar el chat. Revisa tu conexión.')); } }}
+        onCancel={() => setAskClear(false)} />
 
       {showOptions && uid && (
         <ChatOptionsSheet uid={uid} peerName={person.name} locked={isLocked} ttl={ttl} blocked={isBlocked} isTech={isTech} onClose={() => setShowOptions(false)}
+          onClear={chat ? () => { setShowOptions(false); setAskClear(true); } : undefined}
           onBlock={async (v) => { if (v) await blockUser(uid, peerUid); else await unblockUser(uid, peerUid); setShowOptions(false); }}
           onReport={async (reason, details, alsoBlock) => {
             await reportUser({ myUid: uid, myName: myProfile?.name || user?.displayName || '', otherUid: peerUid, otherName: person.name,

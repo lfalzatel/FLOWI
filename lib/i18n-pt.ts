@@ -3141,4 +3141,10 @@ export const PT: Record<string, string> = {
   'Guardar cambio': 'Guardar alteração',
   '¿Eliminar mensaje?': 'Eliminar mensagem?',
   'Se borra para los dos. No se puede deshacer.': 'É apagada para os dois. Não se pode desfazer.',
+  'Vaciar chat': 'Limpar conversa',
+  'Borra la conversación solo para ti. {a} la sigue viendo.': 'Apaga a conversa só para ti. {a} continua a vê-la.',
+  '¿Vaciar chat?': 'Limpar conversa?',
+  'Se borran todos los mensajes de esta conversación solo para ti. {a} los sigue viendo. No se puede deshacer.': 'Todas as mensagens desta conversa são apagadas só para ti. {a} continua a vê-las. Não se pode desfazer.',
+  'Vaciar': 'Limpar',
+  'No se pudo vaciar el chat. Revisa tu conexión.': 'Não foi possível limpar a conversa. Verifica a tua ligação.',
 };

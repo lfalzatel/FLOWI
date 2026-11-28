@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { Ban, Check, Flag, Lock, LockOpen, Timer, X } from 'lucide-react';
+import { Ban, Check, Eraser, Flag, Lock, LockOpen, Timer, X } from 'lucide-react';
 import { REPORT_REASONS } from '@/lib/chatSafety';
 import { tr } from '@/lib/i18n';
 import { checkPin, getLock, verifyBiometric } from '@/lib/appLock';
@@ -61,13 +61,14 @@ export function ChatLockGate({ uid, name, isTech, onUnlock }: { uid: string; nam
 
 // Opciones de la conversación: bloquear el chat, la duración de los mensajes, bloquear al contacto y reportarlo
 // demo: la abre el tutorial para mostrarla (nada se guarda); demoReport la muestra con el formulario de denuncia abierto
-export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, isTech, onLock, onTtl, onBlock, onReport, onClose, demo = false, demoReport = false }: {
+export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, isTech, onLock, onTtl, onBlock, onReport, onClose, onClear, demo = false, demoReport = false }: {
   uid: string; peerName: string; locked: boolean; ttl: number; blocked: boolean; isTech: boolean;
   demo?: boolean; demoReport?: boolean;
   onLock: (v: boolean) => Promise<void>; onTtl: (sec: number) => Promise<void>;
   onBlock: (v: boolean) => Promise<void>;
   onReport: (reason: string, details: string, alsoBlock: boolean) => Promise<void>;
   onClose: () => void;
+  onClear?: () => void; // abre la confirmación de "Vaciar chat"
 }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -126,6 +127,16 @@ export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, isTech, 
         </section>
         {/* Bloquear contacto y reportar (como en WhatsApp) */}
         <section className="space-y-2 pt-1 border-t border-glass-border">
+          {onClear && (
+            <button type="button" disabled={busy} onClick={() => { if (!demo) onClear(); }}
+                    className={`w-full flex items-center gap-3 p-3 border text-left disabled:opacity-60 border-glass-border hover:bg-white/5 ${box}`}>
+              <Eraser className="w-5 h-5 text-red-400 shrink-0" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-semibold text-red-400">{tr('Vaciar chat')}</span>
+                <span className="block text-[11px] text-text-muted">{tr('Borra la conversación solo para ti. {a} la sigue viendo.', { a: first })}</span>
+              </span>
+            </button>
+          )}
           <button type="button" data-tour="chat-opt-block" disabled={busy} onClick={() => run(() => onBlock(!blocked))}
                   className={`w-full flex items-center gap-3 p-3 border text-left disabled:opacity-60 ${box} ${blocked ? 'border-red-400/50 bg-red-500/10' : 'border-glass-border hover:bg-white/5'}`}>
             <Ban className="w-5 h-5 text-red-400 shrink-0" />
