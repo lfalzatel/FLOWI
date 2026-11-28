@@ -1,6 +1,6 @@
 # Subir una versión nueva del paquete Android (prueba cerrada de Google Play)
 
-Versión actual preparada: **1.0.1 (código 2)** — arregla "Compartir con FLOWI" desde el banco.
+Versión actual preparada: **1.0.2 (código 3)** — cobros de Google Play (Play Billing) y una sola ventana de FLOWI en Recientes (launch handler).
 
 ## 1. Generar el archivo firmado (lo hace Luis: escribe la contraseña de la llave)
 
@@ -22,7 +22,7 @@ C:\Users\hp\.bubblewrap\cli\node_modules\.bin\bubblewrap.cmd build
 
 1. Play Console → FLOWI → **Pruebas → Prueba cerrada** → la pista que ya existe → **Crear versión nueva**.
 2. En "App bundles" → **Subir** → elegir `D:\Usuario\Downloads\Apps\FLOWI\android\app-release-bundle.aab`.
-3. Notas de la versión (es-419): `Arreglo: compartir comprobantes del banco a FLOWI.` (en-US: `Fix: sharing bank receipts to FLOWI.`)
+3. Notas de la versión (es-419): `Pagos con Google Play y FLOWI se abre en una sola ventana.` (en-US: `Google Play payments and FLOWI opens in a single window.`)
 4. **Siguiente → Guardar → Enviar a revisión**. Cuando Google la apruebe, en el celular: Play Store → FLOWI → **Actualizar**.
 
 ## Si cambias algo en twa-manifest.json
