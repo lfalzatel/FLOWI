@@ -64,6 +64,7 @@ export function Header() {
 
   // Los mensajes de chat ya salen en la campanita como tarjeta con la foto (unreadChats): no repetirlos
   const { notifications: allInApp, dismiss: dismissInApp } = useInAppNotifications();
+  const clearInApp = () => allInApp.filter(n => !n.chatId).forEach(n => dismissInApp(n.id));
   const notifications = allInApp.filter(n => !n.chatId);
   const { incoming: friendRequests, friends } = useFriends(); // solicitudes de amistad sin responder
   const { chats } = useChats();
@@ -86,6 +87,8 @@ export function Header() {
     }
     
     const clickOut = (e: MouseEvent) => {
+      // Si lo tocado ya no está en la pantalla (p. ej. la X de un aviso que se acaba de borrar), no cerrar
+      if (!(e.target as Element).isConnected) return;
       if (!(e.target as Element).closest('#notif-dropdown') && !(e.target as Element).closest('#notif-bell')) {
         setShowDropdown(false);
       }
@@ -362,6 +365,14 @@ export function Header() {
                     </div>
                   ))}
                   {/* Alertas inmediatas (InApp) */}
+                  {notifications.length > 1 && (
+                    <div className="flex justify-end px-1 pb-1">
+                      <button type="button" onClick={clearInApp}
+                              className={`text-[11px] font-semibold text-text-muted hover:text-text-primary ${isTechTheme ? 'font-mono uppercase' : ''}`}>
+                        {tr('Borrar todos')}
+                      </button>
+                    </div>
+                  )}
                   {notifications.map(n => (
                     <div key={n.id} className={`p-3 bg-accent/10 mb-2 flex gap-3 items-start border border-accent/20 ${isTechTheme ? 'rounded-none border-l-4 border-l-accent' : 'rounded-xl'}`}>
                       <div className="w-7 h-7 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">

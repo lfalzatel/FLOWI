@@ -1018,6 +1018,7 @@ export const EN: Record<string, string> = {
   'Suscribirme': "Subscribe",
   'Se cobra con tu cuenta de Google Play y se renueva sola cada mes o cada año. Puedes cancelarla cuando quieras en Play Store → Pagos y suscripciones.': "Charged to your Google Play account and renews automatically every month or year. Cancel anytime in Play Store → Payments & subscriptions.",
   'Toca atrás otra vez para salir': 'Press back again to exit',
+  'Borrar todos': 'Clear all',
   'Ejemplo': 'Example',
   'Ver ejemplos de alertas de presupuesto': 'See sample budget alerts',
   'Este mes gastas más en {cat}': "You're spending more on {cat} this month",
