@@ -128,7 +128,7 @@ export const PAGE_TOURS: Record<PageTourId, TourStep[]> = lazyT(() => ({
     { title: tr('Tus gastos'), text: tr('Aquí está la lista completa de lo que sale. Arriba ves el total del período y abajo cada gasto, del más reciente al más antiguo.') },
     ...PLUS_STEPS(tr('Nuevo gasto'), tr('"almuerzo veinte mil y tinto tres mil"')),
     ...EXPENSE_STEPS(),
-    { open: 'expense', target: 'exp-save', title: tr('Guarda'), text: tr('Revisa y toca Añadir gasto. Con "Guardar y otro" el formulario queda listo para el siguiente.') },
+    { open: 'expense', target: 'exp-save', title: tr('Guarda'), text: tr('Revisa y toca Guardar gasto. Con "Guardar y otro" el formulario queda listo para el siguiente.') },
     { target: 'search', title: tr('Busca'), text: tr('Usa el buscador por categoría, descripción o valor para encontrar un gasto.') },
     { open: 'edit', target: 'exp-save', title: tr('Edita un gasto'), text: tr('Al tocar un gasto de la lista se abre así, con sus datos. Cambia lo que necesites y toca Guardar Cambios.') },
     { open: 'edit', target: 'exp-edit-actions|exp-delete', title: tr('Bórralo o pásalo a deuda'), text: tr('Toca Eliminar si fue un error (te pido confirmar), o pásalo a deuda si todavía no lo pagaste.') },

@@ -1116,7 +1116,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 disabled={loading || !(amountNum > 0) || needsCategory || (!!sharedInfo && sharedMine < 0)}
                 className={`flex-1 py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent hover:bg-accent/30 uppercase tracking-widest' : `rounded-xl bg-accent text-white hover:bg-accent/90`}`}
               >
-                {loading ? t('Guardando...') : transactionToEdit ? t('Guardar Cambios') : (type === 'gasto' ? t('Añadir gasto') : t('Añadir ingreso'))}
+                {loading ? t('Guardando...') : transactionToEdit ? t('Guardar Cambios') : (type === 'gasto' ? t('Guardar gasto') : t('Guardar ingreso'))}
               </button>
               {!transactionToEdit && (
                 // Guarda y deja el formulario listo para el siguiente (mismo tipo, fecha y forma de pago)
