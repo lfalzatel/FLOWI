@@ -1,7 +1,7 @@
 // Cobro de Premium con Google Play (solo en la app instalada desde Play Store).
 // La app de Android trae el puente de cobros de Google (Digital Goods API + Payment Request). Cada
 // suscripción de Play Console es un producto con UN solo plan básico, porque el puente compra la
-// primera oferta del producto: flowi_premium = mensual y flowi_premium_anual = anual.
+// primera oferta del producto: flowi_premium = anual y flowi_premium_mensual = mensual.
 // La compra la confirma el servidor con Google (función playVerificar) antes de activar Premium.
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { app } from '@/lib/firebase';
@@ -16,8 +16,8 @@ export interface PlayProduct {
 
 // Debe coincidir con PLAY_PRODUCTS de functions/index.js y con Play Console
 export const PLAY_PRODUCTS: PlayProduct[] = [
-  { productId: 'flowi_premium', plan: 'mensual', months: 1 },
-  { productId: 'flowi_premium_anual', plan: 'anual', months: 12 },
+  { productId: 'flowi_premium_mensual', plan: 'mensual', months: 1 },
+  { productId: 'flowi_premium', plan: 'anual', months: 12 },
 ];
 
 export interface PlayPrice { productId: string; title: string; price: string }
