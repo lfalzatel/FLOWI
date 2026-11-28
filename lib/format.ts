@@ -46,3 +46,13 @@ export function formatCurrency(amount: number, currencyCode?: string): string {
     maximumFractionDigits: hasCents(currencyInfo.code) ? 2 : 0,
   }).format(amount);
 }
+
+/** Símbolo corto de la moneda para los campos de dinero: "$", "€", "£", "R$", "¥". */
+export function currencySymbol(currencyCode?: string): string {
+  const code = currencyCode || defaultCurrency();
+  try {
+    const part = new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0).find(p => p.type === 'currency');
+    return part?.value || '$';
+  } catch { return '$'; }
+}

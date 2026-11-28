@@ -32,6 +32,7 @@ import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
 import { getLocalDateString } from '@/lib/dateUtils';
+import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 // ── Piezas comunes ───────────────────────────────────────────────────────
 export function useStyles() {
@@ -90,6 +91,7 @@ export function AccountFormModal(props: AccountFormProps) {
 function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, onCreated }: AccountFormProps) {
   const s = useStyles();
   const { user } = useAuth();
+  const sym = useCurrencySymbol(); // símbolo de la moneda en los campos de dinero
   const isFirst = !accounts.some(a => !a.archived);
   const [name, setName] = useState(account?.name || initial?.name || '');
   const [kind, setKind] = useState<AccountKind>(account?.kind || initial?.kind || 'banco');
@@ -182,7 +184,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
       {!account && (
         <div data-tour="acc-balance">
           <label htmlFor="acc-balance" className={s.label}>{kind === 'credito' ? tr('¿Cuánto debes hoy en la tarjeta?') : initial ? `¿Cuánto tenías en ${name || 'esta cuenta'} antes de este movimiento?` : tr('¿Cuánto tienes hoy en esta cuenta?')}</label>
-          <input id="acc-balance" type="text" autoComplete="off" inputMode="decimal" placeholder="$ 0" value={balance}
+          <input id="acc-balance" type="text" autoComplete="off" inputMode="decimal" placeholder={`${sym} 0`} value={balance}
                  onChange={(e) => setBalance(formatMoneyInput(e.target.value))} className={`${s.input} font-bold`} />
           <p className={s.hint}>{tr('Míralo en la app del banco. Desde hoy, tus gastos e ingresos de esta cuenta lo van moviendo.')}</p>
         </div>
@@ -191,7 +193,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
       {kind === 'credito' && (
         <div>
           <label htmlFor="acc-limit" className={s.label}>{tr('Cupo de la tarjeta (opcional)')}</label>
-          <input id="acc-limit" type="text" autoComplete="off" inputMode="decimal" placeholder="$ 0" value={limit}
+          <input id="acc-limit" type="text" autoComplete="off" inputMode="decimal" placeholder={`${sym} 0`} value={limit}
                  onChange={(e) => setLimit(formatMoneyInput(e.target.value))} className={`${s.input} font-bold`} />
           <p className={s.hint}>{tr('Con el cupo, FLOWI te muestra cuánto te queda disponible para usar.')}</p>
         </div>

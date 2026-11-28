@@ -12,6 +12,7 @@ import { GOAL_EMOJIS, PRIORITY_LABEL } from '@/lib/goals';
 import { useInvestments } from '@/hooks/useInvestments';
 import { investmentValue, kindOf } from '@/lib/investments';
 import { formatCurrency } from '@/lib/format';
+import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 // Montos con separador de miles mientras se escribe ("1.500.000")
 export const formatAmountInput = (value: number | string) => {
@@ -37,6 +38,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
+  const sym = useCurrencySymbol(); // símbolo de la moneda en los campos de dinero
 
   const [name, setName] = useState(goal?.name || '');
   const [emoji, setEmoji] = useState(goal?.emoji || '🎯');
@@ -133,7 +135,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
             <div className="grid grid-cols-2 gap-3" data-tour="goal-amounts">
               <div>
                 <label htmlFor="goal-target" className={labelClass}>{tr('Valor de la meta')}</label>
-                <input autoComplete="off" id="goal-target" type="text" inputMode="numeric" placeholder="$ 0" value={target}
+                <input autoComplete="off" id="goal-target" type="text" inputMode="numeric" placeholder={`${sym} 0`} value={target}
                        onChange={(e) => setTarget(formatAmountInput(e.target.value))} className={`${inputClass} font-bold`} required />
               </div>
               <div>
@@ -141,7 +143,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
                 {linkedInv ? (
                   <div className={`${inputClass} text-text-secondary`}>{formatCurrency(Math.round(investmentValue(linkedInv).value), 'COP')}</div>
                 ) : (
-                  <input autoComplete="off" id="goal-saved" type="text" inputMode="numeric" placeholder="$ 0" value={saved}
+                  <input autoComplete="off" id="goal-saved" type="text" inputMode="numeric" placeholder={`${sym} 0`} value={saved}
                          onChange={(e) => setSaved(formatAmountInput(e.target.value))} className={inputClass} />
                 )}
               </div>

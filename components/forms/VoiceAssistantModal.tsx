@@ -41,6 +41,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
 import { AiConnectGuide } from '@/components/settings/AiConnectGuide';
 import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
+import { CurrencySign } from '@/hooks/useCurrencySymbol';
 
 interface VoiceAssistantModalProps {
   onClose: () => void;
@@ -1221,7 +1222,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                           <div>
                             <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Monto')}</label>
                             <div className="relative flex items-center">
-                              <span className="absolute left-2 text-xs font-bold text-accent">$</span>
+                              <span className="absolute left-2 text-xs font-bold text-accent"><CurrencySign /></span>
                               <input autoComplete="off" 
                                 type="number"
                                 value={res.amount || ''}
