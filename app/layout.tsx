@@ -61,6 +61,7 @@ import { SharedLinksProvider } from '@/components/SharedLinksProvider';
 import { InAppNotificationProvider } from '@/hooks/useInAppNotifications';
 import { ReminderWatcher } from '@/components/reminders/ReminderWatcher';
 import { SmartAlertWatcher } from '@/components/alerts/SmartAlertWatcher';
+import { AppGestures } from '@/components/layout/AppGestures';
 import { NotificationPrompter } from '@/components/notifications/NotificationPrompter';
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher';
 import { LimitPrompter } from '@/components/plans/LimitPrompter';
@@ -101,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <NavTracker />
               <ReminderWatcher />
               <SmartAlertWatcher />
+              <AppGestures />
               <NotificationPrompter />
               <UpdateWatcher />
               <LimitPrompter />
