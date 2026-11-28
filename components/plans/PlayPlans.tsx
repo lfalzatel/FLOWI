@@ -1,0 +1,98 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { Crown, Loader2 } from 'lucide-react';
+import { tr, currentLocale } from '@/lib/i18n';
+import { useAuth } from '@/hooks/useAuth';
+import { buyWithPlay, getPlayPrices, getPlayService, PLAY_PRODUCTS, syncPlayPurchases, type PlayPrice } from '@/lib/playBilling';
+
+// Planes de Premium dentro de la app de Play Store: se pagan con Google Play (suscripción que se
+// renueva sola y se cancela desde Play Store). Si la app instalada es anterior a la 1.0.2 (sin el
+// puente de cobros), se pide actualizarla.
+export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
+  isTech: boolean; light: boolean; premium: boolean; onNeedAccount: () => void;
+}) {
+  const { user } = useAuth();
+  const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [prices, setPrices] = useState<PlayPrice[]>([]);
+  const [selected, setSelected] = useState('flowi_premium_anual');
+  const [paying, setPaying] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const service = await getPlayService();
+      if (!service) { if (alive) setState('unavailable'); return; }
+      try {
+        const p = await getPlayPrices(service, currentLocale());
+        if (!alive) return;
+        setPrices(p);
+        setState(p.length ? 'ready' : 'unavailable');
+        if (user && !user.isAnonymous) syncPlayPurchases(service).catch(() => {});
+      } catch (e) {
+        console.warn('Precios de Google Play:', e);
+        if (alive) setState('unavailable');
+      }
+    })();
+    return () => { alive = false; };
+  }, [user]);
+
+  const buy = async () => {
+    if (!user || user.isAnonymous) { onNeedAccount(); return; }
+    setPaying(true);
+    setMessage(null);
+    try {
+      const r = await buyWithPlay(selected, user.uid);
+      if (r) setMessage({ ok: true, text: tr('¡Listo! Ya tienes FLOWI Premium.') });
+    } catch (e) {
+      console.error('Pago Google Play:', e);
+      setMessage({ ok: false, text: tr('No se pudo completar el pago con Google Play. Si se hizo el cobro, Premium se activa solo en unos minutos.') });
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const rounded = isTech ? 'rounded-none' : 'rounded-2xl';
+  if (state === 'loading') {
+    return <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-accent" /></div>;
+  }
+  if (state === 'unavailable') {
+    return (
+      <p data-tour="plans-play" className={`text-xs text-center text-text-secondary leading-relaxed p-3 border border-glass-border ${rounded}`}>
+        {tr('Para adquirir Premium aquí, actualiza FLOWI desde Play Store. Si ya lo tienes, sigue activo en todos tus dispositivos.')}
+      </p>
+    );
+  }
+
+  const current = prices.find(p => p.productId === selected) ?? prices[0];
+  const label = (id: string) => (PLAY_PRODUCTS.find(p => p.productId === id)?.plan === 'anual' ? tr('Anual') : tr('Mensual'));
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2" data-tour="plans-options">
+        {PLAY_PRODUCTS.map(prod => {
+          const price = prices.find(p => p.productId === prod.productId);
+          if (!price) return null;
+          const on = prod.productId === current.productId;
+          return (
+            <button key={prod.productId} type="button" onClick={() => setSelected(prod.productId)}
+                    className={`relative p-3 text-center border transition-all active:scale-[0.97] ${rounded} ${on ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
+              {prod.plan === 'anual' && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Recomendado')}</span>}
+              <p className="text-[11px] font-semibold text-text-secondary">{label(prod.productId)}</p>
+              <p className={`text-base font-bold ${on ? 'text-accent' : 'text-text-primary'}`}>{price.price}</p>
+              <p className="text-[10px] text-text-muted">{prod.plan === 'anual' ? tr('por año') : tr('por mes')}</p>
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" data-tour="plans-pay" onClick={buy} disabled={paying}
+              className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-wider text-sm' : `rounded-2xl bg-accent ${light ? 'text-white' : 'text-black'}`}`}>
+        {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
+        {premium ? tr('Cambiar plan') : tr('Suscribirme')} · {current.price}
+      </button>
+      {message && <p className={`text-sm text-center ${message.ok ? 'text-accent' : 'text-red-400'}`}>{message.text}</p>}
+      <p className="text-[11px] text-text-muted text-center leading-relaxed">
+        {tr('Se cobra con tu cuenta de Google Play y se renueva sola cada mes o cada año. Puedes cancelarla cuando quieras en Play Store → Pagos y suscripciones.')}
+      </p>
+    </>
+  );
+}

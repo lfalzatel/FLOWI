@@ -196,6 +196,64 @@ exports.paddleEventos = onRequest({ secrets: [PADDLE_WEBHOOK_SECRET], region: 'u
 });
 } // fin de PADDLE_ENABLED
 
+// Suscripción de Google Play (app de Play Store): la app manda el comprobante de compra y aquí se
+// confirma con Google antes de activar Premium (ver functions/play.js).
+const { GoogleAuth } = require('google-auth-library');
+const play = require('./play');
+const playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
+const PLAY_API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${play.PACKAGE}/purchases`;
+
+exports.playVerificar = onCall({ region: 'us-central1' }, async (req) => {
+  const uid = req.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión para activar Premium.');
+  const productId = String(req.data?.productId || '');
+  const purchaseToken = String(req.data?.purchaseToken || '');
+  const product = play.PLAY_PRODUCTS[productId];
+  if (!product || !purchaseToken || purchaseToken.length > 4096) throw new HttpsError('invalid-argument', 'Compra no válida.');
+
+  const client = await playAuth.getClient();
+  let sub;
+  try {
+    sub = (await client.request({ url: `${PLAY_API}/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}` })).data;
+  } catch (e) {
+    logger.error('Google Play no confirmó la compra', { uid, productId, status: e?.response?.status, error: e?.response?.data || String(e) });
+    throw new HttpsError('unavailable', 'No pudimos confirmar la compra con Google. Intenta de nuevo en unos minutos.');
+  }
+  const check = play.checkSubscription(sub, { uid, productId });
+  if (!check.ok) {
+    logger.warn('Compra de Google Play rechazada', { uid, productId, reason: check.reason });
+    throw new HttpsError('failed-precondition', 'Esta compra no está activa o no es de tu cuenta.');
+  }
+
+  const payRef = db.collection('fl_payments').doc(play.paymentId(purchaseToken));
+  const userRef = db.collection('users').doc(uid);
+  const until = await db.runTransaction(async (t) => {
+    const pay = await t.get(payRef);
+    if (pay.exists && pay.data().userId !== uid) throw new HttpsError('permission-denied', 'Esta compra pertenece a otra cuenta.');
+    const user = await t.get(userRef);
+    const current = user.exists && user.data().premiumUntil ? user.data().premiumUntil.toDate() : null;
+    const newUntil = play.laterOf(current, check.until);
+    t.set(userRef, { premiumUntil: admin.firestore.Timestamp.fromDate(newUntil), plan: product.plan }, { merge: true });
+    t.set(payRef, {
+      userId: uid, plan: product.plan, months: product.months, provider: 'google_play', productId,
+      orderId: sub.latestOrderId || null, status: 'APPROVED', state: sub.subscriptionState,
+      premiumUntil: admin.firestore.Timestamp.fromDate(check.until),
+      ...(pay.exists ? { updatedAt: admin.firestore.FieldValue.serverTimestamp() } : { createdAt: admin.firestore.FieldValue.serverTimestamp() }),
+    }, { merge: true });
+    return newUntil;
+  });
+
+  if (check.needsAck) {
+    try {
+      await client.request({ url: `${PLAY_API}/subscriptions/${productId}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`, method: 'POST', data: {} });
+    } catch (e) {
+      // Se reintenta la próxima vez que la app sincronice; Google da 3 días antes de devolver el pago
+      logger.error('No se pudo confirmar (acknowledge) la compra en Google Play', { uid, productId, error: e?.response?.data || String(e) });
+    }
+  }
+  return { premiumUntil: until.toISOString() };
+});
+
 // Pago por transferencia directa (Bre-B): la persona sube el comprobante (fl_manual_payments) y el
 // administrador lo aprueba o rechaza desde Planes. Al aprobar se suman los meses de Premium.
 exports.revisarPagoManual = onCall({ region: 'us-central1' }, async (req) => {
