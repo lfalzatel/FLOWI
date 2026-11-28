@@ -52,7 +52,7 @@ export function SmartAlertWatcher() {
 
       const money = (n: number) => formatCurrency(n, currency);
       for (const a of todo) {
-        const { title, body } = message(a, money);
+        const { title, body } = smartAlertMessage(a, money);
         if (pushOn()) {
           scheduleNotificationViaSW({
             title, body, tag: `smart-${a.key}`,
@@ -70,7 +70,7 @@ export function SmartAlertWatcher() {
   return null;
 }
 
-function message(a: SmartAlert, money: (n: number) => string): { title: string; body: string } {
+export function smartAlertMessage(a: SmartAlert, money: (n: number) => string): { title: string; body: string } {
   const vars = { cat: tr(a.label || ''), pct: a.pct, spent: money(a.spent), limit: money(a.limit) };
   if (a.kind === 'unusual') {
     return { title: tr('Este mes gastas más en {cat}', vars), body: tr('Llevas {spent}, un {pct}% más de lo normal ({limit}).', vars) };

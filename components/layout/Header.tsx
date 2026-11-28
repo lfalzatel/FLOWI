@@ -63,7 +63,8 @@ export function Header() {
   }, [showLogoModal]);
 
   // Los mensajes de chat ya salen en la campanita como tarjeta con la foto (unreadChats): no repetirlos
-  const notifications = useInAppNotifications().notifications.filter(n => !n.chatId);
+  const { notifications: allInApp, dismiss: dismissInApp } = useInAppNotifications();
+  const notifications = allInApp.filter(n => !n.chatId);
   const { incoming: friendRequests, friends } = useFriends(); // solicitudes de amistad sin responder
   const { chats } = useChats();
   const { user, profile } = useAuth();
@@ -366,10 +367,14 @@ export function Header() {
                       <div className="w-7 h-7 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                         <Bell className="w-3.5 h-3.5 text-accent" />
                       </div>
-                      <div>
-                        <p className={`text-sm font-semibold text-text-primary ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? `>_ ${n.title}` : n.title}</p>
-                        {n.body && <p className={`text-xs text-text-secondary mt-0.5 leading-snug ${isTechTheme ? 'font-mono' : ''}`}>{n.body}</p>}
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm font-semibold text-text-primary break-words ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? `>_ ${n.title}` : n.title}</p>
+                        {n.body && <p className={`text-xs text-text-secondary mt-0.5 leading-snug break-words ${isTechTheme ? 'font-mono' : ''}`}>{n.body}</p>}
                       </div>
+                      <button type="button" onClick={() => dismissInApp(n.id)} aria-label={tr('Borrar')}
+                              className="text-text-muted hover:text-text-primary flex-shrink-0 p-1 -m-1">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))}
 

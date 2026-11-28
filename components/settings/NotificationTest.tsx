@@ -1,14 +1,35 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useState } from 'react';
-import { BellRing, Loader2 } from 'lucide-react';
+import { BellRing, Loader2, PiggyBank } from 'lucide-react';
+import { useInAppNotifications } from '@/hooks/useInAppNotifications';
+import { smartAlertMessage } from '@/components/alerts/SmartAlertWatcher';
+import type { SmartAlert } from '@/lib/smartAlerts';
+import { formatCurrency, defaultCurrency } from '@/lib/format';
 import { useAuth } from '@/hooks/useAuth';
 import { testPush, PushTestResult } from '@/lib/push';
 import { askForNotifications } from '@/lib/notifPrompt';
 
 // Botón "Enviarme una notificación de prueba": dice en qué paso falla (permiso, celular o servidor)
 export function NotificationTest({ isTechTheme }: { isTechTheme: boolean }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const { push: pushInApp } = useInAppNotifications();
+
+  // Muestra ejemplos de las alertas de presupuesto (con números de muestra) para ver cómo se ven
+  const showSmartAlertSamples = () => {
+    const currency = profile?.currency || defaultCurrency();
+    const k = currency === 'COP' ? 1000 : 1;
+    const money = (n: number) => formatCurrency(n, currency);
+    const samples: SmartAlert[] = [
+      { key: 'ej1', kind: 'global', level: 80, spent: 1700 * k, limit: 2000 * k, pct: 85 },
+      { key: 'ej2', kind: 'category', level: 100, label: 'Mercado', spent: 520 * k, limit: 450 * k, pct: 116 },
+      { key: 'ej3', kind: 'unusual', level: null, label: 'Restaurantes', spent: 300 * k, limit: 100 * k, pct: 200 },
+    ];
+    samples.forEach((a, i) => setTimeout(() => {
+      const { title, body } = smartAlertMessage(a, money);
+      pushInApp({ title: `${tr('Ejemplo')}: ${title}`, body });
+    }, i * 400));
+  };
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PushTestResult | { step: 'error' } | null>(null);
 
@@ -63,6 +84,11 @@ export function NotificationTest({ isTechTheme }: { isTechTheme: boolean }) {
               className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-colors disabled:opacity-60 ${isTechTheme ? 'rounded-none font-mono uppercase text-xs border-accent text-accent hover:bg-accent/10' : 'rounded-xl border-[var(--yellow)]/40 text-text-primary hover:bg-[var(--yellow)]/10'}`}>
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4 text-[var(--yellow)]" />}
         {tr('Enviarme una notificación de prueba')}
+      </button>
+      <button type="button" onClick={showSmartAlertSamples}
+              className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-colors ${isTechTheme ? 'rounded-none font-mono uppercase text-xs border-accent text-accent hover:bg-accent/10' : 'rounded-xl border-glass-border text-text-primary hover:bg-white/5'}`}>
+        <PiggyBank className="w-4 h-4 text-accent" />
+        {tr('Ver ejemplos de alertas de presupuesto')}
       </button>
       {text && (
         <div className={`rounded-xl p-3 text-xs space-y-1.5 ${text.ok ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-red-500/10 border border-red-500/20'}`}>
