@@ -42,4 +42,10 @@ r = A.computeSmartAlerts({ transactions: hist, now });
 eq('gasto raro', r.map(a => a.key), ['2026-11|raro|Restaurantes']);
 eq('% de más', r[0].pct, 200);
 
+// Semana de lunes a domingo
+eq('semana: sábado', A.weekKey(new Date('2026-11-28T10:00:00')), '2026-11-23');
+eq('semana: domingo', A.weekKey(new Date('2026-11-29T22:00:00')), '2026-11-23');
+eq('semana: lunes', A.weekKey(new Date('2026-11-30T08:00:00')), '2026-11-30');
+eq('semana: cambio de mes', A.weekKey(new Date('2026-12-02T08:00:00')), '2026-11-30');
+
 done();
