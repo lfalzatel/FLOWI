@@ -8,6 +8,7 @@ import { useTheme } from '@/components/ThemeProvider';
 import { Goal, addGoalMovement } from '@/lib/firestore';
 import { formatCurrency } from '@/lib/format';
 import { formatAmountInput, parseAmountInput } from './GoalFormModal';
+import { CurrencySign } from '@/hooks/useCurrencySymbol';
 
 interface Props {
   goal: Goal;
@@ -92,7 +93,7 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
                 {mode === 'ahorro' ? tr('¿Cuánto apartaste?') : tr('¿Cuánto sacaste?')}
               </label>
               <div className="relative">
-                <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}>$</span>
+                <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}><CurrencySign /></span>
                 <input autoComplete="off" id="goal-move-amount" type="text" inputMode="numeric" placeholder="0" autoFocus value={amount}
                        onChange={(e) => setAmount(formatAmountInput(e.target.value))}
                        className={`w-full bg-glass border py-3 pl-10 pr-4 text-3xl font-bold text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />

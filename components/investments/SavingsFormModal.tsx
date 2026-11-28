@@ -19,6 +19,7 @@ import { Investment, InvestmentKind, addInvestment, updateInvestment } from '@/l
 import { KIND_INFO, dayKey } from '@/lib/investments';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { formatCurrency } from '@/lib/format';
+import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 // Ahorro que paga intereses (Nu, Lulo…), acciones y fondos (Trii, tyba…) y pensión voluntaria.
 // Los CDT tienen su propio formulario (InvestmentFormModal).
@@ -46,6 +47,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
   const { theme } = useTheme();
   const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
+  const sym = useCurrencySymbol(); // símbolo de la moneda en los campos de dinero
   const { accounts } = useAccounts();
   const hasAccounts = accounts.some(a => !a.archived);
   const isSavings = kind === 'ahorro';
@@ -351,7 +353,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="sv-amount" className={lbl}>{isSavings ? (investment ? tr('Saldo inicial') : tr('Saldo de hoy')) : isFund ? tr('Lo que has depositado') : tr('Lo que has invertido')}</label>
-              <CalcAmountInput id="sv-amount" placeholder="$ 0" value={amount} label={tr('Monto')}
+              <CalcAmountInput id="sv-amount" placeholder={`${sym} 0`} value={amount} label={tr('Monto')}
                      onType={(raw) => setAmount(formatMoneyInput(raw))} onValue={(n) => setAmount(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} isTech={isTech} className={`${input} font-bold`} />
             </div>
             {isSavings ? (
@@ -393,7 +395,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               </div>
               <div>
                 <label htmlFor="sv-div" className={lbl}>{tr('Dividendos')}</label>
-                <input autoComplete="off" id="sv-div" type="text" inputMode="decimal" value={dividends} onChange={(e) => setDividends(formatMoneyInput(e.target.value))} className={input} placeholder="$ 0" />
+                <input autoComplete="off" id="sv-div" type="text" inputMode="decimal" value={dividends} onChange={(e) => setDividends(formatMoneyInput(e.target.value))} className={input} placeholder={`${sym} 0`} />
               </div>
             </div>
           )}

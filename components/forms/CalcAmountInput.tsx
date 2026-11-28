@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { tr, currentLocale } from '@/lib/i18n';
 import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
-import { hasCents } from '@/lib/format';
+import { hasCents, currencySymbol, defaultCurrency } from '@/lib/format';
 import { useAuth } from '@/hooks/useAuth';
 
 /**
@@ -43,10 +43,14 @@ interface Props {
 export interface CalcAmountHandle { open: () => void }
 
 export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function CalcAmountInput(
-  { id, value, onType, onValue, toNum, className, placeholder, disabled, required, isTech, label, onKeyDown,
-    prefix = '$ ', decimals, replace = false, nextLabel, onNext, enterKeyHint }, ref,
+  { id, value, onType, onValue, toNum, className, disabled, required, isTech, label, onKeyDown,
+    prefix: prefixProp, decimals, replace = false, nextLabel, onNext, enterKeyHint, placeholder: placeholderProp }, ref,
 ) {
   const { profile } = useAuth();
+  // El símbolo sigue la moneda de la persona (€, $, £…): "$ 0" pasa a "€ 0"
+  const sym = currencySymbol(profile?.currency || defaultCurrency());
+  const prefix = prefixProp ?? `${sym} `;
+  const placeholder = placeholderProp?.replace(/^\$/, sym);
   const [isTouch] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);
   const [open, setOpen] = useState(false);
   const [expr, setExpr] = useState('');

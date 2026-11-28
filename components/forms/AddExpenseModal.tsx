@@ -47,6 +47,7 @@ import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useT, currentLocale, tr } from '@/lib/i18n';
 import { SaleCostsEditor, SaleCostDraft, costLabel } from '@/components/forms/SaleCostsEditor';
 import { ExpenseDraft, clearDraft, saveDraft } from '@/lib/drafts';
+import { CurrencySign } from '@/hooks/useCurrencySymbol';
 
 interface AddExpenseModalProps {
   onClose: () => void;
@@ -783,7 +784,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               )}
             </div>
             <div className="relative">
-              <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}>$</span>
+              <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}><CurrencySign /></span>
               <input
                 id="tx-amount"
                 type="text"

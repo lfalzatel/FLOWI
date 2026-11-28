@@ -9,6 +9,7 @@ import { updateDoc } from '@/lib/db';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatCurrency } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { CurrencySign } from '@/hooks/useCurrencySymbol';
 
 interface Props {
   onClose: () => void;
@@ -89,7 +90,7 @@ export function ManageBudgetModal({ onClose }: Props) {
             {tr('Monto de tu presupuesto mensual')}
           </label>
           <div className="relative">
-            <span className={`absolute left-4 top-1/2 -translate-y-1/2 font-bold ${isTechTheme ? 'text-accent font-mono' : 'text-text-muted'}`}>$</span>
+            <span className={`absolute left-4 top-1/2 -translate-y-1/2 font-bold ${isTechTheme ? 'text-accent font-mono' : 'text-text-muted'}`}><CurrencySign /></span>
             <input autoComplete="off"
               type="number"
               value={budget}

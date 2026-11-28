@@ -21,6 +21,7 @@ import { Transaction, addGoalMovement, closeMonth, updateAccount } from '@/lib/f
 import { formatCurrency } from '@/lib/format';
 import { isGoalDone } from '@/lib/goals';
 import { MonthReview, getMonthReview, monthLabel } from '@/lib/monthClose';
+import { CurrencySign } from '@/hooks/useCurrencySymbol';
 
 interface Props {
   month: string;              // mes por cerrar (YYYY-MM)
@@ -228,7 +229,7 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
                 <label className="block">
                   <span className="text-xs text-text-muted">{tr('¿Cuánto apartas?')}</span>
                   <div className={`mt-1 flex items-center gap-2 px-3 py-2.5 border border-glass-border bg-white/5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
-                    <span className="text-accent font-bold">$</span>
+                    <span className="text-accent font-bold"><CurrencySign /></span>
                     <input autoComplete="off" inputMode="numeric" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))}
                            className="flex-1 min-w-0 bg-transparent outline-none text-text-primary font-bold" />
                   </div>

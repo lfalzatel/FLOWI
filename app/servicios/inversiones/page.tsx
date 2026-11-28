@@ -28,6 +28,7 @@ import { KIND_INFO, dayKey, formatDay, investmentStatus, investmentValue, kindOf
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
 import { PageTourButton } from '@/components/tour/PageTourButton';
+import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 const nameOf = (inv: Investment) => kindOf(inv) === 'cdt' ? `CDT ${inv.bank}` : inv.note ? `${inv.note}` : inv.bank;
 
 export default function InversionesPage() {
@@ -35,6 +36,7 @@ export default function InversionesPage() {
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const sym = useCurrencySymbol(); // símbolo de la moneda en los campos de dinero
   const { investments, loading, error } = useInvestments();
   const currency = profile?.currency || defaultCurrency();
 
@@ -425,7 +427,7 @@ export default function InversionesPage() {
               <label htmlFor="mv-amount" className="text-xs text-text-muted mb-1.5 block">
                 {moving.mode === 'ajuste' ? (kindOf(moving.inv) === 'ahorro' ? tr('¿Cuánto dice la app que tienes hoy?') : tr('¿Cuánto vale hoy según la app?')) : tr('¿Cuánto?')}
               </label>
-              <input autoComplete="off" id="mv-amount" type="text" inputMode="decimal" placeholder="$ 0" value={moveAmount} autoFocus
+              <input autoComplete="off" id="mv-amount" type="text" inputMode="decimal" placeholder={`${sym} 0`} value={moveAmount} autoFocus
                      onChange={(e) => setMoveAmount(formatMoneyInput(e.target.value))}
                      className={`w-full bg-glass border px-4 py-3 font-bold text-text-primary focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />
               {moving.mode === 'ajuste' && kindOf(moving.inv) === 'ahorro' && (
