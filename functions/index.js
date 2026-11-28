@@ -198,9 +198,15 @@ exports.paddleEventos = onRequest({ secrets: [PADDLE_WEBHOOK_SECRET], region: 'u
 
 // Suscripción de Google Play (app de Play Store): la app manda el comprobante de compra y aquí se
 // confirma con Google antes de activar Premium (ver functions/play.js).
-const { GoogleAuth } = require('google-auth-library');
 const play = require('./play');
-const playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
+let playAuth = null; // se crea al primer uso (cargar la librería al arrancar demora el despliegue)
+const playClient = () => {
+  if (!playAuth) {
+    const { GoogleAuth } = require('google-auth-library');
+    playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
+  }
+  return playAuth.getClient();
+};
 const PLAY_API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${play.PACKAGE}/purchases`;
 
 exports.playVerificar = onCall({ region: 'us-central1' }, async (req) => {
@@ -211,7 +217,7 @@ exports.playVerificar = onCall({ region: 'us-central1' }, async (req) => {
   const product = play.PLAY_PRODUCTS[productId];
   if (!product || !purchaseToken || purchaseToken.length > 4096) throw new HttpsError('invalid-argument', 'Compra no válida.');
 
-  const client = await playAuth.getClient();
+  const client = await playClient();
   let sub;
   try {
     sub = (await client.request({ url: `${PLAY_API}/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}` })).data;
