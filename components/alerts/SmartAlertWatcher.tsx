@@ -7,14 +7,15 @@ import { useCategories } from '@/hooks/useCategories';
 import { useReminders } from '@/hooks/useReminders';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { createCategoryResolver } from '@/lib/categoryGroups';
-import { computeSmartAlerts, monthKey, pendingAlerts, type SmartAlert } from '@/lib/smartAlerts';
+import { computeSmartAlerts, pendingAlerts, weekKey, type SmartAlert } from '@/lib/smartAlerts';
 import { scheduleNotificationViaSW } from '@/lib/notifications';
 import { inAppOn, pushOn } from '@/lib/notifPrefs';
 import { formatCurrency, defaultCurrency } from '@/lib/format';
 
 // Revisa los gastos cada vez que cambian y avisa (dentro de la app y en la barra del celular) cuando
 // se llega al 80 % o se pasa del presupuesto, del mes o de una categoría, o cuando una categoría va muy
-// por encima de lo normal. Cada aviso sale una sola vez por mes en este celular.
+// por encima de lo normal. Cada aviso sale como máximo una vez por semana (de lunes a domingo) en este
+// celular: si la situación sigue igual, se vuelve a recordar la semana siguiente.
 const MAX_PER_CHECK = 2; // si hay varias pendientes (p. ej. la primera vez), salen de a poco
 
 export function SmartAlertWatcher() {
@@ -29,10 +30,11 @@ export function SmartAlertWatcher() {
     if (!user || loadingTransactions || !transactions.length) return;
     const timer = setTimeout(() => {
       const storeKey = `flowi_smart_alerts_${user.uid}`;
-      const mk = monthKey(new Date());
+      const wk = weekKey(new Date());
       let seen: string[] = [];
       try { seen = JSON.parse(localStorage.getItem(storeKey) || '[]'); } catch { /* vacío */ }
-      seen = seen.filter(k => k.startsWith(mk)); // solo cuenta el mes actual
+      seen = seen.filter(k => k.startsWith(`${wk}#`)); // solo cuenta la semana actual
+      const seenKeys = new Set(seen.map(k => k.slice(wk.length + 1)));
 
       let categoryBudgets = profile?.categoryBudgets;
       if (!categoryBudgets) {
@@ -47,7 +49,7 @@ export function SmartAlertWatcher() {
         minDiff: currency === 'COP' ? 30000 : 10,
         skipGlobal: reminders.some(r => r.type === 'budget_alert' && r.active),
       });
-      const todo = pendingAlerts(alerts, new Set(seen)).slice(0, MAX_PER_CHECK);
+      const todo = pendingAlerts(alerts, seenKeys).slice(0, MAX_PER_CHECK);
       if (!todo.length) return;
 
       const money = (n: number) => formatCurrency(n, currency);
@@ -60,7 +62,7 @@ export function SmartAlertWatcher() {
           });
         }
         if (inAppOn()) pushInApp({ title, body });
-        seen.push(a.key);
+        seen.push(`${wk}#${a.key}`);
       }
       try { localStorage.setItem(storeKey, JSON.stringify(seen)); } catch { /* sin almacenamiento */ }
     }, 3000); // espera a que terminen de llegar los cambios

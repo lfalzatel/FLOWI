@@ -18,6 +18,11 @@ export interface SmartAlert {
 
 const toDate = (v: any): Date => (v instanceof Date ? v : v?.toDate ? v.toDate() : new Date(v));
 export const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+/** Semana de lunes a domingo, con la fecha de su lunes: "2026-11-23". Para avisar una vez por semana. */
+export const weekKey = (d: Date) => {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
+};
 
 /**
  * @param resolveLabel convierte la categoría guardada en el nombre con el que se guarda su presupuesto
