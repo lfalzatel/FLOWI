@@ -25,7 +25,7 @@ eq('ya confirmada', P.checkSubscription(sub({ acknowledgementState: 'ACKNOWLEDGE
 eq('en periodo de gracia sirve', P.checkSubscription(sub({ subscriptionState: 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' }), { uid, productId: 'flowi_premium' }).ok, true);
 eq('vencida no sirve', P.checkSubscription(sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }), { uid, productId: 'flowi_premium' }).ok, false);
 eq('pendiente de pago no sirve', P.checkSubscription(sub({ subscriptionState: 'SUBSCRIPTION_STATE_PENDING' }), { uid, productId: 'flowi_premium' }).ok, false);
-eq('otro producto no sirve', P.checkSubscription(sub(), { uid, productId: 'flowi_premium_anual' }).ok, false);
+eq('otro producto no sirve', P.checkSubscription(sub(), { uid, productId: 'flowi_premium_mensual' }).ok, false);
 eq('de otra cuenta no sirve', P.checkSubscription(sub(), { uid: 'otra', productId: 'flowi_premium' }).reason, 'otra cuenta');
 eq('sin datos', P.checkSubscription(null, { uid, productId: 'flowi_premium' }).ok, false);
 

@@ -9,8 +9,8 @@ const crypto = require('crypto');
 const PACKAGE = 'com.flowi.gastos';
 // Debe coincidir con lib/playBilling.ts y con Play Console (un plan básico por producto)
 const PLAY_PRODUCTS = {
-  flowi_premium: { plan: 'mensual', months: 1 },
-  flowi_premium_anual: { plan: 'anual', months: 12 },
+  flowi_premium_mensual: { plan: 'mensual', months: 1 },
+  flowi_premium: { plan: 'anual', months: 12 },
 };
 
 const ACTIVE_STATES = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'];

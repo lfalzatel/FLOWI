@@ -14,7 +14,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
   const { user } = useAuth();
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [prices, setPrices] = useState<PlayPrice[]>([]);
-  const [selected, setSelected] = useState('flowi_premium_anual');
+  const [selected, setSelected] = useState('flowi_premium');
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
