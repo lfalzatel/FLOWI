@@ -16,6 +16,7 @@ import { findCatalogEntry, getMerchantsForCategory } from '@/lib/categories';
 import { useMemo } from 'react';
 import { parseReminderSpeech, speakText } from '@/lib/voiceParser';
 import { DictateButton } from '@/components/forms/DictateButton';
+import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { askForNotifications } from '@/lib/notifPrompt';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
@@ -309,8 +310,10 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 {hasAmount && (
                   <div className="min-w-0">
                     <label className={lbl} htmlFor="rem-amount">{tr('Valor')}</label>
-                    <input autoComplete="off" id="rem-amount" type="text" inputMode="numeric" placeholder={tr('Opcional')} value={amountText}
-                           onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); setAmountText(d ? Number(d).toLocaleString(currentLocale()) : ''); }}
+                    <CalcAmountInput id="rem-amount" replace placeholder={tr('Opcional')} value={amountText} isTech={isTechTheme} label={tr('Valor')} decimals={false}
+                           onType={(raw) => { const d = raw.replace(/\D/g, ''); setAmountText(d ? Number(d).toLocaleString(currentLocale()) : ''); }}
+                           onValue={(n) => setAmountText(n ? Math.round(n).toLocaleString(currentLocale()) : '')}
+                           toNum={(v) => Number(v.replace(/\D/g, ''))}
                            className={field} />
                   </div>
                 )}
@@ -371,8 +374,10 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 <div className="grid grid-cols-[0.8fr_1fr] gap-2">
                   <div>
                     <label className={lbl} htmlFor="rem-day">{tr('Día del mes')}</label>
-                    <input autoComplete="off" id="rem-day" type="number" min={1} max={31} required value={dayOfMonth} inputMode="numeric"
-                           onChange={(e) => { const v = e.target.value; if (v === '') setDayOfMonth(''); else { const n = parseInt(v, 10); if (!isNaN(n)) setDayOfMonth(Math.max(1, Math.min(31, n))); } }}
+                    <CalcAmountInput id="rem-day" prefix="" decimals={false} replace required value={String(dayOfMonth)} isTech={isTechTheme} label={tr('Día del mes')}
+                           onType={(v) => { if (v === '') setDayOfMonth(''); else { const n = parseInt(v, 10); if (!isNaN(n)) setDayOfMonth(Math.max(1, Math.min(31, n))); } }}
+                           onValue={(n) => setDayOfMonth(n ? Math.max(1, Math.min(31, Math.round(n))) : '')}
+                           toNum={(v) => parseInt(v, 10) || 0}
                            className={field} />
                   </div>
                   <div><span className={lbl}>{tr('Hora')}</span>{timeInput}</div>
@@ -425,9 +430,13 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 <span className={lbl}>{tr('Avisarme antes')}</span>
                 {alerts.map(alert => (
                   <div key={alert.id} className="flex items-center gap-1.5">
-                    <input autoComplete="off" type="number" min={1} value={alert.value} inputMode="numeric"
-                           onChange={e => updateAlert(alert.id, 'value', Number(e.target.value))}
-                           className={`${field} !w-16 text-center px-1`} aria-label={tr('Cantidad')} />
+                    <div className="!w-16 shrink-0">
+                      <CalcAmountInput prefix="" decimals={false} replace value={String(alert.value || '')} isTech={isTechTheme} label={tr('Avisarme antes')}
+                                       onType={(v) => updateAlert(alert.id, 'value', Number(v.replace(/\D/g, '')))}
+                                       onValue={(n) => updateAlert(alert.id, 'value', Math.max(1, Math.round(n)))}
+                                       toNum={(v) => Number(v) || 0}
+                                       className={`${field} text-center px-1`} />
+                    </div>
                     {UNITS.map(u => (
                       <button key={u.id} type="button" onClick={() => updateAlert(alert.id, 'unit', u.id)} className={`${chip(alert.unit === u.id)} flex-1 px-0`}>{tr(u.label)}</button>
                     ))}
