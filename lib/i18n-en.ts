@@ -3210,4 +3210,10 @@ export const EN: Record<string, string> = {
   'Guardar cambio': 'Save change',
   '¿Eliminar mensaje?': 'Delete message?',
   'Se borra para los dos. No se puede deshacer.': "It's deleted for both of you. This can't be undone.",
+  'Vaciar chat': 'Clear chat',
+  'Borra la conversación solo para ti. {a} la sigue viendo.': 'Deletes the conversation only for you. {a} still sees it.',
+  '¿Vaciar chat?': 'Clear chat?',
+  'Se borran todos los mensajes de esta conversación solo para ti. {a} los sigue viendo. No se puede deshacer.': "All messages in this conversation are deleted only for you. {a} still sees them. This can't be undone.",
+  'Vaciar': 'Clear',
+  'No se pudo vaciar el chat. Revisa tu conexión.': "Couldn't clear the chat. Check your connection.",
 };
