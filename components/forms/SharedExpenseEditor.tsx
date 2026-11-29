@@ -29,7 +29,7 @@ interface Props {
   draft: SharedDraft;
   total: number;             // lo escrito en "Monto"
   knownNames: string[];
-  friends?: { uid: string; name: string }[]; // amigos de FLOWI: si eliges uno, el gasto le llega a su app
+  friends?: { uid: string; name: string; photo?: string | null }[]; // amigos de FLOWI: si eliges uno, el gasto le llega a su app
   linkStatus?: (friendUid: string) => string | undefined; // al editar: pendiente / aceptado / rechazado
   isTech: boolean;
   fmt: (n: number) => string;
@@ -62,9 +62,21 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
     onChange({ ...draft, people: draft.people.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
 
   const used = new Set(draft.people.map(p => personKey(p.name)));
+  const friendKeys = new Set(friends.map(f => personKey(f.name)));
+  const usedUids = new Set(draft.people.map(p => p.friendUid).filter(Boolean));
+  // Lo escrito coincide si alguna palabra del nombre empieza igual ("lin" → "Lina Betancourt")
+  const startsLike = (name: string, q: string) => !q || personKey(name).startsWith(q) || personKey(name).split(/\s+/).some(w => w.startsWith(q));
   const suggestions = (i: number) => {
     const q = personKey(draft.people[i]?.name || '');
-    return knownNames.filter(n => !used.has(personKey(n)) && (!q || personKey(n).startsWith(q))).slice(0, 5);
+    return knownNames.filter(n => !friendKeys.has(personKey(n)) && !used.has(personKey(n)) && startsLike(n, q)).slice(0, 5);
+  };
+  // Amigos de FLOWI para elegir con un toque (con foto); si ya está elegido uno en esta fila, no se muestran
+  const friendChoices = (i: number) => {
+    const p = draft.people[i];
+    if (p?.friendUid) return [];
+    const q = personKey(p?.name || '');
+    const list = friends.filter(f => !usedUids.has(f.uid) && startsLike(f.name, q));
+    return list.length ? list : (q ? [] : friends.filter(f => !usedUids.has(f.uid)));
   };
 
   const setMode = (paidByMe: boolean) => {
@@ -138,6 +150,23 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
                         className="p-1 text-text-muted hover:text-red-400 shrink-0"><X className="w-4 h-4" /></button>
               )}
             </div>
+            {focusIdx === i && friendChoices(i).length > 0 && (
+              <div className="space-y-1">
+                <p className="text-[10px] font-semibold text-accent">🔗 {tr('Tus amigos en FLOWI: le llega a su app')}</p>
+                <div className="flex gap-2 overflow-x-auto pb-1" data-no-swipe>
+                  {friendChoices(i).map(f => (
+                    <button key={f.uid} type="button" onMouseDown={e => e.preventDefault()}
+                            onClick={() => { setPerson(i, { name: f.name, friendUid: f.uid }); setFocusIdx(null); }}
+                            className={`flex items-center gap-1.5 pl-1 pr-2.5 py-1 shrink-0 border border-accent/40 bg-accent/5 text-[11px] text-text-primary hover:border-accent ${chip}`}>
+                      {f.photo
+                        ? <img src={f.photo} alt="" referrerPolicy="no-referrer" className="w-6 h-6 rounded-full object-cover" />
+                        : <span className="w-6 h-6 rounded-full bg-accent/20 text-accent font-bold flex items-center justify-center text-[11px]">{f.name.trim().charAt(0).toUpperCase()}</span>}
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {focusIdx === i && suggestions(i).length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {suggestions(i).map(n => (
