@@ -78,5 +78,14 @@ eq('saldado antiguo conserva lo pagado al abonar', S.paidOf(legacy.people[0]), 5
 const msg2 = S.chargeMessage(S.sharedBalances([{ id: 'v', type: 'gasto', amount: 0, category: 'Viajes', description: 'Despegar', date: d, shared: ab1 }])[0], n => `$${n}`);
 eq('mensaje suave con lo que falta', [msg2.includes('Tienes un gasto compartido conmigo'), msg2.includes('$282939'), msg2.includes('ya abonaste $100000')], [true, true, true]);
 
+// Amigo de FLOWI según el nombre escrito
+const fr = [{ uid: 'lina', name: 'Lina' }, { uid: 'clau', name: 'Claudia García' }, { uid: 'ana1', name: 'Ana Pérez' }, { uid: 'ana2', name: 'Ana Gómez' }];
+eq('nombre igual', S.matchFriend('claudia garcia', fr), 'clau');
+eq('apellido de más', S.matchFriend('Lina Betancourt', fr), 'lina');
+eq('solo el nombre', S.matchFriend('Claudia', fr), 'clau');
+eq('dos posibles: ninguno', S.matchFriend('Ana', fr), null);
+eq('otra persona', S.matchFriend('Pedro', fr), null);
+eq('letras sueltas no', S.matchFriend('Li', fr), null);
+
 console.log(fails ? `\n${fails} fallaron` : '\nTodas pasaron');
 process.exit(fails ? 1 : 0);

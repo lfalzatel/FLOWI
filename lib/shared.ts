@@ -53,6 +53,19 @@ const toDate = (d: TxLike['date']) => (d instanceof Date ? d : d.toDate());
 
 export const personKey = (name: string) => normalizeText(name.trim());
 
+const nameTokens = (n: string) => personKey(n).split(/\s+/).filter(Boolean);
+/** Amigo de FLOWI que corresponde a un nombre escrito, o null si no hay uno claro. */
+export function matchFriend(name: string, friends: { uid: string; name: string }[]): string | null {
+  const k = personKey(name);
+  if (!k) return null;
+  const exact = friends.find(f => personKey(f.name) === k);
+  if (exact) return exact.uid;
+  const typed = nameTokens(name);
+  const inside = (a: string[], b: string[]) => a.length > 0 && a.every(w => b.includes(w));
+  const hits = friends.filter(f => { const ft = nameTokens(f.name); return inside(ft, typed) || (typed[0]?.length >= 3 && inside(typed, ft)); });
+  return hits.length === 1 ? hits[0].uid : null;
+}
+
 /** Reparte en partes iguales entre las otras personas y tú, en pesos enteros. Devuelve lo de cada otra persona. */
 export function equalShares(total: number, others: number, cents = false): number[] {
   if (others <= 0 || total <= 0) return Array(Math.max(others, 0)).fill(0);

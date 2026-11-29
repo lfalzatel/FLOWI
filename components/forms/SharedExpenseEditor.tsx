@@ -1,8 +1,8 @@
 'use client';
 import { tr } from '@/lib/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Users, X, Plus } from 'lucide-react';
-import { SharedPayment, equalShares, personKey } from '@/lib/shared';
+import { SharedPayment, equalShares, matchFriend, personKey } from '@/lib/shared';
 import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { displayExpr, evalAmount } from '@/lib/amountExpr';
 
@@ -39,8 +39,15 @@ interface Props {
 }
 
 export function SharedExpenseEditor({ draft, total, knownNames, friends = [], linkStatus, isTech, fmt, cents = false, onChange, onRemove }: Props) {
-  // El amigo de FLOWI que corresponde a un nombre (nombre completo igual)
-  const friendFor = (name: string) => friends.find(f => personKey(f.name) === personKey(name))?.uid || null;
+  // El amigo de FLOWI que corresponde a un nombre. Primero el nombre completo igual; si no, un único
+  // amigo cuyo nombre esté contenido en lo escrito o al revés ("Lina" ↔ "Lina Betancourt").
+  const friendFor = (name: string) => matchFriend(name, friends);
+  // Al abrir un gasto guardado antes sin el enlace, se conecta solo si el nombre ya es de un amigo
+  useEffect(() => {
+    if (!draft.paidByMe || !friends.length) return;
+    const fixed = draft.people.map(p => (p.friendUid || !p.name.trim() ? p : { ...p, friendUid: friendFor(p.name) }));
+    if (fixed.some((p, i) => p.friendUid !== draft.people[i].friendUid)) onChange({ ...draft, people: fixed });
+  }, [friends, draft.paidByMe]); // eslint-disable-line react-hooks/exhaustive-deps
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
   const [calcIdx, setCalcIdx] = useState<number | null>(null); // persona con la calculadora abierta
   const r = (n: number) => (cents ? Math.round(n * 100) / 100 : Math.round(n));
@@ -161,6 +168,9 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
                 </div>
               );
             })()}
+            {draft.paidByMe && !p.friendUid && p.name.trim().length > 1 && friends.length > 0 && focusIdx !== i && (
+              <p className="text-[10px] text-text-muted">{tr('Solo queda en tu FLOWI. Si es tu amigo en FLOWI, escribe su nombre como aparece allá o elígelo con 🔗.')}</p>
+            )}
             {draft.paidByMe && p.friendUid && (
               <p className="text-[10px] text-accent">
                 🔗 {(() => {
@@ -204,3 +214,4 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
     </div>
   );
 }
+
