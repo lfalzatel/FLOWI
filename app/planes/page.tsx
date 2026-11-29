@@ -4,7 +4,10 @@ import { usePlayStore } from '@/hooks/usePlayStore';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronLeft, Crown, Loader2, Minus, Receipt } from 'lucide-react';
+import { Bell, Check, ChevronLeft, Crown, Landmark, Loader2, Minus, Receipt, Sparkles, Zap } from 'lucide-react';
+import { collection, getCountFromServer, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { updateUserProfile } from '@/lib/firestore';
 import { ManualPayModal } from '@/components/plans/ManualPayModal';
 import { ManualPaymentsReview } from '@/components/plans/ManualPaymentsReview';
 import { ManualPayment, watchMyManualPayments } from '@/lib/manualPay';
@@ -246,10 +249,63 @@ export default function PlanesPage() {
           {' '}{tr('Al pagar aceptas los')} <Link href="/legal#terminos" className="underline hover:text-text-secondary">{tr('términos de uso')}</Link>.
         </p>
         </>)}
+        <ProSoon isTech={isTech} card={card} />
       </main>
       <BottomNav />
       {manualOpen && <ManualPayModal plan={selected} onClose={() => setManualOpen(false)} />}
       {needLink && <LinkAccountModal reason="Para pagar Premium necesitas una cuenta: así no lo pierdes si cambias de celular." onClose={() => setNeedLink(false)} />}
+    </div>
+  );
+}
+
+// Plan Pro: todavía no existe. Muestra lo que traerá y guarda en el perfil quién quiere que le avisen
+// (proWaitlist = fecha en milisegundos). El administrador ve cuántas personas lo pidieron.
+function ProSoon({ isTech, card }: { isTech: boolean; card: string }) {
+  const { user, profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
+  const [joined, setJoined] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [count, setCount] = useState<number | null>(null);
+  const already = joined || !!(profile as any)?.proWaitlist;
+  useEffect(() => {
+    if (!isAdmin) return;
+    getCountFromServer(query(collection(db, 'users'), where('proWaitlist', '>', 0)))
+      .then(r => setCount(r.data().count)).catch(() => setCount(null));
+  }, [isAdmin, joined]);
+  const join = async () => {
+    if (!user || already) return;
+    setSaving(true);
+    try { await updateUserProfile(user.uid, { proWaitlist: Date.now() }); setJoined(true); }
+    catch (e) { console.error('Lista Pro:', e); }
+    finally { setSaving(false); }
+  };
+  const items = [
+    { icon: Zap, text: tr('Tus gastos se registran solos al llegar la notificación del banco (Android)') },
+    { icon: Landmark, text: tr('Conecta tus cuentas del banco y ve el saldo real') },
+    { icon: Crown, text: tr('Todo lo de Premium') },
+  ];
+  return (
+    <div data-tour="plans-pro" className={`${card} p-4 space-y-3 border-violet-400/40`}>
+      <div className="flex items-center gap-2">
+        <Sparkles className="w-5 h-5 text-violet-400" />
+        <p className="font-bold text-text-primary">FLOWI Pro</p>
+        <span className={`ml-auto text-[10px] font-bold uppercase px-2 py-0.5 bg-violet-400/15 text-violet-300 ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Próximamente')}</span>
+      </div>
+      <ul className="space-y-2">
+        {items.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-start gap-2 text-xs text-text-secondary">
+            <Icon className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" /> <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={join} disabled={already || saving}
+              className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 border transition-all active:scale-[0.98] ${isTech ? 'rounded-none uppercase text-xs tracking-wider' : 'rounded-2xl'} ${already ? 'border-violet-400/30 text-violet-300 bg-violet-400/10' : 'border-violet-400/60 text-text-primary hover:bg-violet-400/10'}`}>
+        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : already ? <Check className="w-4 h-4" /> : <Bell className="w-4 h-4 text-violet-400" />}
+        {already ? tr('Listo, te avisaremos cuando esté') : tr('Avísame cuando esté')}
+      </button>
+      {isAdmin && count !== null && (
+        <p className="text-[11px] text-text-muted text-center">{tr('{a} personas pidieron que les avisen', { a: count })}</p>
+      )}
     </div>
   );
 }
