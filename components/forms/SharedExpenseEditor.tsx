@@ -1,7 +1,9 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { Users, X, Plus } from 'lucide-react';
+import { Users, X, Plus, Search, Loader2 } from 'lucide-react';
+import { useFriends } from '@/components/FriendsProvider';
+import { PublicProfile, searchPeople, sendFriendRequest } from '@/lib/friends';
 import { SharedPayment, equalShares, matchFriend, personKey } from '@/lib/shared';
 import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { displayExpr, evalAmount } from '@/lib/amountExpr';
@@ -49,6 +51,22 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
     if (fixed.some((p, i) => p.friendUid !== draft.people[i].friendUid)) onChange({ ...draft, people: fixed });
   }, [friends, draft.paidByMe]); // eslint-disable-line react-hooks/exhaustive-deps
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
+  // Buscar en FLOWI (por nombre o @usuario) a alguien que todavía no es tu amigo
+  const { me, outgoing } = useFriends();
+  const [found, setFound] = useState<{ i: number; q: string; list: PublicProfile[] | null; busy: boolean; err?: string } | null>(null);
+  const searchFlowi = async (i: number) => {
+    const q = (draft.people[i]?.name || '').trim();
+    if (!me || q.length < 2) return;
+    setFound({ i, q, list: null, busy: true });
+    try { setFound({ i, q, list: await searchPeople(q, me.uid), busy: false }); }
+    catch { setFound({ i, q, list: [], busy: false, err: tr('No se pudo buscar. Revisa tu conexión.') }); }
+  };
+  const pickFound = async (i: number, p: PublicProfile) => {
+    setPerson(i, { name: p.name, friendUid: p.uid });
+    setFound(null); setFocusIdx(null);
+    // Si no son amigos, se envía la solicitud; el gasto le llega cuando la acepte
+    if (me && !friends.some(f => f.uid === p.uid) && !outgoing.some(r => r.to === p.uid)) await sendFriendRequest(me, p).catch(() => {});
+  };
   const [calcIdx, setCalcIdx] = useState<number | null>(null); // persona con la calculadora abierta
   const r = (n: number) => (cents ? Math.round(n * 100) / 100 : Math.round(n));
   const amounts = draftAmounts(draft, total, cents);
@@ -167,6 +185,32 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
                 </div>
               </div>
             )}
+            {draft.paidByMe && !p.friendUid && !!me && p.name.trim().length >= 2 && (focusIdx === i || found?.i === i) && (
+              <div className="space-y-1">
+                {found?.i !== i || found.q !== p.name.trim() ? (
+                  <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => searchFlowi(i)}
+                          className="flex items-center gap-1 text-[11px] font-semibold text-accent">
+                    <Search className="w-3.5 h-3.5" /> {tr('Buscar «{a}» en FLOWI (nombre o @usuario)', { a: p.name.trim() })}
+                  </button>
+                ) : found.busy ? (
+                  <p className="flex items-center gap-1 text-[11px] text-text-muted"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {tr('Buscando…')}</p>
+                ) : found.list && found.list.length > 0 ? (
+                  <div className="flex gap-2 overflow-x-auto pb-1" data-no-swipe>
+                    {found.list.slice(0, 8).map(f => (
+                      <button key={f.uid} type="button" onMouseDown={e => e.preventDefault()} onClick={() => pickFound(i, f)}
+                              className={`flex items-center gap-1.5 pl-1 pr-2.5 py-1 shrink-0 border border-accent/40 bg-accent/5 text-left hover:border-accent ${chip}`}>
+                        {f.photo
+                          ? <img src={f.photo} alt="" referrerPolicy="no-referrer" className="w-6 h-6 rounded-full object-cover" />
+                          : <span className="w-6 h-6 rounded-full bg-accent/20 text-accent font-bold flex items-center justify-center text-[11px]">{f.name.trim().charAt(0).toUpperCase()}</span>}
+                        <span className="leading-tight"><span className="block text-[11px] text-text-primary">{f.name}</span><span className="block text-[9px] text-text-muted">@{f.username}</span></span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-text-muted">{found.err || tr('No encontramos a nadie así en FLOWI. Pídele su @usuario (está en Amigos).')}</p>
+                )}
+              </div>
+            )}
             {focusIdx === i && suggestions(i).length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {suggestions(i).map(n => (
@@ -205,6 +249,7 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
                 🔗 {(() => {
                   const st = linkStatus?.(p.friendUid!);
                   const first = p.name.split(/\s+/)[0];
+                  if (!st && !friends.some(f => f.uid === p.friendUid)) return tr('Le enviamos a {a} una solicitud de amistad: el gasto le llega cuando la acepte', { a: first });
                   return st === 'accepted' ? `${first} lo tiene en su FLOWI` : st === 'rejected' ? `${first} no lo aceptó` : st === 'pending' ? `Esperando que ${first} lo acepte` : `Le llega a ${first} en su FLOWI para aceptarlo`;
                 })()}
               </p>

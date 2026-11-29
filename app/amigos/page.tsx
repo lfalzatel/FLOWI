@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { REPEAT_DAYS, friendRepeatOn, setFriendRepeatOn } from '@/lib/friendCelebrate';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Search, UserPlus, Check, X, MessageCircle, Share2, Clock, UserMinus, Users } from 'lucide-react';
+import { ChevronLeft, Search, UserPlus, Check, X, MessageCircle, Share2, Clock, UserMinus, Users, Pencil, Loader2 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useFriends } from '@/components/FriendsProvider';
@@ -17,7 +17,7 @@ import { Avatar } from '@/components/friends/Avatar';
 import { LinkAccountModal } from '@/components/layout/GuestBanner';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import {
-  PublicProfile, answerFriendRequest, friendWhatsapp, getPublicProfile, inviteLink, removeFriendship, searchPeople, sendFriendRequest,
+  HANDLE_MAX, HANDLE_MIN, PublicProfile, answerFriendRequest, cleanHandle, friendWhatsapp, inviteLink, profileFromLink, validHandle, removeFriendship, searchPeople, sendFriendRequest,
 } from '@/lib/friends';
 
 // Amigos: buscar personas en FLOWI, enviar y aceptar solicitudes, invitar por WhatsApp a quien no la tiene.
@@ -27,7 +27,23 @@ export default function AmigosPage() {
   const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { me, friends, incoming, outgoing, all, ready, unavailable, setSearchable } = useFriends();
+  const { me, friends, incoming, outgoing, all, ready, unavailable, setSearchable, setUsername } = useFriends();
+  // Cambiar mi @usuario
+  const [editHandle, setEditHandle] = useState<string | null>(null);
+  const [handleMsg, setHandleMsg] = useState('');
+  const [savingHandle, setSavingHandle] = useState(false);
+  const saveHandle = async () => {
+    if (editHandle === null) return;
+    const h = cleanHandle(editHandle);
+    if (!validHandle(h)) { setHandleMsg(tr('Usa de {a} a {b} letras o números; también punto o guion bajo.', { a: HANDLE_MIN, b: HANDLE_MAX })); return; }
+    setSavingHandle(true);
+    try {
+      const r = await setUsername(h);
+      if (r === 'ok') { setEditHandle(null); setHandleMsg(''); }
+      else setHandleMsg(r === 'taken' ? tr('@{a} ya es de otra persona. Prueba otro.', { a: h }) : tr('Usa de {a} a {b} letras o números; también punto o guion bajo.', { a: HANDLE_MIN, b: HANDLE_MAX }));
+    } catch { setHandleMsg(tr('No se pudo guardar. Revisa tu conexión.')); }
+    finally { setSavingHandle(false); }
+  };
   const { unreadFrom, unreadCount } = useChats();
   // Repetir la celebración del último amigo cada 20 días (en este celular)
   const [repeatOn, setRepeatOn] = useState(true);
@@ -48,7 +64,7 @@ export default function AmigosPage() {
   useEffect(() => {
     const u = new URLSearchParams(window.location.search).get('u');
     if (!u || !user || u === user.uid) return;
-    getPublicProfile(u).then(p => p && setInvited(p)).catch(() => {});
+    profileFromLink(u).then(p => p && p.uid !== user.uid && setInvited(p)).catch(() => {});
   }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Buscar mientras se escribe (con una pausa corta)
@@ -135,7 +151,7 @@ export default function AmigosPage() {
 
   const shareMine = async () => {
     if (!me) return;
-    const url = inviteLink(me.uid);
+    const url = inviteLink(me.username || me.uid);
     const text = tr('Agrégame como amigo en FLOWI: {a}', { a: url });
     try {
       if (navigator.share) await navigator.share({ title: 'FLOWI', text, url });
@@ -213,7 +229,7 @@ export default function AmigosPage() {
           <div className={`p-3 border border-accent/40 bg-accent/10 space-y-2 ${box}`}>
             <p className="text-xs text-text-primary">{tr('✓ Le enviaste una solicitud a')} <b>{justSent.name.split(/\s+/)[0]}</b>. Le llega en FLOWI; si quieres, avísale también por WhatsApp.</p>
             <div className="flex gap-2">
-              <a href={friendWhatsapp(me?.name || '', me?.uid || '', justSent.name, true)} target="_blank" rel="noopener noreferrer"
+              <a href={friendWhatsapp(me?.name || '', me?.username || me?.uid || '', justSent.name, true)} target="_blank" rel="noopener noreferrer"
                  className={`${btn} border-emerald-500/40 bg-emerald-500/15 text-emerald-400`}><MessageCircle className="w-3.5 h-3.5" /> {tr('Avisarle por WhatsApp')}</a>
               <button type="button" onClick={() => setJustSent(null)} className={`${btn} border-glass-border text-text-muted`}>{tr('Listo')}</button>
             </div>
@@ -232,7 +248,7 @@ export default function AmigosPage() {
               <div className="py-4 text-center space-y-2">
                 <p className="text-sm text-text-secondary">{tr('No encontramos a «{q}» en FLOWI.', { q: q.trim() })}</p>
                 <p className="text-[11px] text-text-muted">{tr('Puede que aún no la tenga, o que no deje que la encuentren por el nombre.')}</p>
-                <a href={friendWhatsapp(me?.name || '', me?.uid || '', q.trim(), false)} target="_blank" rel="noopener noreferrer"
+                <a href={friendWhatsapp(me?.name || '', me?.username || me?.uid || '', q.trim(), false)} target="_blank" rel="noopener noreferrer"
                    className={`${btn} mx-auto border-emerald-500/40 bg-emerald-500/15 text-emerald-400`}><MessageCircle className="w-3.5 h-3.5" /> {tr('Invitar a FLOWI por WhatsApp')}</a>
               </div>
             )}
@@ -299,10 +315,36 @@ export default function AmigosPage() {
               <Avatar p={me} isTech={isTech} />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-text-primary truncate">{me.name}</p>
-                <p className="text-[11px] text-text-muted truncate">@{me.username} · {tr('así te ven tus amigos')}</p>
+                {editHandle === null ? (
+                  <button type="button" onClick={() => { setEditHandle(me.username); setHandleMsg(''); }} className="flex items-center gap-1 text-[11px] text-text-muted max-w-full">
+                    <span className="truncate">@{me.username} · {tr('así te ven tus amigos')}</span> <Pencil className="w-3 h-3 text-accent shrink-0" />
+                  </button>
+                ) : (
+                  <p className="text-[11px] text-accent">{tr('Elige tu @usuario')}</p>
+                )}
               </div>
               <button type="button" onClick={shareMine} className={`${btn} border-accent/40 text-accent`}><Share2 className="w-3.5 h-3.5" /> {tr('Mi enlace')}</button>
             </div>
+            {editHandle !== null && (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <div className={`flex-1 min-w-0 flex items-center gap-1 px-3 py-2 bg-glass border border-accent/40 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                    <span className="text-text-muted text-sm">@</span>
+                    <input autoFocus value={editHandle} maxLength={HANDLE_MAX} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                           onChange={e => { setEditHandle(cleanHandle(e.target.value)); setHandleMsg(''); }}
+                           onKeyDown={e => { if (e.key === 'Enter') saveHandle(); }}
+                           className="flex-1 min-w-0 bg-transparent text-sm text-text-primary focus:outline-none" aria-label={tr('Tu @usuario')} />
+                  </div>
+                  <button type="button" onClick={saveHandle} disabled={savingHandle} className={`${btn} border-accent/40 text-accent`}>
+                    {savingHandle ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} {tr('Guardar')}
+                  </button>
+                  <button type="button" aria-label={tr('Cancelar')} onClick={() => { setEditHandle(null); setHandleMsg(''); }} className="p-1.5 text-text-muted"><X className="w-4 h-4" /></button>
+                </div>
+                <p className={`text-[11px] ${handleMsg ? 'text-red-400' : 'text-text-muted'}`}>
+                  {handleMsg || tr('Con tu @usuario te encuentran y es tu enlace: {a}', { a: `…/amigos?u=${cleanHandle(editHandle) || '…'}` })}
+                </p>
+              </div>
+            )}
             <label className="flex items-start gap-2 text-xs text-text-secondary cursor-pointer">
               <input type="checkbox" checked={me.searchable} onChange={e => setSearchable(e.target.checked).catch(() => {})} className="mt-0.5 w-4 h-4 accent-[var(--accent)]" />
               <span>{tr('Que me encuentren por mi nombre. Si lo apagas, solo te pueden agregar con tu enlace.')}</span>
