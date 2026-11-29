@@ -155,6 +155,17 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    // @usuario elegido por cada persona: fl_usernames/{usuario} = { uid }. Nadie más lo puede tomar (no se
+    // actualiza, solo se crea si está libre); el dueño lo suelta al cambiarlo. Se lee uno por uno, nunca la lista.
+    match /fl_usernames/{h} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && h.matches('^[a-z0-9][a-z0-9._]{2,39}$');
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // Solicitudes de amistad: id = "{de}_{para}". Las ven solo las dos personas.
     // La envía quien la crea; solo la persona que la recibe la acepta o la rechaza; cualquiera de las dos la borra
     // (cancelar una solicitud o eliminar a un amigo).

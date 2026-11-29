@@ -4,7 +4,7 @@ import { triggerFriendCelebration } from '@/components/friends/FriendCelebration
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
-import { FriendRequest, PublicProfile, getPublicProfile, otherSide, publishProfile, usernameFor } from '@/lib/friends';
+import { FriendRequest, PublicProfile, changeHandle, cleanHandle, getPublicProfile, reserveHandle, otherSide, publishProfile, usernameFor } from '@/lib/friends';
 import { getCelebrated, markCelebrationShown, repeatDue, setCelebrated, setFriendRepeatOn } from '@/lib/friendCelebrate';
 import { isPopupBusy } from '@/lib/tourGate';
 
@@ -19,10 +19,11 @@ interface FriendsCtx {
   ready: boolean;
   unavailable: boolean; // la base de datos todavía no tiene las reglas de amigos
   setSearchable: (v: boolean) => Promise<void>;
+  setUsername: (h: string) => Promise<'ok' | 'taken' | 'invalid'>;
 }
 
 const Ctx = createContext<FriendsCtx>({
-  me: null, friends: [], incoming: [], outgoing: [], all: [], ready: false, unavailable: false, setSearchable: async () => {},
+  me: null, friends: [], incoming: [], outgoing: [], all: [], ready: false, unavailable: false, setSearchable: async () => {}, setUsername: async () => 'invalid',
 });
 
 export function FriendsProvider({ children }: { children: ReactNode }) {
@@ -31,6 +32,9 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [searchable, setSearchableState] = useState(true);
+  const [handle, setHandle] = useState(''); // mi @usuario publicado (el elegido o el automático)
+  // Perfil al día de cada amigo (nombre, foto y @usuario pueden cambiar después de la solicitud)
+  const [fresh, setFresh] = useState<Record<string, PublicProfile>>({});
 
   const name = profile?.name || user?.displayName || '';
   const photo = profile?.photoURL || user?.photoURL || null;
@@ -44,7 +48,11 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         const cur = await getPublicProfile(user.uid);
         const s = cur ? cur.searchable !== false : true; // por defecto, se puede encontrar
         if (alive) setSearchableState(s);
-        if (!cur || cur.name !== name.trim().slice(0, 60) || (cur.photo || null) !== photo) await publishProfile(user.uid, name, photo, s);
+        // Se conserva el @usuario que la persona eligió (o el que ya tenía)
+        const h = cur?.username || usernameFor(name, user.uid);
+        if (alive) setHandle(h);
+        if (!cur || cur.name !== name.trim().slice(0, 60) || (cur.photo || null) !== photo) await publishProfile(user.uid, name, photo, s, h);
+        else reserveHandle(h, user.uid).catch(() => {}); // usuarios de antes: reserva su @usuario
       } catch (e: any) {
         if (e?.code === 'permission-denied' && alive) setUnavailable(true);
       }
@@ -104,10 +112,10 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FriendsCtx>(() => {
     const uid = user?.uid || '';
     const friends = all.filter(r => r.status === 'accepted')
-      .map(r => ({ ...otherSide(r, uid), requestId: r.id }))
+      .map(r => { const o = otherSide(r, uid); return { ...o, ...(fresh[o.uid] || {}), requestId: r.id }; })
       .sort((a, b) => a.name.localeCompare(b.name));
     return {
-      me: user ? { uid, name: name || 'Tú', photo, username: usernameFor(name, uid), searchable } : null,
+      me: user ? { uid, name: name || 'Tú', photo, username: handle || usernameFor(name, uid), searchable } : null,
       friends,
       incoming: all.filter(r => r.status === 'pending' && r.to === uid),
       outgoing: all.filter(r => r.status === 'pending' && r.from === uid),
@@ -115,10 +123,27 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       setSearchable: async (v: boolean) => {
         if (!user) return;
         setSearchableState(v);
-        await publishProfile(user.uid, name, photo, v);
+        await publishProfile(user.uid, name, photo, v, handle || undefined);
+      },
+      setUsername: async (h: string) => {
+        if (!user) return 'invalid';
+        const r = await changeHandle(user.uid, handle, h, name, photo, searchable);
+        if (r === 'ok') setHandle(cleanHandle(h));
+        return r;
       },
     };
-  }, [all, ready, unavailable, user, name, photo, searchable]);
+  }, [all, ready, unavailable, user, name, photo, searchable, handle, fresh]);
+
+  // Trae el perfil público actual de cada amigo (una vez por amigo y sesión)
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!user) return;
+    const ids = all.filter(r => r.status === 'accepted').map(r => (r.from === user.uid ? r.to : r.from)).filter(id => !asked.current.has(id));
+    ids.forEach(id => {
+      asked.current.add(id);
+      getPublicProfile(id).then(p => { if (p) setFresh(f => ({ ...f, [id]: { uid: id, name: p.name, photo: p.photo, username: p.username } })); }).catch(() => {});
+    });
+  }, [all, user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

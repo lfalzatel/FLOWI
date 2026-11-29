@@ -45,14 +45,63 @@ export function searchPrefixes(name: string, username: string): string[] {
   return Array.from(out).slice(0, 80);
 }
 
-/** Publica (o actualiza) el perfil público; con searchable=false se quita del buscador. */
-export async function publishProfile(uid: string, name: string, photo: string | null | undefined, searchable: boolean) {
+/** Publica (o actualiza) el perfil público; con searchable=false se quita del buscador.
+ *  username: el @usuario elegido por la persona (si no hay, el automático). */
+export async function publishProfile(uid: string, name: string, photo: string | null | undefined, searchable: boolean, username?: string) {
   const clean = (name || '').trim().slice(0, 60) || 'Usuario de FLOWI';
-  const username = usernameFor(clean, uid);
-  const data = { name: clean, photo: photo || null, username, updatedAt: serverTimestamp() };
+  const handle = username || usernameFor(clean, uid);
+  const data = { name: clean, photo: photo || null, username: handle, updatedAt: serverTimestamp() };
   await setDoc(doc(db, 'fl_profiles', uid), { ...data, searchable });
-  if (searchable) await setDoc(doc(db, 'fl_directory', uid), { ...data, prefixes: searchPrefixes(clean, username) });
+  if (searchable) await setDoc(doc(db, 'fl_directory', uid), { ...data, prefixes: searchPrefixes(clean, handle) });
   else await deleteDoc(doc(db, 'fl_directory', uid)).catch(() => {});
+  await reserveHandle(handle, uid).catch(() => {}); // para encontrarla por su @usuario exacto
+}
+
+// ── @usuario propio ──
+// fl_usernames/{usuario} = { uid }: garantiza que nadie más lo tenga y sirve para encontrar a la persona por
+// su @usuario exacto (aunque no se deje encontrar por nombre).
+export const HANDLE_MIN = 3;
+export const HANDLE_MAX = 24;
+/** Deja solo lo que se permite en un @usuario: minúsculas, números, punto y guion bajo. */
+export const cleanHandle = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/^@+/, '').replace(/\s+/g, '.').replace(/[^a-z0-9._]/g, '').slice(0, HANDLE_MAX);
+export const validHandle = (h: string) => new RegExp(`^[a-z0-9][a-z0-9._]{${HANDLE_MIN - 1},${HANDLE_MAX - 1}}$`).test(h);
+
+export async function reserveHandle(handle: string, uid: string) {
+  const ref = doc(db, 'fl_usernames', handle);
+  const cur = await getDoc(ref);
+  if (cur.exists()) return cur.get('uid') === uid;
+  await setDoc(ref, { uid, createdAt: serverTimestamp() });
+  return true;
+}
+
+/** ¿Quién tiene este @usuario? (uid o null) */
+export async function handleOwner(handle: string): Promise<string | null> {
+  const h = cleanHandle(handle);
+  if (!validHandle(h)) return null;
+  const snap = await getDoc(doc(db, 'fl_usernames', h)).catch(() => null);
+  return snap?.exists() ? (snap.get('uid') as string) : null;
+}
+
+/** Busca una persona por su @usuario exacto. */
+export async function findByHandle(handle: string): Promise<PublicProfile | null> {
+  const uid = await handleOwner(handle);
+  return uid ? getPublicProfile(uid) : null;
+}
+
+/** Cambia mi @usuario. 'taken' si ya es de otra persona; 'invalid' si no cumple el formato. */
+export async function changeHandle(uid: string, oldHandle: string, wanted: string, name: string, photo: string | null | undefined, searchable: boolean): Promise<'ok' | 'taken' | 'invalid'> {
+  const h = cleanHandle(wanted);
+  if (!validHandle(h)) return 'invalid';
+  if (h === oldHandle) return 'ok';
+  const mine = await reserveHandle(h, uid).catch(() => false);
+  if (!mine) return 'taken';
+  await publishProfile(uid, name, photo, searchable, h);
+  if (oldHandle) {
+    const old = await getDoc(doc(db, 'fl_usernames', oldHandle)).catch(() => null);
+    if (old?.exists() && old.get('uid') === uid) await deleteDoc(old.ref).catch(() => {});
+  }
+  return 'ok';
 }
 
 export async function getPublicProfile(uid: string): Promise<(PublicProfile & { searchable?: boolean }) | null> {
@@ -62,8 +111,21 @@ export async function getPublicProfile(uid: string): Promise<(PublicProfile & { 
   return { uid, name: d.name, photo: d.photo, username: d.username, searchable: d.searchable !== false };
 }
 
-/** Busca personas por nombre o @usuario (las que dejan que las encuentren). */
+/** Perfil desde un enlace de invitación: ?u= trae el @usuario o el código interno. */
+export async function profileFromLink(u: string): Promise<(PublicProfile & { searchable?: boolean }) | null> {
+  const byHandle = await findByHandle(u).catch(() => null);
+  return byHandle || getPublicProfile(u).catch(() => null);
+}
+
+/** Busca personas por nombre o @usuario. Por @usuario exacto aparece aunque no se deje encontrar por nombre. */
 export async function searchPeople(q: string, myUid: string): Promise<PublicProfile[]> {
+  const [exact, list] = await Promise.all([findByHandle(q).catch(() => null), searchDirectory(q, myUid)]);
+  if (!exact || exact.uid === myUid) return list;
+  const { searchable, ...p } = exact as PublicProfile & { searchable?: boolean };
+  return [p, ...list.filter(x => x.uid !== p.uid)];
+}
+
+async function searchDirectory(q: string, myUid: string): Promise<PublicProfile[]> {
   const words = norm(q.replace(/^@/, '')).replace(/\./g, ' ').split(/\s+/).filter(w => w.length >= 2);
   if (!words.length) return [];
   const first = words[0].slice(0, 15);
@@ -111,7 +173,8 @@ export function otherSide(r: FriendRequest, myUid: string): PublicProfile {
     : { uid: r.from, name: r.fromName, photo: r.fromPhoto, username: r.fromUsername };
 }
 
-export const inviteLink = (uid: string) => `${APP_URL}/amigos?u=${uid}`;
+/** Enlace para agregarme: con mi @usuario si lo tengo (se ve más bonito), si no con el código interno. */
+export const inviteLink = (uidOrHandle: string) => `${APP_URL}/amigos?u=${encodeURIComponent(uidOrHandle)}`;
 
 /** Mensaje de WhatsApp: aviso de la solicitud (si ya tiene FLOWI) o invitación (si no). */
 export function friendWhatsapp(myName: string, myUid: string, otherName?: string, hasFlowi = true): string {
