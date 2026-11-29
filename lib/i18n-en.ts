@@ -1019,6 +1019,7 @@ export const EN: Record<string, string> = {
   'Se cobra con tu cuenta de Google Play y se renueva sola cada mes o cada año. Puedes cancelarla cuando quieras en Play Store → Pagos y suscripciones.': "Charged to your Google Play account and renews automatically every month or year. Cancel anytime in Play Store → Payments & subscriptions.",
   'Toca atrás otra vez para salir': 'Press back again to exit',
   'Borrar todos': 'Clear all',
+  'Solo queda en tu FLOWI. Si es tu amigo en FLOWI, escribe su nombre como aparece allá o elígelo con 🔗.': "Only saved in your FLOWI. If they are your FLOWI friend, type their name as it appears there or pick it with 🔗.",
   'Tus gastos se registran solos al llegar la notificación del banco (Android)': "Your expenses are logged automatically when your bank's notification arrives (Android)",
   'Conecta tus cuentas del banco y ve el saldo real': "Connect your bank accounts and see your real balance",
   'Todo lo de Premium': "Everything in Premium",
