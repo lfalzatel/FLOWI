@@ -428,6 +428,16 @@ exports.avisarCambioCompartido = onDocumentUpdated({ document: 'fl_shared_links/
     }));
     return;
   }
+  // Quien pagó borró el gasto: avisarle al amigo que ya lo había aceptado (si no lo aceptó, solo le desaparece)
+  if (before.status === 'accepted' && after.status === 'deleted') {
+    await pushTo(after.friend, (lang) => ({
+      title: msg(lang, '🗑️ {a} borró un gasto compartido', { a: firstName(after.ownerName, lang) }),
+      body: msg(lang, '{a}: decide si lo borras de tus gastos o lo dejas.', { a: String(after.description || msg(lang, 'un gasto compartido')).slice(0, 60) }),
+      url: '/servicios/compartidos',
+      tag: `compartido-borrado-${event.params.id}`,
+    }));
+    return;
+  }
   // Abono nuevo anotado por el amigo: avisarle a quien pagó
   const prev = new Set((before.payments || []).map((p) => p.id));
   const added = (after.payments || []).filter((p) => !prev.has(p.id) && p.by === after.friend);
