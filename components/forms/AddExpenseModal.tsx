@@ -43,7 +43,7 @@ import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { useFriends } from '@/components/FriendsProvider';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
 import { cleanExpr, displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
-import { CalendarDays, ChevronDown } from 'lucide-react';
+import { CalendarDays, ChevronDown, Lock } from 'lucide-react';
 import { useT, currentLocale, tr } from '@/lib/i18n';
 import { SaleCostsEditor, SaleCostDraft, costLabel } from '@/components/forms/SaleCostsEditor';
 import { ExpenseDraft, clearDraft, saveDraft } from '@/lib/drafts';
@@ -74,6 +74,12 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   // Desde un informe puede llegar una parte de un recibo (expandByItems): se edita el gasto completo
   const { transactions: allTx } = useData();
   const transactionToEdit = editTarget?._partOf ? allTx.find(t => t.id === editTarget._partOf) || editTarget : editTarget;
+  // Copia de un gasto que te compartió un amigo: lo principal lo maneja quien pagó (ver SharedLinksProvider)
+  const { linkFor, links: sharedLinks } = useSharedLinks();
+  // Solo mientras el enlace sigue activo (si quien pagó lo borró, el gasto ya es solo tuyo)
+  const friendCopy = !!(editTarget && transactionToEdit?.sharedLinkId
+    && sharedLinks.some(l => l.id === transactionToEdit.sharedLinkId && l.status === 'accepted'));
+  const friendOwner = (transactionToEdit?.type === 'gasto' && transactionToEdit.shared?.people[0]?.name?.split(' ')[0]) || tr('tu amigo');
   const { user, profile } = useAuth();
   const { canAdd } = usePlan();
   const shotRef = useRef<HTMLInputElement>(null);
@@ -446,7 +452,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const noCategoryOk = useRef(false);
   // Tus amigos de FLOWI primero; luego las personas con las que ya compartiste
   const { friends } = useFriends();
-  const { linkFor } = useSharedLinks();
   const peopleNames = useMemo(() => {
     const seen = new Set<string>();
     return [...friends.map(f => f.name), ...knownPeople(transactions)].filter(n => { const k = personKey(n); if (!k || seen.has(k)) return false; seen.add(k); return true; });
@@ -737,6 +742,15 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             )}
           </div>
 
+          {/* Gasto que te compartió un amigo: el valor, la fecha, la descripción y la categoría los maneja quien pagó
+              (si se cambian aquí, FLOWI los vuelve a poner como los tiene él). Los abonos sí se registran aquí. */}
+          {friendCopy && (
+            <div className={`mb-3 flex items-start gap-2 p-3 text-xs border border-accent/30 bg-accent/10 text-text-secondary ${isTechTheme ? 'rounded-none font-mono' : 'rounded-xl'}`}>
+              <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+              <span>{t('Este gasto lo maneja {a}: el valor, la fecha, la descripción y la categoría solo los cambia {a}. Tú puedes registrar tus abonos.', { a: friendOwner })}</span>
+            </div>
+          )}
+          <fieldset disabled={friendCopy} className={`contents ${friendCopy ? '[&_input]:opacity-60 [&_button]:opacity-60' : ''}`}>
           {/* Fecha y hora: una línea arriba; se resalta si no es hoy para que no se guarde en otro día sin querer */}
           {(() => {
             const isToday = date === getLocalDateString();
@@ -949,6 +963,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               </button>
             </div>
           </div>}
+          </fieldset>
 
           {/* Merchant */}
           {type === 'gasto' && category && !hideCategory && (
