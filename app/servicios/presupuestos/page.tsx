@@ -29,6 +29,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/components/ThemeProvider';
 import { Transaction } from '@/lib/firestore';
 import { useData } from '@/components/DataProvider';
+import { isBusinessTx } from '@/lib/business';
 import { defaultCurrency, formatCurrency } from '@/lib/format';
 import { getLocalDateString, getLocalMonthString, getISOWeekString } from '@/lib/dateUtils';
 
@@ -102,7 +103,7 @@ export default function PresupuestosPage() {
   const pillarSpent = useMemo(() => {
     const totals: Record<BudgetPillar, number> = { necesidades: 0, deseos: 0, ahorro: 0 };
     filteredTransactions.forEach(t => {
-      if (t.type !== 'gasto' || !t.category) return;
+      if (t.type !== 'gasto' || !t.category || isBusinessTx(t)) return; // el negocio no es gasto personal
       const r = resolveCategory(t.category);
       totals[pillarOf(r.label, r.group)] += t.amount || 0;
     });

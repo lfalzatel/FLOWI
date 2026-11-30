@@ -365,6 +365,9 @@ const EXPENSE_KEYWORDS: [RegExp, string][] = [
   // "Impuesto" a secas; si después se dice cuál (predial, 4x1000, del carro…) manda esa regla
   [/\bimpuestos?\b(?!\s+(?:de\s+|del\s+|al\s+)?(?:predial|vehicular|carro|moto|vehiculo|renta|cuatroxmil|4\s*x|gmf|iva)\b)/, 'Impuestos'],
   [/\b(?:regalos?)\b/, 'Regalos'],
+  [/\b(?:parque\s+de\s+diversiones|atracciones|montana\s+rusa|parque\s+tematico)\b/, 'Parques de diversiones'],
+  [/\b(?:eco\s?parques?|reserva\s+natural|parques?\s+(?:naturales?|ecologicos?)|zoologico|acuario|termales|sendero|cascadas?)\b/, 'Parques y naturaleza'],
+  [/\b(?:museos?|teatro|exposicion|galeria\s+de\s+arte|parque\s+creativo|planetario)\b/, 'Museos y cultura'],
   [/\b(?:cine|pelicula)\b/, 'Cine'],
   [/\b(?:concierto|boletas?|evento)\b/, 'Eventos'],
   [/\b(?:fiesta|rumba)\b/, 'Rumba'],

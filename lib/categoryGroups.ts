@@ -19,12 +19,14 @@ export const GROUP_BUDGET_CONFIG: Record<string, { icon: string; pillar: BudgetP
   'Impuestos': { icon: '🏛️', pillar: 'necesidades', weight: 0.01 },
   'Educación': { icon: '📚', pillar: 'necesidades', weight: 0.03 },
   'Familia y mascotas': { icon: '👨‍👩‍👧', pillar: 'necesidades', weight: 0.03 },
-  'Comer fuera': { icon: '🍽️', pillar: 'deseos', weight: 0.06 },
-  'Ocio y viajes': { icon: '🎭', pillar: 'deseos', weight: 0.07 },
+  'Comer fuera': { icon: '🍽️', pillar: 'deseos', weight: 0.07 },
+  'Ocio y viajes': { icon: '🎭', pillar: 'deseos', weight: 0.08 },
   'Compras': { icon: '🛍️', pillar: 'deseos', weight: 0.05 },
   'Suscripciones': { icon: '📺', pillar: 'deseos', weight: 0.03 },
   'Deporte': { icon: '⚽', pillar: 'deseos', weight: 0.02 },
-  'Negocio': { icon: '💼', pillar: 'deseos', weight: 0.02 },
+  // Los costos del negocio no son gastos personales: no cuentan en el 50/30/20 (se pagan con las ventas;
+  // ver Mi negocio). Peso 0 para no apartarles parte del presupuesto personal.
+  'Negocio': { icon: '💼', pillar: 'deseos', weight: 0 },
   'Otros': { icon: '📌', pillar: 'deseos', weight: 0.02 },
   [CUSTOM_GROUP]: { icon: '⭐', pillar: 'deseos', weight: 0.03 },
   'Ahorro e inversión': { icon: '🐷', pillar: 'ahorro', weight: 0.20 },
@@ -36,6 +38,8 @@ const SUBCATEGORY_PILLAR: Record<string, BudgetPillar> = {
   'corrientazo / almuerzo': 'necesidades', // almuerzo de trabajo
   'decoracion': 'deseos',
   'remodelacion': 'deseos',
+  'muebles': 'deseos',            // cambiar o comprar muebles se puede aplazar
+  'electrodomesticos': 'deseos',
   'lavadero': 'deseos',
   'unas': 'deseos',
   'belleza': 'deseos',
