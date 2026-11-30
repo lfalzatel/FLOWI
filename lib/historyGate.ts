@@ -1,15 +1,12 @@
-// Historial de años anteriores: en el plan gratis se ve el año en curso (y en enero también diciembre,
-// el mes que acaba de terminar). Lo anterior se ve con Premium. Descargar los datos en Excel siempre es
-// gratis (Configuración › Datos y privacidad), por el derecho de cada persona a obtener su información.
+// Historial de años anteriores: en el plan gratis se ve el año en curso y diciembre del año anterior.
+// Lo anterior se ve con Premium. Descargar los datos en Excel siempre es gratis (Configuración › Datos y privacidad), por el derecho de cada persona a obtener su información.
 import { getDateFromISOWeek } from '@/lib/dateUtils';
 
 export type PeriodType = 'all' | 'month' | 'week' | 'day';
 
-/** Desde qué fecha se ve gratis: 1 de enero, o el 1 del mes anterior si eso es antes (enero → diciembre). */
+/** Desde qué fecha se ve gratis: el 1 de diciembre del año anterior (diciembre pasado siempre se ve). */
 export function freeCutoff(now = new Date()): Date {
-  const jan1 = new Date(now.getFullYear(), 0, 1);
-  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  return prevMonth < jan1 ? prevMonth : jan1;
+  return new Date(now.getFullYear() - 1, 11, 1);
 }
 
 /** Último instante del período elegido (null para "Todo"). */
@@ -38,10 +35,10 @@ export function isLockedPeriod(premium: boolean, type: PeriodType, value: string
   return !!end && end < freeCutoff(now);
 }
 
-/** Año del historial bloqueado (para el mensaje): el del período, o el anterior al corte. */
+/** Año del historial bloqueado (para el mensaje): el del período, o el año anterior. */
 export function lockedYear(type: PeriodType, value: string, now = new Date()): number {
   const end = periodEnd(type, value);
-  return end ? end.getFullYear() : freeCutoff(now).getFullYear() - (freeCutoff(now).getMonth() === 0 ? 1 : 0);
+  return end ? end.getFullYear() : now.getFullYear() - 1;
 }
 
 // Para abrir el aviso desde cualquier pantalla

@@ -1020,7 +1020,7 @@ export const EN: Record<string, string> = {
   'Toca atrás otra vez para salir': 'Press back again to exit',
   'Borrar todos': 'Clear all',
   'Tu historial de {a} está guardado': "Your {a} history is saved",
-  'En el plan gratis ves el año en curso. Con Premium ves y analizas tus años anteriores: movimientos, gráficos y reportes.': "On the free plan you see the current year. With Premium you see and analyze your previous years: transactions, charts and reports.",
+  'En el plan gratis ves el año en curso y diciembre del año anterior. Con Premium ves y analizas tus años anteriores: movimientos, gráficos y reportes.': "On the free plan you see the current year and last December. With Premium you see and analyze your previous years: transactions, charts and reports.",
   'Ver Premium': "See Premium",
   'Descargar gratis en Excel': "Download free in Excel",
   'Tus datos son tuyos: puedes descargar todos tus movimientos, de todos los años, cuando quieras.': "Your data is yours: you can download all your transactions, from every year, whenever you want.",

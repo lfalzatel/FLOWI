@@ -61,7 +61,7 @@ export function HistoryLockModal() {
       </div>
       <h3 className="ui-title text-base mb-1 text-center">{tr('Tu historial de {a} está guardado', { a: year })}</h3>
       <p className="text-sm text-text-secondary leading-relaxed mb-4 text-center">
-        {tr('En el plan gratis ves el año en curso. Con Premium ves y analizas tus años anteriores: movimientos, gráficos y reportes.')}
+        {tr('En el plan gratis ves el año en curso y diciembre del año anterior. Con Premium ves y analizas tus años anteriores: movimientos, gráficos y reportes.')}
       </p>
       <Button onClick={() => { close(); router.push('/planes'); }} className="w-full mb-2"><Crown className="w-4 h-4" /> {tr('Ver Premium')}</Button>
       <Button variant="secondary" onClick={download} disabled={busy} className="w-full">
