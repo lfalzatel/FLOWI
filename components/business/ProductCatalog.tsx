@@ -2,17 +2,15 @@
 import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Package, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { updateUserProfile } from '@/lib/firestore';
+import type { Business } from '@/lib/businesses';
 import { BUSINESS_TYPES } from '@/lib/categories';
 import { BizProduct, markupPct, newProductId, productMargin } from '@/lib/bizProducts';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 // Mi negocio › Mis productos: nombre, cuánto cuesta y en cuánto se vende; FLOWI muestra lo que deja cada uno.
-export function ProductCatalog({ isTech, card, fmt }: { isTech: boolean; card: string; fmt: (n: number) => string }) {
-  const { user, profile } = useAuth();
-  const products: BizProduct[] = profile?.bizProducts || [];
-  const types = BUSINESS_TYPES.filter(b => (profile?.businessTypes || []).includes(b.id));
+export function ProductCatalog({ isTech, card, fmt, biz, saveBiz }: { isTech: boolean; card: string; fmt: (n: number) => string; biz: Business; saveBiz: (p: Partial<Business>) => Promise<void> }) {
+  const products: BizProduct[] = biz.products;
+  const types = BUSINESS_TYPES.filter(b => biz.types.includes(b.id));
   const sym = useCurrencySymbol();
   const [draft, setDraft] = useState<{ id?: string; name: string; cost: string; price: string; biz: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -20,9 +18,8 @@ export function ProductCatalog({ isTech, card, fmt }: { isTech: boolean; card: s
 
   const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')) || 0;
   const save = async (list: BizProduct[]) => {
-    if (!user) return;
     setSaving(true);
-    try { await updateUserProfile(user.uid, { bizProducts: list }); setDraft(null); setErr(''); }
+    try { await saveBiz({ products: list }); setDraft(null); setErr(''); }
     catch { setErr(tr('No se pudo guardar. Revisa tu conexión.')); }
     finally { setSaving(false); }
   };

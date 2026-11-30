@@ -32,8 +32,8 @@ export function LimitPrompter() {
   return (
     <Sheet variant="dialog" showClose onClose={close} z={130}>
       <div className="ui-icon-box mb-3 bg-amber-400/15 text-amber-400"><Crown className="w-5 h-5" /></div>
-      <h3 className="ui-title text-base mb-1 pr-8">{copy.title}</h3>
-      <p className="text-sm text-text-secondary leading-relaxed mb-4">{copy.text}</p>
+      <h3 className="ui-title text-base mb-1 pr-8">{tr(copy.title)}</h3>
+      <p className="text-sm text-text-secondary leading-relaxed mb-4">{tr(copy.text)}</p>
       {receipts ? (
         <>
           <div className="grid grid-cols-2 gap-2">

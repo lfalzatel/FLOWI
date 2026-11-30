@@ -24,6 +24,7 @@ export interface Transaction {
   shared?: SharedInfo | null; // gasto compartido: amount es TU parte (lib/shared.ts)
   sharedLinkId?: string | null; // te lo compartió un amigo de FLOWI (fl_shared_links)
   saleId?: string;           // Mi negocio: une una venta (ingreso) con sus costos (gastos: producto, envío…)
+  bizId?: string;            // Mi negocio: de cuál negocio es (si falta, del primero; lib/businesses.ts)
   saleItems?: import('./bizProducts').SaleItem[]; // Mi negocio: productos vendidos (costo y precio por unidad)
   _partOf?: string;          // solo en informes (expandByItems): parte por categoría del gasto con este id; no se guarda
 }
