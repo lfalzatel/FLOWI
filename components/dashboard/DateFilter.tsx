@@ -6,6 +6,10 @@ import { getISOWeekString, formatFilterText, navigateFilter, getLocalDateString,
 import { Transaction } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { useTheme } from '@/components/ThemeProvider';
+import { usePlan } from '@/lib/plans';
+import { useAuth } from '@/hooks/useAuth';
+import { useData } from '@/components/DataProvider';
+import { freeCutoff, isLockedPeriod, lockedYear, showHistoryLock } from '@/lib/historyGate';
 
 export type FilterType = 'all' | 'month' | 'week' | 'day';
 
@@ -25,6 +29,23 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
   const [calendarMonth, setCalendarMonth] = useState(() => new Date());
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+
+  // Plan gratis: los años anteriores se ven con Premium (lib/historyGate.ts). Si se intenta ir a un
+  // período bloqueado, sale el aviso (con descarga gratis en Excel) y el filtro no cambia.
+  const { premium } = usePlan();
+  const { transactions: allTx } = useData();
+  const hasOlder = !premium && allTx.some(t => (t.date instanceof Date ? t.date : new Date(t.date as any)) < freeCutoff());
+  const locked = (type: FilterType, value: string) => isLockedPeriod(premium, type, value, hasOlder);
+  const tryValue = (type: FilterType, value: string) => {
+    if (locked(type, value)) { showHistoryLock(lockedYear(type, value)); return false; }
+    return true;
+  };
+  // Si quedó guardado un período bloqueado (p. ej. de cuando tenía Premium), se vuelve al mes actual
+  const { profile } = useAuth();
+  useEffect(() => {
+    if (!profile) return; // hasta saber el plan no se cambia nada
+    if (locked(filterType, filterValue)) { onChangeType('month'); onChangeValue(getLocalMonthString(new Date())); }
+  }, [premium, hasOlder, !!profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // El filtro se queda pegado bajo el encabezado al hacer scroll; al quedar pegado se compacta
   const rootRef = useRef<HTMLDivElement>(null);
@@ -47,6 +68,7 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
   }, []);
 
   const handleTypeChange = (type: FilterType) => {
+    if (type === 'all' && !tryValue('all', '')) return;
     onChangeType(type);
     if (type === 'all') {
       setShowCalendar(false);
@@ -72,7 +94,8 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
 
   const handlePrev = () => {
     if (filterType === 'all') return;
-    onChangeValue(navigateFilter(filterType, filterValue, 'prev'));
+    const v = navigateFilter(filterType, filterValue, 'prev');
+    if (tryValue(filterType, v)) onChangeValue(v);
   };
 
   const handleNext = () => {
@@ -92,6 +115,7 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
   const handleDaySelect = (d: Date) => {
     // Para evitar desfases por zona horaria al hacer toISOString
     const localStr = `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+    if (!tryValue('day', localStr)) return;
     onChangeType('day');
     onChangeValue(localStr);
     setShowCalendar(false);

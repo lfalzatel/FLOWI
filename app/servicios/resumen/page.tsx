@@ -1,4 +1,6 @@
 'use client';
+import { usePlan } from '@/lib/plans';
+import { isLockedPeriod, showHistoryLock } from '@/lib/historyGate';
 import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -36,9 +38,10 @@ export default function ResumenPage() {
   // Por defecto el mes pasado (el resumen "cerrado"); se puede ir a cualquier mes
   const thisMonth = getLocalMonthString();
   const [month, setMonth] = useState(shiftMonth(thisMonth, -1));
+  const { premium } = usePlan(); // años anteriores: Premium (lib/historyGate.ts)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('mes');
-    if (q && /^\d{4}-\d{2}$/.test(q)) setMonth(q);
+    if (q && /^\d{4}-\d{2}$/.test(q) && !isLockedPeriod(premium, 'month', q, false)) setMonth(q);
   }, []);
   useEffect(() => { if (!authLoading && !user) router.push('/login'); }, [authLoading, user, router]);
 
@@ -74,7 +77,7 @@ export default function ResumenPage() {
 
         {/* Selector de mes */}
         <div className={`${card} flex items-center justify-between p-2`}>
-          <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label={tr('Mes anterior')} className="p-2 text-text-secondary hover:text-accent"><ChevronLeft className="w-5 h-5" /></button>
+          <button onClick={() => { const m = shiftMonth(month, -1); if (isLockedPeriod(premium, 'month', m, false)) showHistoryLock(Number(m.slice(0, 4))); else setMonth(m); }} aria-label={tr('Mes anterior')} className="p-2 text-text-secondary hover:text-accent"><ChevronLeft className="w-5 h-5" /></button>
           <div className="text-center">
             <p className={`font-bold capitalize ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{s.monthName} {month.slice(0, 4)}</p>
             {isCurrent && <p className="text-[10px] text-text-muted">{tr('Mes en curso: aún no termina')}</p>}

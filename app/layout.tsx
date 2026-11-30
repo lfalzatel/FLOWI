@@ -65,6 +65,7 @@ import { AppGestures } from '@/components/layout/AppGestures';
 import { NotificationPrompter } from '@/components/notifications/NotificationPrompter';
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher';
 import { LimitPrompter } from '@/components/plans/LimitPrompter';
+import { HistoryLockModal } from '@/components/plans/HistoryLockModal';
 import { PremiumCelebration } from '@/components/plans/PremiumCelebration';
 import { FriendCelebration } from '@/components/friends/FriendCelebration';
 import { UsageTracker } from '@/components/layout/UsageTracker';
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <NotificationPrompter />
               <UpdateWatcher />
               <LimitPrompter />
+              <HistoryLockModal />
               <PremiumCelebration />
               <FriendCelebration />
               <UsageTracker />
