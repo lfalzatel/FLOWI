@@ -317,10 +317,12 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
         await addExpense({
           userId: user.uid,
           type: owedToMe ? 'ingreso' : 'gasto',
-          category: owedToMe ? 'Préstamo devuelto' : 'Deudas',
+          // Fiado de Mi negocio: el abono es una venta del negocio (lib/bizCredit.ts)
+          category: (debtToEdit as any).bizId ? 'Abono de cliente' : owedToMe ? 'Préstamo devuelto' : 'Deudas',
           amount: abonoAmount,
           description: newPayment.description,
           date: finalDate,
+          ...((debtToEdit as any).bizId ? { business: true, bizId: (debtToEdit as any).bizId } : {}),
           ...(abonoAcc ? { accountId: abonoAcc } : {}),
         });
         await updateDebt(debtToEdit.id!, {
