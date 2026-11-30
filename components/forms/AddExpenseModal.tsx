@@ -446,6 +446,27 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   // Elegir categoría dentro del registro rápido: se cierra el teclado y pasa a la forma de pago
   const afterCategory = () => { if (step && step !== 'payment') goStep('payment'); };
   const inFlow = step !== null;
+  // Espacio al final solo del alto justo para que el paso que toca pueda subir hasta arriba. Antes era fijo
+  // (60 % de la pantalla) y al bajar hasta "Pagaste con" se podía seguir bajando hasta que no se veía nada.
+  const spacerRef = useRef<HTMLDivElement>(null);
+  const [spacerH, setSpacerH] = useState(0);
+  useEffect(() => {
+    // En el monto no hace falta (se muestra con 'nearest'); solo en la descripción y la categoría
+    if (!step || step === 'payment' || step === 'amount') { setSpacerH(0); return; }
+    const calc = () => {
+      const box = scrollRef.current, sp = spacerRef.current;
+      const target = step === 'category' ? categoryRef.current : descRef.current?.parentElement;
+      if (!box || !sp || !target) return;
+      const top = box.getBoundingClientRect().top - box.scrollTop;
+      const targetTop = target.getBoundingClientRect().top - top;
+      const contentEnd = sp.getBoundingClientRect().top - top;
+      setSpacerH(Math.max(0, Math.ceil(box.clientHeight - (contentEnd - targetTop))));
+    };
+    calc();
+    const t = setTimeout(calc, 450); // cuando ya abrió el teclado del celular
+    window.visualViewport?.addEventListener('resize', calc);
+    return () => { clearTimeout(t); window.visualViewport?.removeEventListener('resize', calc); };
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pasado el monto, el pie siempre está: con categoría (elegida o sugerida al escribir) se guarda de una vez;
   // sin categoría, "Añadir" espera y se ofrece "Guardar sin categoría" (queda en Otros) para quien no quiere categorizar
   const showFooter = !inFlow || step !== 'amount';
@@ -766,7 +787,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             const timeText = when.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
             const odd = !isToday && !transactionToEdit;
             return (
-              <div className="space-y-2 -mt-2">
+              <div className="space-y-2 mt-3">{/* margen propio: dentro del fieldset "contents" no llega el espacio del contenedor */}
                 <button type="button" onClick={() => setShowDate(v => !v)} aria-expanded={showDate}
                         className={`max-w-full flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
                   <CalendarDays className="w-3.5 h-3.5 shrink-0" />
@@ -1105,7 +1126,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             </button>
           )}
           {/* Espacio para que el paso que toca pueda subir hasta arriba (dentro del scroll: no estira el formulario) */}
-          {inFlow && step !== 'payment' && <div aria-hidden="true" className="h-[60vh] !mt-0" />}
+          {inFlow && step !== 'payment' && <div ref={spacerRef} aria-hidden="true" className="!mt-0" style={{ height: spacerH }} />}
           </div>
 
           {/* Submit siempre visible, con fondo sólido para que no se transparente la barra inferior de la app */}
