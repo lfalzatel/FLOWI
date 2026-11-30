@@ -2,7 +2,7 @@
 import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Crown, Download, FileCheck2, Landmark, Lock, Receipt } from 'lucide-react';
+import { Calculator, Check, Crown, Download, FileCheck2, Landmark, Lock, Receipt } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -14,6 +14,7 @@ import { formatCurrency } from '@/lib/format';
 import type { TaxYear } from '@/lib/taxSummary';
 import { TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 import { accountantCsv, patrimony, TAX_DOCS, type TaxPrepData } from '@/lib/taxPrep';
+import { estimateTax } from '@/lib/taxCalc';
 
 // Prepara tu declaración: lista de documentos (gratis); patrimonio, retenciones, aportes y el reporte para
 // el contador (Premium). Lo escrito se guarda en el perfil por año (users.taxPrep[año]).
@@ -43,13 +44,14 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
     return netWorth(states, investments, debts);
   }, [accounts, transactions, transfers, investments, debts]);
   const pat = patrimony(worth.assets, worth.liabilities, data, y.uvt);
+  const calc = useMemo(() => estimateTax(y, data, Object.fromEntries(y.helpful.map(h => [h.label, h.amount]))), [y, data]);
 
   const box = isTech ? 'rounded-none' : 'rounded-xl';
   const input = `w-full bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary text-right focus:outline-none focus:border-accent ${box}`;
   const Money = (m: { field: keyof TaxPrepData; label: string; hint?: string }) => <MoneyField {...m} data={data} save={save} year={y.year} input={input} />;
 
   const download = () => {
-    const csv = accountantCsv(y, pat, data, profile?.name || user?.displayName || '', s => tr(s));
+    const csv = accountantCsv(y, pat, data, profile?.name || user?.displayName || '', s => tr(s), calc);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -95,6 +97,34 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
             <Money field="retenciones" label={tr('Retención en la fuente')} hint={tr('Lo que ya te descontaron para la DIAN')} />
             <Money field="salud" label={tr('Aportes obligatorios a salud')} />
             <Money field="pension" label={tr('Aportes obligatorios a pensión')} />
+            <Money field="interesesVivienda" label={tr('Intereses de crédito de vivienda')} hint={tr('Del certificado del banco')} />
+            <label className="grid grid-cols-[1fr_9rem] items-center gap-2 text-xs">
+              <span><span className="text-text-primary">{tr('Dependientes')}</span><span className="block text-[10px] text-text-muted">{tr('Hijos u otras personas que dependen de ti (máximo 4)')}</span></span>
+              <select value={data.dependientes || 0} onChange={e => save({ dependientes: Number(e.target.value) })} className={input}>
+                {[0, 1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+
+          {/* Cálculo aproximado del impuesto */}
+          <div className="space-y-2">
+            <p className="text-sm font-bold text-text-primary flex items-center gap-2"><Calculator className="w-4 h-4 text-accent" /> {tr('Cálculo aproximado del impuesto')}</p>
+            <div className={`border ${box} border-glass-border divide-y divide-glass-border/50`}>
+              {calc.steps.map(st => (
+                <div key={st.label} className={`flex justify-between gap-3 px-3 py-2 text-xs ${st.kind === 'total' ? 'bg-white/[0.03]' : ''}`}>
+                  <span className="min-w-0">
+                    <span className={st.kind === 'total' ? 'font-semibold text-text-primary' : 'text-text-secondary'}>{tr(st.label)}</span>
+                    {st.note && <span className="block text-[10px] text-text-muted">{st.note.includes('UVT') && /^\d/.test(st.note) ? st.note : tr(st.note)}</span>}
+                  </span>
+                  <span className={`shrink-0 font-semibold ${st.kind === 'sub' ? 'text-red-400' : 'text-text-primary'}`}>{st.kind === 'sub' && st.value ? '− ' : ''}{fmt(st.value)}</span>
+                </div>
+              ))}
+            </div>
+            <div className={`p-4 text-center border ${box} ${calc.saldo > 0 ? 'border-amber-400/50 bg-amber-400/5' : 'border-accent/50 bg-accent/5'}`}>
+              <p className="text-[11px] text-text-muted">{calc.saldo > 0 ? tr('Pagarías aproximadamente') : calc.saldo < 0 ? tr('Te devolverían aproximadamente') : tr('No pagarías impuesto')}</p>
+              <p className={`text-2xl font-bold ${calc.saldo > 0 ? 'text-amber-400' : 'text-accent'} ${isTech ? '' : 'font-syne'}`}>{fmt(Math.abs(calc.saldo))}</p>
+              <p className="text-[10px] text-text-muted mt-1">{tr('Impuesto {a} − retenciones {b}. Sin anticipo, descuentos ni factura electrónica.', { a: fmt(calc.impuestoTotal), b: fmt(calc.retenciones) })}</p>
+            </div>
           </div>
 
           <div className="space-y-2">
