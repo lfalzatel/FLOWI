@@ -11,6 +11,12 @@ const BUSINESS = {
   gasto: new Set([...EXPENSE_CATEGORY_DEFS, ...BUSINESS_CATEGORY_DEFS].filter(c => c.type === 'gasto' && c.group === 'Negocio').map(c => normalizeText(c.label))),
 };
 
+// Compras de mercancía para vender (inventario), no gastos del negocio
+const STOCK = new Set(['Inventario', ...BUSINESS_CATEGORY_DEFS
+  .filter(c => c.type === 'gasto' && /para vender|^compra de|^surtido|^equipos y repuestos|^harina|^ingredientes|^materiales para manualidades/i.test(c.label))
+  .map(c => c.label)].map(normalizeText));
+export const isStockPurchase = (category: string) => STOCK.has(normalizeText(category || ''));
+
 export function isBusinessCategory(category: string, type: 'gasto' | 'ingreso'): boolean {
   return BUSINESS[type].has(normalizeText(category || ''));
 }
@@ -21,8 +27,10 @@ export function isBusinessTx(t: Transaction): boolean {
 
 export interface BusinessMonth {
   sales: number;          // ventas (ingresos del negocio)
-  costs: number;          // costos (mercancía, insumos, envíos…)
+  costs: number;          // costos (mercancía, insumos, envíos…; con productos: el costo de lo vendido)
   profit: number;         // ganancia = ventas − costos
+  cogs: number;           // costo de lo vendido con "Vender productos" (de Mis productos)
+  stockBought: number;    // mercancía comprada para vender (no resta de la ganancia si se usa Mis productos)
   salesCount: number;
   byCategory: { label: string; type: 'gasto' | 'ingreso'; amount: number; count: number }[];
   items: Transaction[];   // movimientos del negocio del mes, del más reciente al más antiguo
@@ -36,17 +44,25 @@ export function businessMonth(transactions: Transaction[], month: string): Busin
     .filter(t => isBusinessTx(t) && monthOf(toDate(t.date)) === month)
     .sort((a, b) => toDate(b.date).getTime() - toDate(a.date).getTime());
   const cats = new Map<string, { label: string; type: 'gasto' | 'ingreso'; amount: number; count: number }>();
-  let sales = 0, costs = 0, salesCount = 0;
+  let sales = 0, costs = 0, salesCount = 0, cogs = 0, stockBought = 0;
+  // Si este mes se vendió con Mis productos, la ganancia usa el costo de lo vendido y la compra de
+  // mercancía queda como inventario (si no, se restaría dos veces: al comprarla y al venderla).
+  const withProducts = items.some(t => t.type === 'ingreso' && t.saleItems?.length);
   for (const t of items) {
-    if (t.type === 'ingreso') { sales += t.amount; salesCount++; } else costs += t.amount;
+    if (t.type === 'ingreso') {
+      sales += t.amount; salesCount++;
+      cogs += (t.saleItems || []).reduce((s, i) => s + i.qty * i.cost, 0);
+    } else if (withProducts && isStockPurchase(t.category)) stockBought += t.amount;
+    else costs += t.amount;
     const key = `${t.type}|${normalizeText(t.category)}`;
     const c = cats.get(key) || { label: t.category, type: t.type, amount: 0, count: 0 };
     c.amount += t.amount;
     c.count++;
     cats.set(key, c);
   }
+  costs += cogs;
   return {
-    sales, costs, profit: sales - costs, salesCount,
+    sales, costs, profit: sales - costs, salesCount, cogs, stockBought,
     byCategory: Array.from(cats.values()).sort((a, b) => b.amount - a.amount),
     items,
   };
@@ -82,7 +98,9 @@ export function salesWithCosts(items: Transaction[], all: Transaction[]): SaleSu
     .filter(t => t.type === 'ingreso')
     .map(sale => {
       const costs = sale.saleId ? bySale.get(sale.saleId) || [] : [];
-      const costTotal = costs.reduce((s, c) => s + c.amount, 0);
+      // Ventas con productos del catálogo: su costo viene de cada producto (lib/bizProducts.ts)
+      const itemsCost = (sale.saleItems || []).reduce((s, i) => s + i.qty * i.cost, 0);
+      const costTotal = costs.reduce((s, c) => s + c.amount, 0) + itemsCost;
       return { sale, costs, costTotal, profit: sale.amount - costTotal };
     });
 }
