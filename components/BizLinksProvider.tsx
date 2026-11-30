@@ -8,6 +8,7 @@ import { addExpense } from '@/lib/firestore';
 import { getBusinesses } from '@/lib/businesses';
 import type { CreditDebt } from '@/lib/bizCredit';
 import { BizLink, bizKeyOf, createBizLink, mirrorPatch, setProposal, updateBizLink } from '@/lib/bizLinks';
+import { BizChat, bizChatTime, bizChatUnread } from '@/lib/bizChat';
 
 // Fiados de Mi negocio compartidos con clientes que usan FLOWI (lib/bizLinks.ts).
 // Una sola escucha sirve para los dos lados: como dueño (mantener la copia al día) y como cliente
@@ -16,8 +17,10 @@ interface Ctx {
   links: BizLink[];
   owedByMe: BizLink[];                 // lo que yo le debo a negocios
   forDebt: (debtId: string) => BizLink | undefined;
+  chats: BizChat[];                    // chats con negocios (como dueño o como cliente), separados de los de amigos
+  chatsUnread: number;
 }
-const BizCtx = createContext<Ctx>({ links: [], owedByMe: [], forDebt: () => undefined });
+const BizCtx = createContext<Ctx>({ links: [], owedByMe: [], forDebt: () => undefined, chats: [], chatsUnread: 0 });
 export const useBizLinks = () => useContext(BizCtx);
 
 export function BizLinksProvider({ children }: { children: ReactNode }) {
@@ -26,6 +29,15 @@ export function BizLinksProvider({ children }: { children: ReactNode }) {
   const [links, setLinks] = useState<BizLink[]>([]);
   const [loaded, setLoaded] = useState(false);
   const busy = useRef(new Set<string>());
+  const [chats, setChats] = useState<BizChat[]>([]);
+
+  useEffect(() => {
+    if (!user || user.isAnonymous) { setChats([]); return; }
+    const q = query(collection(db, 'fl_biz_chats'), where('users', 'array-contains', user.uid));
+    return onSnapshot(q, snap => setChats(snap.docs
+      .map(d => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<BizChat, 'id'>) }))
+      .sort((a, b) => bizChatTime(b.lastAt) - bizChatTime(a.lastAt))), () => setChats([]));
+  }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!user || user.isAnonymous) { setLinks([]); setLoaded(false); return; }
@@ -91,7 +103,9 @@ export function BizLinksProvider({ children }: { children: ReactNode }) {
     links,
     owedByMe: links.filter(l => l.customer === user?.uid && l.status !== 'deleted' && l.status !== 'rejected'),
     forDebt: (id: string) => links.find(l => l.id === id),
-  }), [links, user?.uid]);
+    chats,
+    chatsUnread: chats.filter(c => bizChatUnread(c, user?.uid || '')).length,
+  }), [links, chats, user?.uid]);
 
   return <BizCtx.Provider value={value}>{children}</BizCtx.Provider>;
 }

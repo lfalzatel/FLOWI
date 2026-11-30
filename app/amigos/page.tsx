@@ -1,4 +1,5 @@
 'use client';
+import { useBizLinks } from '@/components/BizLinksProvider';
 import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { REPEAT_DAYS, friendRepeatOn, setFriendRepeatOn } from '@/lib/friendCelebrate';
@@ -44,7 +45,9 @@ export default function AmigosPage() {
     } catch { setHandleMsg(tr('No se pudo guardar. Revisa tu conexión.')); }
     finally { setSavingHandle(false); }
   };
-  const { unreadFrom, unreadCount } = useChats();
+  const { unreadFrom, unreadCount: friendUnread } = useChats();
+  const { chatsUnread } = useBizLinks();
+  const unreadCount = friendUnread + chatsUnread; // amigos + negocios
   // Repetir la celebración del último amigo cada 20 días (en este celular)
   const [repeatOn, setRepeatOn] = useState(true);
   useEffect(() => { setRepeatOn(friendRepeatOn()); }, []);

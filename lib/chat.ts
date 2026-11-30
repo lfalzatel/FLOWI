@@ -41,6 +41,7 @@ export interface ChatMessage {
   createdAt: Timestamp | null;
   expiresAt?: Timestamp | null;
   kind?: 'ttl';   // aviso: alguien cambió la duración de los mensajes
+  image?: string; // foto comprimida (lib/chatImage.ts), vence a los 30 días
   editedAt?: Timestamp | null; // quien lo escribió lo corrigió
   ttl?: number;
 }
@@ -66,23 +67,27 @@ export const msgExpired = (m: ChatMessage) => !!m.expiresAt && ms(m.expiresAt) <
 export const chatTime = ms;
 
 /** Envía un mensaje: lo guarda y actualiza el último mensaje de la conversación (en un solo paso). */
-export async function sendChatMessage(myUid: string, otherUid: string, raw: string, ttlSec = 0) {
+export async function sendChatMessage(myUid: string, otherUid: string, raw: string, ttlSec = 0, image?: string) {
   const text = raw.trim().slice(0, MAX_CHAT_TEXT);
-  if (!text) return;
+  if (!text && !image) return;
   const id = chatIdFor(myUid, otherUid);
   const chatRef = doc(db, 'fl_chats', id);
   const msgRef = doc(collection(chatRef, 'messages'));
-  const expiresAt = ttlSec > 0 ? Timestamp.fromMillis(Date.now() + ttlSec * 1000) : null;
+  // Las fotos vencen a los 30 días (o antes, si el chat tiene mensajes temporales más cortos)
+  const photoMs = 30 * 24 * 3600 * 1000;
+  const expMs = ttlSec > 0 ? ttlSec * 1000 : 0;
+  const expiresAt = image ? Timestamp.fromMillis(Date.now() + (expMs && expMs < photoMs ? expMs : photoMs))
+    : expMs ? Timestamp.fromMillis(Date.now() + expMs) : null;
   const batch = writeBatch(db);
   batch.set(chatRef, {
     users: [myUid, otherUid].sort(),
-    lastText: text.slice(0, 140),
+    lastText: text ? text.slice(0, 140) : '📷 Foto',
     lastFrom: myUid,
     lastAt: serverTimestamp(),
-    lastExpiresAt: expiresAt,
+    lastExpiresAt: image ? (ttlSec > 0 ? expiresAt : null) : expiresAt,
     read: { [myUid]: serverTimestamp() },
   }, { merge: true });
-  batch.set(msgRef, { from: myUid, text, createdAt: serverTimestamp(), ...(expiresAt ? { expiresAt } : {}) });
+  batch.set(msgRef, { from: myUid, text, createdAt: serverTimestamp(), ...(expiresAt ? { expiresAt } : {}), ...(image ? { image } : {}) });
   await batch.commit();
 }
 

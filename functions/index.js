@@ -503,12 +503,33 @@ exports.avisarCambioCompartido = onDocumentUpdated({ document: 'fl_shared_links/
   }
 });
 
+// Chat con un negocio (lib/bizChat.ts): mensaje nuevo → aviso al celular del otro lado.
+exports.avisarMensajeNegocio = onDocumentCreated({ document: 'fl_biz_chats/{chatId}/messages/{msgId}', region: 'us-central1' }, async (event) => {
+  const m = event.data?.data();
+  if (!m || !m.from) return;
+  const chat = await db.collection('fl_biz_chats').doc(event.params.chatId).get().catch(() => null);
+  if (!chat || !chat.exists) return;
+  const c = chat.data();
+  const to = m.from === c.owner ? c.customer : c.owner;
+  if (!to) return;
+  const toOwner = to === c.owner;
+  const text = String(m.text || '').slice(0, 120);
+  await pushTo(to, (lang) => ({
+    title: toOwner
+      ? msg(lang, '💬 {a} le escribió a {b}', { a: firstName(c.customerName, lang), b: String(c.bizName || '').slice(0, 40) })
+      : msg(lang, '🏪 {a} te escribió', { a: String(c.bizName || '').slice(0, 40) }),
+    body: text || msg(lang, '📷 Foto'),
+    url: `/amigos/chat?b=${encodeURIComponent(event.params.chatId)}`,
+    tag: `bizchat-${event.params.chatId}`,
+  }));
+});
+
 // Chat entre amigos (lib/chat.ts): mensaje nuevo → aviso al celular de la otra persona, también con la app cerrada.
 // Si tiene FLOWI abierto en pantalla, el celular no lo muestra (worker/index.js): ahí sale el aviso dentro de la app.
 exports.avisarMensajeChat = onDocumentCreated({ document: 'fl_chats/{chatId}/messages/{msgId}', region: 'us-central1' }, async (event) => {
   const m = event.data?.data();
   const { chatId } = event.params;
-  if (!m || !m.from || typeof m.text !== 'string' || m.kind === 'ttl' || !m.text) return; // el cambio de duración no avisa
+  if (!m || !m.from || typeof m.text !== 'string' || m.kind === 'ttl' || (!m.text && !m.image)) return; // el cambio de duración no avisa
   const users = String(chatId).split('_');
   const to = users.find(u => u !== m.from);
   if (!to || users.length !== 2) return;
@@ -521,7 +542,7 @@ exports.avisarMensajeChat = onDocumentCreated({ document: 'fl_chats/{chatId}/mes
   const locked = ((receiver?.exists && receiver.get('lockedChats')) || []).includes(chatId);
   await pushTo(to, (lang) => ({
     title: msg(lang, '💬 {a} te escribió', { a: firstName(name, lang) }),
-    body: locked ? msg(lang, '🔒 Mensaje en un chat bloqueado') : m.text.slice(0, 140),
+    body: locked ? msg(lang, '🔒 Mensaje en un chat bloqueado') : (m.text ? m.text.slice(0, 140) : msg(lang, '📷 Foto')),
     url: `/amigos/chat?u=${m.from}`,
     tag: `chat-${chatId}`, // los mensajes seguidos de la misma persona se juntan en un solo aviso
   }));
