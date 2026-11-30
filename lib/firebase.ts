@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { Firestore, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+import { CACHE_SIZE_UNLIMITED, Firestore, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
@@ -18,11 +18,12 @@ export { app };
 export const auth           = getAuth(app);
 // Base de datos con memoria en el celular: sin internet se siguen viendo los datos y lo que se registra
 // queda en cola y se sube solo al volver la conexión (escrituras en lib/db.ts). Varias pestañas a la vez
-// comparten la misma memoria. Si el navegador no lo permite (o ya estaba creada), se usa la normal.
+// comparten la misma memoria. Sin límite de tamaño: así nunca se borran movimientos guardados, que la app
+// ya no vuelve a pedir (lib/txSync.ts, "solo lo nuevo"). Si el navegador no lo permite (o ya estaba creada), se usa la normal.
 function makeDb(): Firestore {
   if (typeof window === 'undefined') return getFirestore(app);
   try {
-    return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }) });
   } catch {
     return getFirestore(app);
   }

@@ -1,9 +1,10 @@
 'use client';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import { Transaction, Debt } from '@/lib/firestore';
+import { startTxSync } from '@/lib/txSync';
 
 import { PowerAnimation, playUISound } from '@/components/dashboard/PowerAnimation';
 import { DualTrajectoryBurstGlobal } from '@/components/dashboard/DualTrajectoryBurst';
@@ -25,7 +26,11 @@ const DataContext = createContext<DataContextType>({
 });
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  // Si la persona borró todos sus registros (desde este u otro celular), se vuelve a leer todo
+  const resetMs = (() => { const v: any = (profile as any)?.dataResetAt; return v?.toMillis ? v.toMillis() : v instanceof Date ? v.getTime() : Number(v) || 0; })();
+  const resetAt = useRef(resetMs);
+  resetAt.current = resetMs;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
@@ -57,37 +62,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setLoadingTransactions(true);
     setLoadingDebts(true);
 
-    // Listen to Expenses/Transactions
-    const expensesRef = collection(db, 'fl_expenses');
-    const expensesQuery = query(expensesRef, where('userId', '==', user.uid));
-    
-    const unsubscribeExpenses = onSnapshot(
-      expensesQuery,
-      (snapshot) => {
-        const transData = snapshot.docs.map((doc) => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            ...data,
-            date: data.date instanceof Timestamp ? data.date.toDate() : new Date(),
-          };
-        }) as Transaction[];
-
-        transData.sort((a, b) => {
-          const dateA = a.date instanceof Date ? a.date : new Date();
-          const dateB = b.date instanceof Date ? b.date : new Date();
-          return dateB.getTime() - dateA.getTime();
-        });
-
-        setTransactions(transData);
-        setLoadingTransactions(false);
-      },
-      (err) => {
+    // Gastos e ingresos: lo guardado en el celular + solo lo nuevo de Firebase (lib/txSync.ts)
+    const unsubscribeExpenses = startTxSync(user.uid, resetAt.current, {
+      onData: (list) => { setTransactions(list); setLoadingTransactions(false); },
+      onError: (err) => {
         console.error('Error fetching transactions:', err);
         setError(err.message);
         setLoadingTransactions(false);
-      }
-    );
+      },
+    });
 
     // Listen to Debts
     const debtsRef = collection(db, 'fl_debts');
@@ -145,7 +128,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       unsubscribeExpenses();
       unsubscribeDebts();
     };
-  }, [user]);
+  }, [user?.uid, resetMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 🔊 Escuchador global de interfaz para reproducir el micro-feedback (Burbuja / Pop u opción elegida) en cualquier botón de la app
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { currentLocale } from '@/lib/i18n';
 // Tus datos: descargarlos (JSON completo y CSV de movimientos), borrar lo registrado o eliminar la cuenta.
-import { collection, deleteField, doc, getDoc, getDocs, query, Timestamp, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, query, serverTimestamp, Timestamp, where, writeBatch } from 'firebase/firestore';
 import { updateDoc } from './db';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { app, db } from '@/lib/firebase';
@@ -31,7 +31,7 @@ function clean(v: any): any {
 
 async function readAll(uid: string, name: string) {
   const snap = await getDocs(query(collection(db, name), where('userId', '==', uid)));
-  return snap.docs.map(d => {
+  return snap.docs.filter(d => !d.get('deleted')).map(d => { // los borrados (deleted) no se descargan
     const data = { id: d.id, ...d.data() } as any;
     delete data.image; // la imagen del comprobante no va en la descarga
     return clean(data);
@@ -103,6 +103,7 @@ export async function deleteMyRecords(uid: string, onProgress?: (done: number) =
   await updateDoc(doc(db, 'users', uid), {
     categoryBudgets: deleteField(), closedMonths: deleteField(), commitmentSkips: deleteField(),
     txCount: deleteField(), lastTxDay: deleteField(),
+    dataResetAt: serverTimestamp(), // los otros celulares vuelven a leer todo (lib/txSync.ts)
   }).catch(() => {});
   return done;
 }
