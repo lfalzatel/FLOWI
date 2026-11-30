@@ -996,6 +996,8 @@ export const PT: Record<string, string> = {
   'Se cobra con tu cuenta de Google Play y se renueva sola cada mes o cada año. Puedes cancelarla cuando quieras en Play Store → Pagos y suscripciones.': "É cobrado na tua conta do Google Play e renova-se sozinho todos os meses ou todos os anos. Podes cancelar quando quiseres na Play Store → Pagamentos e subscrições.",
   'Toca atrás otra vez para salir': 'Toque em voltar outra vez para sair',
   'Borrar todos': 'Apagar todos',
+  'Incluye {a} de lo que vendiste': "Inclui {a} do que vendeste",
+  'Compraste mercancía por {a}: queda en inventario y se descuenta cuando la vendes.': "Compraste mercadoria por {a}: fica em inventário e desconta-se quando a vendes.",
   'Así va tu año según lo que registras en FLOWI': "Como vai o teu ano segundo o que registas na FLOWI",
   'Por ahora este resumen es solo para Colombia (DIAN).': "Por agora este resumo é só para a Colômbia (DIAN).",
   'Año {a}': "Ano {a}",

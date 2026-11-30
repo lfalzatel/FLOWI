@@ -3,7 +3,7 @@ import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Crown, Lock, Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Lock, Plus, ShoppingBag, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
@@ -23,6 +23,9 @@ import type { Transaction } from '@/lib/firestore';
 
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { BusinessTypePicker } from '@/components/business/BusinessTypePicker';
+import { ProductCatalog } from '@/components/business/ProductCatalog';
+import { SellSheet } from '@/components/business/SellSheet';
+import { productStats } from '@/lib/bizProducts';
 // Mi negocio: ventas − costos = ganancia del mes, aparte de la plata personal.
 // Gratis: el mes en curso. Premium: otros meses, comparación, desglose y movimientos.
 export default function NegocioPage() {
@@ -39,6 +42,8 @@ export default function NegocioPage() {
   const [month, setMonth] = useState(thisMonth);
   const [adding, setAdding] = useState<'ingreso' | 'gasto' | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [selling, setSelling] = useState(false);
+  const hasProducts = (profile?.bizProducts || []).length > 0;
   useEffect(() => { if (!authLoading && !user) router.push('/login'); }, [authLoading, user, router]);
 
   const m = useMemo(() => businessMonth(transactions, month), [transactions, month]);
@@ -46,6 +51,8 @@ export default function NegocioPage() {
   const hasAny = useMemo(() => transactions.some(isBusinessTx), [transactions]);
   // Cada venta con sus costos y lo que dejó; y cuánta plata del negocio hay en cada cuenta
   const sales = useMemo(() => salesWithCosts(m.items, transactions), [m.items, transactions]);
+  // Lo que dejó cada producto este mes (ventas hechas con "Vender productos")
+  const byProduct = useMemo(() => productStats(m.items), [m.items]);
   const { accounts } = useAccounts();
   const bizByAccount = useMemo(() => {
     const map = businessMoneyByAccount(accounts, transactions);
@@ -100,7 +107,7 @@ export default function NegocioPage() {
                 <div>
                   <p className="text-[11px] text-text-muted flex items-center gap-1"><TrendingDown className="w-3.5 h-3.5 text-red-400" /> {tr('Costos')}</p>
                   <p className={`text-lg font-bold text-red-400 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={m.costs} format={fmt} /></p>
-                  <p className="text-[10px] text-text-muted">{tr('Mercancía, insumos, envíos…')}</p>
+                  <p className="text-[10px] text-text-muted">{m.cogs > 0 ? tr('Incluye {a} de lo que vendiste', { a: fmt(m.cogs) }) : tr('Mercancía, insumos, envíos…')}</p>
                 </div>
               </div>
               <div className={`pt-3 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
@@ -108,6 +115,9 @@ export default function NegocioPage() {
                 <p className={`text-2xl font-bold ${m.profit >= 0 ? 'text-accent' : 'text-red-400'} ${isTech ? '' : 'font-syne'}`}>
                   {m.profit < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(m.profit)} format={fmt} />
                 </p>
+                {m.stockBought > 0 && (
+                  <p className="text-[11px] text-text-muted mt-1">{tr('Compraste mercancía por {a}: queda en inventario y se descuenta cuando la vendes.', { a: fmt(m.stockBought) })}</p>
+                )}
                 {premium && (prev.sales > 0 || prev.costs > 0) && (
                   <p className={`text-xs mt-1 ${diff >= 0 ? 'text-emerald-500' : 'text-red-400'}`}>
                     {diff >= 0 ? '▲' : '▼'} {fmt(Math.abs(diff))} {diff >= 0 ? 'más' : 'menos'} que en {monthNameOf(shiftMonth(month, -1))}
@@ -116,6 +126,12 @@ export default function NegocioPage() {
               </div>
             </section>
 
+            {hasProducts && (
+              <button type="button" onClick={() => setSelling(true)} data-tour="biz-sell"
+                      className={`w-full py-3 text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-black ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+                <ShoppingBag className="w-4 h-4" /> {tr('Vender productos')}
+              </button>
+            )}
             <div className="flex gap-2">
               <button type="button" onClick={() => setAdding('ingreso')} className={`${btn} border-emerald-500/40 text-emerald-500 bg-emerald-500/5`}>
                 <Plus className="w-4 h-4" /> {tr('Registrar venta')}
@@ -124,6 +140,30 @@ export default function NegocioPage() {
                 <Plus className="w-4 h-4" /> {tr('Registrar costo')}
               </button>
             </div>
+
+            {/* Lo que dejó cada producto este mes */}
+            {byProduct.length > 0 && (
+              <section className={`${card} p-5`} data-tour="biz-by-product">
+                <h2 className={`text-sm font-bold mb-1 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Lo que te deja cada producto')}</h2>
+                <p className="text-[11px] text-text-muted mb-3">{tr('De lo que vendiste este mes con "Vender productos", con el costo de tu catálogo.')}</p>
+                <ul className="divide-y divide-glass-border">
+                  {byProduct.map(pr => (
+                    <li key={pr.productId} className="py-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm text-text-primary truncate">{pr.name}</p>
+                        <p className="text-[11px] text-text-muted">{tr('{a} vendidos · ventas {b} · costo {c}', { a: pr.units, b: fmt(pr.sales), c: fmt(pr.cost) })}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className={`text-sm font-bold tabular-nums ${pr.profit >= 0 ? 'text-accent' : 'text-red-400'}`}>{pr.profit < 0 ? '−' : ''}{fmt(Math.abs(pr.profit))}</p>
+                        <p className="text-[10px] text-text-muted">{tr('{a} % de ganancia', { a: pr.pct })}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <ProductCatalog isTech={isTech} card={card} fmt={fmt} />
 
             {/* Lo que dejó cada venta (producto, envío y demás costos que se le pusieron) */}
             {sales.length > 0 && (
@@ -137,11 +177,13 @@ export default function NegocioPage() {
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="text-sm text-text-primary truncate">{sale.description?.trim() || sale.category}</p>
                           <p className={`text-sm font-bold tabular-nums shrink-0 ${profit >= 0 ? 'text-accent' : 'text-red-400'}`}>
-                            {costs.length ? `${profit < 0 ? '−' : ''}${fmt(Math.abs(profit))}` : fmt(sale.amount)}
+                            {costs.length || sale.saleItems?.length ? `${profit < 0 ? '−' : ''}${fmt(Math.abs(profit))}` : fmt(sale.amount)}
                           </p>
                         </div>
                         <p className="text-[11px] text-text-muted">
-                          {costs.length
+                          {sale.saleItems?.length
+                            ? <>{tr('Vendiste {a} · costo de productos {b}', { a: fmt(sale.amount), b: fmt(costTotal) })}{costs.length ? ` · ${costs.map(c => `${costLabel(c.category)} ${fmt(c.amount)}`).join(' · ')}` : ''} → {profit >= 0 ? tr('te quedó') : tr('perdiste')}</>
+                            : costs.length
                             ? <>Vendiste {fmt(sale.amount)} · {costs.map(c => `${costLabel(c.category)} ${fmt(c.amount)}`).join(' · ')} → {profit >= 0 ? 'te quedó' : 'perdiste'}</>
                             : <>Vendiste {fmt(sale.amount)} · <span className="text-amber-400">{tr('sin costos: toca para agregarlos')}</span></>}
                         </p>
@@ -221,6 +263,7 @@ export default function NegocioPage() {
       {adding && (
         <AddExpenseModal onClose={() => setAdding(null)} onSuccess={() => setAdding(null)} initialType={adding} initialBusiness />
       )}
+      {selling && <SellSheet isTech={isTech} fmt={fmt} onClose={() => setSelling(false)} />}
       {editing && (
         <AddExpenseModal onClose={() => setEditing(null)} onSuccess={() => setEditing(null)} transactionToEdit={editing} />
       )}
