@@ -11,6 +11,7 @@ import { Header } from '@/components/layout/Header';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { formatCurrency } from '@/lib/format';
 import { usePlan } from '@/lib/plans';
+import { TaxPrepSection } from '@/components/tax/TaxPrepSection';
 import { TAX_LABELS, TAX_ORDER, taxYear, TOPE_INGRESOS_UVT, TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 
 // Así va tu declaración de renta (Colombia). Gratis: si te toca declarar (topes de ingresos y consumos).
@@ -116,6 +117,8 @@ export default function RentaPage() {
                 </div>
               )}
             </section>
+
+            <TaxPrepSection y={y} premium={premium} isTech={isTech} card={card} />
 
             <p className="text-[11px] text-text-muted text-center leading-snug">
               {tr('Es una guía con lo que registraste en FLOWI: no reemplaza a un contador ni a la DIAN. Los ingresos se clasifican por su categoría; las categorías propias cuentan como rentas no laborales.')}
