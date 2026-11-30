@@ -9,6 +9,8 @@ import { BUSINESS_CATEGORY_DEFS } from '@/lib/categories';
 import { BizProduct, SaleItem, saleDescription, saleItemsCost, saleItemsTotal } from '@/lib/bizProducts';
 import { Button, Sheet } from '@/components/ui';
 import type { Business } from '@/lib/businesses';
+import { registerCreditSale, type CreditDebt } from '@/lib/bizCredit';
+import { useData } from '@/components/DataProvider';
 
 // Vender productos del catálogo: se eligen los productos y cuántos, y se guarda UNA venta (ingreso del
 // negocio) con sus productos, precio y costo. La ganancia sale sola.
@@ -19,6 +21,18 @@ export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt:
   const [qty, setQty] = useState<Record<string, number>>({});
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [pay, setPay] = useState<string>('efectivo'); // 'efectivo' o el id de una cuenta
+  // Fiado: el cliente queda debiendo (lib/bizCredit.ts)
+  const [credit, setCredit] = useState(false);
+  const [customer, setCustomer] = useState('');
+  const [phone, setPhone] = useState('');
+  const [first, setFirst] = useState('');
+  const { debts } = useData();
+  // Clientes de antes de este negocio (para elegirlos con un toque)
+  const known = useMemo(() => {
+    const m = new Map<string, string>();
+    (debts as CreditDebt[]).filter(d => d.bizId === biz.id).forEach(d => { if (!m.has(d.title)) m.set(d.title, d.customerPhone || ''); });
+    return Array.from(m.entries()).slice(0, 8);
+  }, [debts, biz.id]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
 
@@ -41,8 +55,17 @@ export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt:
       ? BUSINESS_CATEGORY_DEFS.find(c => c.biz === bizIds[0] && c.type === 'ingreso')?.label || 'Venta'
       : 'Venta';
     const acc = live.find(a => a.id === pay);
+    if (credit && !customer.trim()) { setErr(tr('Escribe el nombre de quien te queda debiendo.')); return; }
     setSaving(true);
     try {
+      if (credit) {
+        await registerCreditSale({
+          userId: user.uid, bizId: biz.id, customer, phone, total, first: num(first), items,
+          description: saleDescription(items), accountId: acc?.id || null, accountName: acc?.name || null,
+        });
+        onClose();
+        return;
+      }
       await addExpense({
         userId: user.uid, type: 'ingreso', amount: total, category, description: saleDescription(items),
         date: new Date(), business: true, bizId: biz.id, saleItems: items,
@@ -82,7 +105,37 @@ export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt:
       </ul>
 
       <div className="mt-3 space-y-1.5">
-        <p className="text-[11px] text-text-muted">{tr('¿Cómo te pagaron?')}</p>
+        <div className="flex gap-1.5 mb-1">
+          {[false, true].map(v => (
+            <button key={String(v)} type="button" onClick={() => setCredit(v)}
+                    className={`flex-1 py-1.5 text-xs font-semibold border ${chip} ${credit === v ? (v ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-accent bg-accent/15 text-accent') : 'border-glass-border text-text-secondary'}`}>
+              {v ? tr('📒 Fiado: me queda debiendo') : tr('💵 Me pagó')}
+            </button>
+          ))}
+        </div>
+        {credit && (
+          <div className="space-y-1.5">
+            {known.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {known.map(([n, ph]) => (
+                  <button key={n} type="button" onClick={() => { setCustomer(n); setPhone(ph); }}
+                          className={`px-2.5 py-1 text-[11px] border ${chip} ${customer === n ? 'border-amber-400 text-amber-300' : 'border-glass-border text-text-secondary'}`}>{n}</button>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-1.5">
+              <input value={customer} onChange={e => setCustomer(e.target.value)} placeholder={tr('Nombre del cliente')} aria-label={tr('Nombre del cliente')}
+                     className={`${input} !w-full !text-left text-sm py-2`} />
+              <input value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9+ ]/g, ''))} inputMode="tel" placeholder={tr('Celular (opcional)')} aria-label={tr('Celular del cliente')}
+                     className={`${input} !w-full !text-left text-sm py-2`} />
+            </div>
+            <label className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
+              {tr('¿Te dio algo de una vez?')}
+              <input value={first} onChange={e => setFirst(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="numeric" placeholder="0" aria-label={tr('Abono inicial')} className={input} />
+            </label>
+          </div>
+        )}
+        <p className="text-[11px] text-text-muted">{credit ? tr('Si te dio algo, ¿por dónde?') : tr('¿Cómo te pagaron?')}</p>
         <div className="flex flex-wrap gap-1.5">
           {[{ id: 'efectivo', name: tr('Efectivo') }, ...live.map(a => ({ id: a.id!, name: a.name }))].map(o => (
             <button key={o.id} type="button" onClick={() => setPay(o.id)}
@@ -103,7 +156,7 @@ export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt:
       </div>
       {err && <p className="text-xs text-red-400 mt-2">{err}</p>}
       <Button onClick={save} disabled={!items.length || saving} className="w-full mt-3">
-        <ShoppingBag className="w-4 h-4" /> {items.length ? tr('Guardar venta de {a}', { a: fmt(total) }) : tr('Elige al menos un producto')}
+        <ShoppingBag className="w-4 h-4" /> {!items.length ? tr('Elige al menos un producto') : credit ? tr('Guardar fiado de {a}', { a: fmt(total) }) : tr('Guardar venta de {a}', { a: fmt(total) })}
       </Button>
     </Sheet>
   );

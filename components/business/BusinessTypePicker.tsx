@@ -9,7 +9,7 @@ import { BUSINESS_CATEGORY_DEFS, BUSINESS_TYPES } from '@/lib/categories';
 // a los formularios de esta persona. Se puede elegir más de uno y cambiarlo cuando quiera.
 export function BusinessTypePicker({ isTech, card, biz, save }: { isTech: boolean; card: string; biz: Business; save: (p: Partial<Business>) => Promise<void> }) {
   const chosen = biz.types;
-  const [open, setOpen] = useState(chosen.length === 0);
+  const [open, setOpen] = useState(false); // contraído: la persona lo despliega si quiere
   const [saving, setSaving] = useState<string | null>(null);
 
   const toggle = async (id: string) => {

@@ -27,6 +27,8 @@ import { BusinessSwitcher } from '@/components/business/BusinessSwitcher';
 import { useBusinesses } from '@/components/business/useBusinesses';
 import { txBizId } from '@/lib/businesses';
 import { ProductCatalog } from '@/components/business/ProductCatalog';
+import { CustomersOwing } from '@/components/business/CustomersOwing';
+import type { CreditDebt } from '@/lib/bizCredit';
 import { SellSheet } from '@/components/business/SellSheet';
 import { productStats } from '@/lib/bizProducts';
 // Mi negocio: ventas − costos = ganancia del mes, aparte de la plata personal.
@@ -36,7 +38,7 @@ export default function NegocioPage() {
   const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
-  const { transactions, loadingTransactions } = useData();
+  const { transactions, loadingTransactions, debts } = useData();
   const { premium } = usePlan();
   const currency = profile?.currency || defaultCurrency();
   const fmt = (n: number) => formatCurrency(n, currency);
@@ -58,7 +60,15 @@ export default function NegocioPage() {
   // Cada venta con sus costos y lo que dejó; y cuánta plata del negocio hay en cada cuenta
   const sales = useMemo(() => salesWithCosts(m.items, bizTx), [m.items, bizTx]);
   // Lo que dejó cada producto este mes (ventas hechas con "Vender productos")
-  const byProduct = useMemo(() => productStats(m.items), [m.items]);
+  // Ventas fiadas de este negocio hechas este mes (cuentan para lo que deja cada producto)
+  const creditThisMonth = useMemo(() => (debts as CreditDebt[]).filter(d => {
+    if (d.bizId !== biz.active.id || !d.saleItems?.length) return;
+    const c: any = d.createdAt; const dt = c?.toDate ? c.toDate() : new Date(c);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` === month;
+  }), [debts, biz.active.id, month]);
+  const creditTotal = creditThisMonth.reduce((s, d) => s + d.totalAmount, 0);
+  const byProduct = useMemo(() => productStats([...m.items, ...creditThisMonth.map(d => ({ type: 'ingreso' as const, saleItems: d.saleItems }))]),
+    [m.items, creditThisMonth]);
   const { accounts } = useAccounts();
   const bizByAccount = useMemo(() => {
     const map = businessMoneyByAccount(accounts, bizTx);
@@ -122,6 +132,9 @@ export default function NegocioPage() {
                 <p className={`text-2xl font-bold ${m.profit >= 0 ? 'text-accent' : 'text-red-400'} ${isTech ? '' : 'font-syne'}`}>
                   {m.profit < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(m.profit)} format={fmt} />
                 </p>
+                {creditTotal > 0 && (
+                  <p className="text-[11px] text-amber-400 mt-1">{tr('Fiaste {a} este mes: entra a tus ventas cuando te abonen.', { a: fmt(creditTotal) })}</p>
+                )}
                 {m.stockBought > 0 && (
                   <p className="text-[11px] text-text-muted mt-1">{tr('Compraste mercancía por {a}: queda en inventario y se descuenta cuando la vendes.', { a: fmt(m.stockBought) })}</p>
                 )}
@@ -169,6 +182,8 @@ export default function NegocioPage() {
                 </ul>
               </section>
             )}
+
+            <CustomersOwing isTech={isTech} card={card} fmt={fmt} biz={biz.active} />
 
             <ProductCatalog key={biz.active.id} isTech={isTech} card={card} fmt={fmt} biz={biz.active} saveBiz={biz.saveActive} />
 
