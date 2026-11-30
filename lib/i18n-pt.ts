@@ -997,7 +997,7 @@ export const PT: Record<string, string> = {
   'Toca atrás otra vez para salir': 'Toque em voltar outra vez para sair',
   'Borrar todos': 'Apagar todos',
   'Tu historial de {a} está guardado': "O teu histórico de {a} está guardado",
-  'En el plan gratis ves el año en curso. Con Premium ves y analizas tus años anteriores: movimientos, gráficos y reportes.': "No plano grátis vês o ano em curso. Com Premium vês e analisas os anos anteriores: movimentos, gráficos e relatórios.",
+  'En el plan gratis ves el año en curso y diciembre del año anterior. Con Premium ves y analizas tus años anteriores: movimientos, gráficos y reportes.': "No plano grátis vês o ano em curso e o dezembro do ano anterior. Com Premium vês e analisas os anos anteriores: movimentos, gráficos e relatórios.",
   'Ver Premium': "Ver Premium",
   'Descargar gratis en Excel': "Descarregar grátis em Excel",
   'Tus datos son tuyos: puedes descargar todos tus movimientos, de todos los años, cuando quieras.': "Os teus dados são teus: podes descarregar todos os teus movimentos, de todos os anos, quando quiseres.",
