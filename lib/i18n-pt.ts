@@ -996,6 +996,7 @@ export const PT: Record<string, string> = {
   'Se cobra con tu cuenta de Google Play y se renueva sola cada mes o cada año. Puedes cancelarla cuando quieras en Play Store → Pagos y suscripciones.': "É cobrado na tua conta do Google Play e renova-se sozinho todos os meses ou todos os anos. Podes cancelar quando quiseres na Play Store → Pagamentos e subscrições.",
   'Toca atrás otra vez para salir': 'Toque em voltar outra vez para sair',
   'Borrar todos': 'Apagar todos',
+  'Fecha y hora': "Data e hora",
   'te envió un gasto:': "enviou-te uma despesa:",
   '{a} productos': "{a} produtos",
   'Es tuyo: si lo aceptas queda en tus gastos, en tu cuenta principal.': "É teu: se o aceitares fica nas tuas despesas, na tua conta principal.",

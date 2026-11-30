@@ -1298,12 +1298,19 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                             </div>
                           );
                         })() : res.date ? (
-                          <div className={`flex items-center gap-2 text-[10px] text-text-muted normal-case px-1 -mx-1 ${hl('date')}`}>
-                            <span>{tr('Fecha: hoy, a las')}</span>
-                            <input autoComplete="off" type="time" value={res.time || new Date().toTimeString().slice(0, 5)}
-                                   onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
-                                   aria-label={tr('Cambiar la hora')}
-                                   className={`w-[5.5rem] px-2 py-0.5 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                          // Hoy: también se puede cambiar la fecha (antes solo la hora, y el campo cortaba "p. m.")
+                          <div className={`space-y-0.5 normal-case ${hl('date')}`}>
+                            <span className="text-[9px] font-bold text-text-muted uppercase block">{tr('Fecha y hora')}</span>
+                            <div className="flex items-center gap-2">
+                              <input autoComplete="off" type="date" value={res.date} max={new Date().toLocaleDateString('en-CA')}
+                                     onChange={(e) => { if (e.target.value) handleUpdateItem(idx, 'date', e.target.value); }}
+                                     aria-label={tr('Cambiar la fecha')}
+                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                              <input autoComplete="off" type="time" value={res.time || new Date().toTimeString().slice(0, 5)}
+                                     onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
+                                     aria-label={tr('Cambiar la hora')}
+                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                            </div>
                           </div>
                         ) : null}
                         {res.type === 'gasto' && res.items?.length ? (
