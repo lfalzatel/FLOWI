@@ -10,7 +10,7 @@ import { updateExpense, type Transaction } from '@/lib/firestore';
 import { defaultCurrency, formatCurrency, hasCents } from '@/lib/format';
 import { displayExpr, evalAmount } from '@/lib/amountExpr';
 import { getLocalDateString } from '@/lib/dateUtils';
-import { paidOf, remainingOf, withAbsorbed, withPayment, withoutPayment } from '@/lib/shared';
+import { paidOf, remainingOf, withAbsorbed, withPayment, withoutPayment, withSettled } from '@/lib/shared';
 import { accountFor } from '@/lib/accounts';
 import { linkId, payKey } from '@/lib/sharedLinks';
 import { markLinkPaymentRemoved } from '@/components/SharedLinksProvider';
@@ -192,6 +192,14 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
             ))}
           </ul>
         </div>
+      )}
+
+      {/* Saldado de un toque (sin abonos guardados): se puede deshacer para registrarlo bien, con su cuenta */}
+      {pending <= 0 && !person.payments?.length && !person.absorbed && (
+        <button type="button" disabled={busy} onClick={() => write(withSettled(shared, [index], false))}
+                className="w-full text-xs font-semibold text-accent underline underline-offset-2">
+          {tr('Deshacer: volver a pendiente')}
+        </button>
       )}
 
       {toMe && pending > 0 && (confirmAbsorb ? (

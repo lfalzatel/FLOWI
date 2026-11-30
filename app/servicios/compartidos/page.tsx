@@ -18,6 +18,9 @@ import { formatCurrency } from '@/lib/format';
 import { PersonBalance, chargeMessage, sharedBalances, whatsappUrl, withSettled } from '@/lib/shared';
 
 import { PageTourButton } from '@/components/tour/PageTourButton';
+import { useAccounts } from '@/hooks/useAccounts';
+import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
+import { Sheet } from '@/components/ui';
 // Gastos compartidos: el saldo con cada persona (quién te debe y a quién le debes) a partir de los gastos
 // que marcaste como compartidos. "Ya me pagó" / "Ya le pagué" los salda; "Cobrar" arma el mensaje de WhatsApp.
 export default function CompartidosPage() {
@@ -44,7 +47,7 @@ export default function CompartidosPage() {
   const totalFromMe = pending.reduce((s, b) => s + b.iOwe, 0);
 
   // Salda (o vuelve a dejar pendiente) entradas de una persona; agrupa por gasto para escribir una vez cada uno
-  const settle = async (entries: PersonBalance<Transaction>['entries'], value: boolean) => {
+  const settle = async (entries: PersonBalance<Transaction>['entries'], value: boolean, accountId?: string | null) => {
     if (busy) return;
     setBusy(true);
     try {
@@ -56,13 +59,23 @@ export default function CompartidosPage() {
         byTx.set(e.tx.id, cur);
       }
       for (const { tx, idx } of Array.from(byTx.values())) {
-        await updateExpense(tx.id!, { shared: withSettled(tx.shared!, idx, value) });
+        await updateExpense(tx.id!, { shared: withSettled(tx.shared!, idx, value, new Date(), accountId) });
       }
     } catch (err) {
       console.error(tr('No se pudo actualizar el gasto compartido'), err);
     } finally {
       setBusy(false);
     }
+  };
+
+  // "Ya me pagó todo" / "Ya le pagué": antes se saldaba sin preguntar la cuenta y la plata se movía en la
+  // cuenta principal. Ahora se pregunta de qué cuenta salió (o a cuál llegó), con la animación del abono.
+  const { accounts } = useAccounts();
+  const realAccounts = useMemo(() => accounts.filter(a => a.id && !a.archived && a.kind !== 'credito'), [accounts]);
+  const [askAccount, setAskAccount] = useState<{ entries: PersonBalance<Transaction>['entries']; toMe: boolean; amount: number; name: string } | null>(null);
+  const quickSettle = (entries: PersonBalance<Transaction>['entries'], toMe: boolean, amount: number, name: string) => {
+    if (!realAccounts.length) { triggerPowerAnimation(amount, 'abono'); settle(entries, true); return; }
+    setAskAccount({ entries, toMe, amount, name });
   };
 
   const box = isTech ? 'rounded-none' : 'rounded-2xl';
@@ -134,14 +147,14 @@ export default function CompartidosPage() {
                      className={`flex-1 min-w-[8rem] py-2 text-xs font-semibold bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 inline-flex items-center justify-center gap-1.5 ${btn}`}>
                     <MessageCircle className="w-3.5 h-3.5" /> Cobrar {fmt(b.net)} por WhatsApp
                   </a>}
-                  <button type="button" disabled={busy} onClick={() => settle(pendingToMe, true)}
+                  <button type="button" disabled={busy} onClick={() => quickSettle(pendingToMe, true, pendingToMe.reduce((s2, e) => s2 + e.pending, 0), b.name)}
                           className={`flex-1 min-w-[8rem] py-2 text-xs font-semibold border border-accent/40 text-accent ${btn}`}>
                     {tr('Ya me pagó todo')}
                   </button>
                 </>
               )}
               {pendingFromMe.length > 0 && (
-                <button type="button" disabled={busy} onClick={() => settle(pendingFromMe, true)}
+                <button type="button" disabled={busy} onClick={() => quickSettle(pendingFromMe, false, b.iOwe, b.name)}
                         className={`flex-1 min-w-[8rem] py-2 text-xs font-semibold border border-accent/40 text-accent ${btn}`}>
                   Ya le pagué {fmt(b.iOwe)}
                 </button>
@@ -224,6 +237,27 @@ export default function CompartidosPage() {
       {adding && <AddExpenseModal initialShared onClose={() => setAdding(false)} />}
       {editing && <AddExpenseModal transactionToEdit={editing} onClose={() => setEditing(null)} />}
       {paying && <SharedPaymentModal tx={paying.tx} index={paying.index} onClose={() => setPaying(null)} />}
+      {askAccount && (
+        <Sheet variant="dialog" showClose onClose={() => setAskAccount(null)} z={130}>
+          <h3 className="ui-title text-base mb-1 pr-8">
+            {askAccount.toMe ? tr('¿A qué cuenta te llegó?') : tr('¿De qué cuenta salió?')}
+          </h3>
+          <p className="text-sm text-text-secondary mb-3">
+            {askAccount.toMe
+              ? tr('{a} te pagó {b}.', { a: askAccount.name.split(/\s+/)[0], b: fmt(askAccount.amount) })
+              : tr('Le pagaste {b} a {a}.', { a: askAccount.name.split(/\s+/)[0], b: fmt(askAccount.amount) })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {realAccounts.map(a => (
+              <button key={a.id} type="button" disabled={busy}
+                      onClick={() => { const x = askAccount; setAskAccount(null); triggerPowerAnimation(x.amount, 'abono'); settle(x.entries, true, a.id!); }}
+                      className={`px-3 py-2 text-sm font-semibold border ${a.isDefault ? 'border-accent/60 text-accent' : 'border-glass-border text-text-primary'} ${btn}`}>
+                {a.name}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
