@@ -9,6 +9,7 @@ import { useFriends } from '@/components/FriendsProvider';
 import { addExpense, updateExpense, type Transaction } from '@/lib/firestore';
 import { remainingOf, type SharedInfo, type SharedPerson } from '@/lib/shared';
 import { SharedLink, createLink, linkId, mergePayments, payKey, updateLink } from '@/lib/sharedLinks';
+import { SentExpense, answerSentExpense } from '@/lib/sentExpenses';
 
 // Gastos compartidos con amigos de FLOWI: escucha los enlaces y mantiene sincronizados los dos lados
 // (quien pagó y el amigo). Ver lib/sharedLinks.ts.
@@ -19,9 +20,13 @@ interface Ctx {
   accept: (l: SharedLink) => Promise<void>;
   reject: (l: SharedLink) => Promise<void>;
   linkFor: (txId: string, friendUid: string) => SharedLink | undefined;
+  received: SentExpense[];           // gastos que un amigo te envió (son 100 % tuyos) sin responder
+  acceptReceived: (g: SentExpense) => Promise<void>;
+  rejectReceived: (g: SentExpense) => Promise<void>;
 }
 const SharedLinksCtx = createContext<Ctx>({
   links: [], incoming: [], deletedForMe: [], accept: async () => {}, reject: async () => {}, linkFor: () => undefined,
+  received: [], acceptReceived: async () => {}, rejectReceived: async () => {},
 });
 
 const iso = (d: Transaction['date']) => (d instanceof Date ? d : (d as any)?.toDate?.() ?? new Date()).toISOString();
@@ -35,6 +40,16 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
   const { transactions, loadingTransactions } = useData();
   const { friends } = useFriends();
   const [links, setLinks] = useState<SharedLink[]>([]);
+  // Gastos que te enviaron (lib/sentExpenses.ts): solo los pendientes dirigidos a ti
+  const [received, setReceived] = useState<SentExpense[]>([]);
+  useEffect(() => {
+    if (!user || user.isAnonymous) { setReceived([]); return; }
+    const q = query(collection(db, 'fl_sent_expenses'), where('users', 'array-contains', user.uid));
+    return onSnapshot(q, snap => {
+      setReceived(snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<SentExpense, 'id'>) }))
+        .filter(g => g.to === user.uid && g.status === 'pending'));
+    }, () => setReceived([]));
+  }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loaded, setLoaded] = useState(false);
   const busy = useRef(new Set<string>()); // evita escribir dos veces lo mismo mientras llega la respuesta
 
@@ -150,8 +165,20 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
         await updateLink(l.id, { status: 'accepted', friendTxId: res.id });
       },
       reject: (l) => updateLink(l.id, { status: 'rejected' }),
+      received,
+      // Queda como gasto tuyo, con los productos y en tu cuenta principal (lo puedes editar después)
+      acceptReceived: async (g) => {
+        if (!user) return;
+        const res = await addExpense({
+          userId: user.uid, type: 'gasto', amount: g.amount, category: g.category || 'Otros', description: g.description,
+          ...(g.merchant ? { merchant: g.merchant } : {}), ...(g.items?.length ? { items: g.items } : {}),
+          date: new Date(g.date),
+        } as any);
+        await answerSentExpense(g.id, true, res.id);
+      },
+      rejectReceived: (g) => answerSentExpense(g.id, false),
     };
-  }, [links, transactions, user]);
+  }, [links, transactions, user, received]);
 
   return <SharedLinksCtx.Provider value={value}>{children}</SharedLinksCtx.Provider>;
 }

@@ -43,7 +43,9 @@ import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { useFriends } from '@/components/FriendsProvider';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
 import { cleanExpr, displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
-import { CalendarDays, ChevronDown, Lock } from 'lucide-react';
+import { CalendarDays, ChevronDown, Lock, Send } from 'lucide-react';
+import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
+import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { useT, currentLocale, tr } from '@/lib/i18n';
 import { SaleCostsEditor, SaleCostDraft, costLabel } from '@/components/forms/SaleCostsEditor';
 import { ExpenseDraft, clearDraft, saveDraft } from '@/lib/drafts';
@@ -97,6 +99,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   // Gasto compartido (null = no se compartió)
   const [shared, setShared] = useState<SharedDraft | null>(initialShared ? emptySharedDraft() : null);
   const [merchant, setMerchant] = useState(restoreDraft?.merchant || '');
+  const [sendOpen, setSendOpen] = useState(false); // "Enviar a un amigo": el gasto es de otra persona
+  const { push: pushInApp } = useInAppNotifications();
   const [items, setItems] = useState<ReceiptItem[] | undefined>(undefined); // productos de la compra (undefined = sin lista)
   const [autoSum, setAutoSum] = useState(false); // el monto sigue a la suma de los productos
   // Mientras se agrega un producto, el pie muestra solo "Siguiente" (lo da ReceiptItemsList)
@@ -902,10 +906,20 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                                      fmt={fmt} cents={cents} onChange={setShared} onRemove={() => setShared(null)} />
               </div>
             ) : (
+              <>
               <button type="button" onClick={() => setShared(emptySharedDraft())} data-tour="exp-shared"
                       className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent ${isTechTheme ? 'font-mono' : ''}`}>
                 <Users className="w-4 h-4" /> {t('Compartir este gasto (opcional)')}
               </button>
+              {/* El gasto es 100 % de otra persona (p. ej. le escaneaste el recibo): se le envía sin guardarlo aquí */}
+              {!transactionToEdit && user && !user.isAnonymous && (
+                <button type="button" onClick={() => setSendOpen(true)} disabled={!(amountNum > 0)} data-tour="exp-send"
+                        title={amountNum > 0 ? undefined : t('Primero escribe el monto')}
+                        className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent disabled:opacity-40 ${isTechTheme ? 'font-mono' : ''}`}>
+                  <Send className="w-4 h-4" /> {t('¿Es de otra persona? Enviar a un amigo')}
+                </button>
+              )}
+              </>
             ))}
             {type === 'ingreso' && isBusiness && (
               <div className="mt-2">
@@ -1129,6 +1143,16 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           {inFlow && step !== 'payment' && <div ref={spacerRef} aria-hidden="true" className="!mt-0" style={{ height: spacerH }} />}
           </div>
 
+          {sendOpen && (() => {
+            const [yy, mm, dd] = date.split('-').map(Number);
+            const [hh, mi] = (time || '12:00').split(':').map(Number);
+            return (
+              <SendToFriendSheet isTech={isTechTheme} money={fmt} onClose={() => setSendOpen(false)}
+                data={{ amount: amountNum, category: category.trim() || 'Otros', description: description.trim(), merchant: merchant.trim(),
+                        date: new Date(yy, mm - 1, dd, hh, mi).toISOString(), items: items ? cleanItems(items) : undefined }}
+                onSent={(msg) => { setSendOpen(false); pushInApp({ title: t('Gasto enviado'), body: msg }); onClose(); }} />
+            );
+          })()}
           {/* Submit siempre visible, con fondo sólido para que no se transparente la barra inferior de la app */}
           {showFooter && <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
             {needsCategory && (
