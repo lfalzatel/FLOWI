@@ -414,6 +414,21 @@ exports.avisarGastoCompartido = onDocumentCreated({ document: 'fl_shared_links/{
   }));
 });
 
+// Un amigo te envió un gasto que es tuyo (p. ej. te escaneó el recibo): aviso para aceptarlo
+exports.avisarGastoEnviado = onDocumentCreated({ document: 'fl_sent_expenses/{id}', region: 'us-central1' }, async (event) => {
+  const g = event.data?.data();
+  if (!g || g.status !== 'pending' || !g.to) return;
+  await pushTo(g.to, (lang) => ({
+    title: msg(lang, '🧾 {a} te envió un gasto', { a: firstName(g.fromName, lang) }),
+    body: msg(lang, '{a}: ${b}. Acéptalo en FLOWI.', {
+      a: String(g.description || g.merchant || msg(lang, 'Un gasto')).slice(0, 60),
+      b: Math.round(Number(g.amount || 0)).toLocaleString(msgLocale(lang)),
+    }),
+    url: '/servicios/compartidos',
+    tag: `enviado-${event.params.id}`,
+  }));
+});
+
 // Tu amigo aceptó el gasto que le compartiste, o te registró un abono
 // Fiados de Mi negocio con clientes que usan FLOWI (fl_biz_debts, lib/bizLinks.ts):
 //  - nuevo fiado → aviso al cliente

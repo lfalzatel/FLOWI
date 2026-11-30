@@ -69,7 +69,7 @@ export function Header() {
   const { incoming: friendRequests, friends } = useFriends(); // solicitudes de amistad sin responder
   const { chats } = useChats();
   const { user, profile } = useAuth();
-  const { incoming: sharedIncoming, deletedForMe } = useSharedLinks(); // gastos que te compartieron
+  const { incoming: sharedIncoming, deletedForMe, received: sentToMe } = useSharedLinks(); // gastos que te compartieron o te enviaron
   const { reminders } = useReminders();
   const [showDropdown, setShowDropdown] = useState(false);
   const [payingDue, setPayingDue] = useState<ReminderDue | null>(null);
@@ -110,7 +110,7 @@ export function Header() {
     const peer = chatPeer(c, myUid);
     return { id: c.id, peer, name: friends.find(f => f.uid === peer)?.name || tr('Un amigo'), photo: friends.find(f => f.uid === peer)?.photo, text: profile?.lockedChats?.includes(c.id) ? tr('🔒 Mensaje en un chat bloqueado') : (c.lastText || '') };
   });
-  const unread = notifications.length + upcomingReminders.length + friendRequests.length + sharedIncoming.length + deletedForMe.length + unreadChats.length;
+  const unread = notifications.length + upcomingReminders.length + friendRequests.length + sharedIncoming.length + deletedForMe.length + sentToMe.length + unreadChats.length;
 
   // Dynamic colors for the logo based on theme
   let logoOuterColor = '#10B981'; // Default / Dark theme
@@ -328,7 +328,7 @@ export function Header() {
                 <Link href="/servicios/recordatorios" onClick={() => setShowDropdown(false)} className={`text-[11px] text-accent hover:underline uppercase tracking-wider font-semibold ${isTechTheme ? 'font-mono' : ''}`}>{tr('Ver ajustes')}</Link>
               </div>
 
-              {notifications.length === 0 && upcomingReminders.length === 0 && friendRequests.length === 0 && !sharedIncoming.length && !deletedForMe.length && !unreadChats.length ? (
+              {notifications.length === 0 && upcomingReminders.length === 0 && friendRequests.length === 0 && !sharedIncoming.length && !deletedForMe.length && !sentToMe.length && !unreadChats.length ? (
                 <div className="py-6 text-center">
                   <Bell className="w-8 h-8 text-text-muted/30 mx-auto mb-2" />
                   <p className={`text-text-secondary text-sm ${isTechTheme ? 'font-mono' : ''}`}>{tr('Al día. Nada por aquí.')}</p>

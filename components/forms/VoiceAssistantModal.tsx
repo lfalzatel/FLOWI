@@ -37,6 +37,9 @@ import { portugueseDescription, portugueseToParserText, setVoicePortuguese } fro
 import { addExpense, addDebt, addNote, addReminder } from '@/lib/firestore';
 import { correctWithAi, getAiKey, improveWithAi, needsAiHelp, readReceiptWithAi } from '@/lib/aiAssist';
 import { formatCurrency } from '@/lib/format';
+import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
+import { useInAppNotifications } from '@/hooks/useInAppNotifications';
+import { cleanItems as cleanReceiptItems } from '@/lib/receiptItems';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
 import { AiConnectGuide } from '@/components/settings/AiConnectGuide';
@@ -596,6 +599,9 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
     return null;
   };
   const [abono, setAbono] = useState<{ tx: Transaction; index: number; amount: number; when: Date } | null>(null);
+  // "Enviar a un amigo": el recibo es de otra persona; se le envía y se quita de esta lista (no se guarda aquí)
+  const [sendIdx, setSendIdx] = useState<number | null>(null);
+  const { push: pushInAppMsg } = useInAppNotifications();
 
   const handleRemoveResult = (index: number) => {
     setParsedResults(prev => prev.filter((_, i) => i !== index));
@@ -1334,6 +1340,12 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                             </div>
                           </div>
                         )}
+                        {res.type === 'gasto' && (res.amount || 0) > 0 && user && !user.isAnonymous && (
+                          <button type="button" onClick={() => setSendIdx(idx)}
+                                  className="flex items-center gap-1.5 text-[11px] font-semibold text-accent normal-case">
+                            ✈️ {tr('¿Es de otra persona? Enviar a un amigo')}
+                          </button>
+                        )}
                       </div>
                     </div>
                   ) : null}
@@ -1478,6 +1490,23 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         </div>
       </div>
     )}
+    {sendIdx !== null && (() => {
+      const r = parsedResults[sendIdx] as any;
+      if (!r) return null;
+      const d = r.date || new Date().toLocaleDateString('en-CA');
+      const [yy, mm, dd] = d.split('-').map(Number);
+      const [hh, mi] = (r.time || new Date().toTimeString().slice(0, 5)).split(':').map(Number);
+      return (
+        <SendToFriendSheet isTech={isTechTheme} money={(n) => formatCurrency(n, profile?.currency)} onClose={() => setSendIdx(null)}
+          data={{ amount: r.amount || 0, category: r.category || 'Otros', description: r.description || '', merchant: r.merchant || '',
+                  date: new Date(yy, mm - 1, dd, hh, mi).toISOString(), items: r.items?.length ? cleanReceiptItems(r.items) : undefined }}
+          onSent={(msg) => {
+            const i = sendIdx; setSendIdx(null);
+            pushInAppMsg({ title: tr('Gasto enviado'), body: msg });
+            if (parsedResults.length <= 1) onClose(); else handleRemoveResult(i);
+          }} />
+      );
+    })()}
     {abono && (
       <SharedPaymentModal tx={abono.tx} index={abono.index} initialAmount={abono.amount} initialWhen={abono.when}
                           onClose={() => { setAbono(null); if (!parsedResults.length) onClose(); }} />
