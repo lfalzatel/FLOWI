@@ -15,10 +15,14 @@ import type { TaxYear } from '@/lib/taxSummary';
 import { TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 import { accountantCsv, patrimony, TAX_DOCS, type TaxPrepData } from '@/lib/taxPrep';
 import { estimateTax } from '@/lib/taxCalc';
+import { CalcValue, MoneyCalc } from '@/components/tax/TaxAmount';
 
 // Prepara tu declaración: lista de documentos (gratis); patrimonio, retenciones, aportes y el reporte para
 // el contador (Premium). Lo escrito se guarda en el perfil por año (users.taxPrep[año]).
-export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premium: boolean; isTech: boolean; card: string }) {
+export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverride }: {
+  y: TaxYear; premium: boolean; isTech: boolean; card: string;
+  overrides: Record<string, number>; setOverride: (key: string, n: number | null) => void;
+}) {
   const router = useRouter();
   const { user, profile } = useAuth();
   const { transactions } = useData();
@@ -30,10 +34,10 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
   const [data, setData] = useState<TaxPrepData>(saved);
   useEffect(() => { setData(((profile as any)?.taxPrep || {})[y.year] || {}); }, [y.year, !!profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Solo se escribe lo que cambió (así no se pisan los valores corregidos con el lápiz)
   const save = (patch: Partial<TaxPrepData>) => {
-    const next = { ...data, ...patch };
-    setData(next);
-    if (user) updateUserProfile(user.uid, { taxPrep: { [y.year]: next } }).catch(e => console.error('Declaración:', e));
+    setData(d => ({ ...d, ...patch }));
+    if (user) updateUserProfile(user.uid, { taxPrep: { [y.year]: patch } }).catch(e => console.error('Declaración:', e));
   };
   const docs = data.docs || [];
   const toggleDoc = (id: string) => save({ docs: docs.includes(id) ? docs.filter(d => d !== id) : [...docs, id] });
@@ -43,12 +47,21 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
     const states = accountStates(accounts, transactions, transfers, investments, debts);
     return netWorth(states, investments, debts);
   }, [accounts, transactions, transfers, investments, debts]);
-  const pat = patrimony(worth.assets, worth.liabilities, data, y.uvt);
+  const flowiAssets = overrides['pat:assets'] ?? worth.assets;
+  const flowiDebts = overrides['pat:debts'] ?? worth.liabilities;
+  const pat = patrimony(flowiAssets, flowiDebts, { ...data, overrides }, y.uvt);
   const calc = useMemo(() => estimateTax(y, data, Object.fromEntries(y.helpful.map(h => [h.label, h.amount]))), [y, data]);
 
   const box = isTech ? 'rounded-none' : 'rounded-xl';
   const input = `w-full bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary text-right focus:outline-none focus:border-accent ${box}`;
-  const Money = (m: { field: keyof TaxPrepData; label: string; hint?: string }) => <MoneyField {...m} data={data} save={save} year={y.year} input={input} />;
+  // Se llama como función ({Money(...)}), no como <Money/>: así no se vuelve a montar y no se cierra la calculadora
+  const Money = ({ field, label, hint }: { field: keyof TaxPrepData; label: string; hint?: string }) => (
+    <label className="grid grid-cols-[1fr_9rem] items-center gap-2 text-xs">
+      <span><span className="text-text-primary">{label}</span>{hint && <span className="block text-[10px] text-text-muted">{hint}</span>}</span>
+      <MoneyCalc key={`${y.year}-${field}`} value={(data[field] as number) || 0} label={label} isTech={isTech} className={input}
+                 onSave={n => save({ [field]: n } as Partial<TaxPrepData>)} />
+    </label>
+  );
 
   const download = () => {
     const csv = accountantCsv(y, pat, data, profile?.name || user?.displayName || '', s => tr(s), calc);
@@ -94,10 +107,10 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
           <div className="space-y-2">
             <p className="text-sm font-bold text-text-primary flex items-center gap-2"><Receipt className="w-4 h-4 text-accent" /> {tr('Retenciones y aportes')}</p>
             <p className="text-[11px] text-text-muted">{tr('Cópialos de tu certificado de ingresos y retenciones (formulario 220).')}</p>
-            <Money field="retenciones" label={tr('Retención en la fuente')} hint={tr('Lo que ya te descontaron para la DIAN')} />
-            <Money field="salud" label={tr('Aportes obligatorios a salud')} />
-            <Money field="pension" label={tr('Aportes obligatorios a pensión')} />
-            <Money field="interesesVivienda" label={tr('Intereses de crédito de vivienda')} hint={tr('Del certificado del banco')} />
+            {Money({ field: 'retenciones', label: tr('Retención en la fuente'), hint: tr('Lo que ya te descontaron para la DIAN') })}
+            {Money({ field: 'salud', label: tr('Aportes obligatorios a salud') })}
+            {Money({ field: 'pension', label: tr('Aportes obligatorios a pensión') })}
+            {Money({ field: 'interesesVivienda', label: tr('Intereses de crédito de vivienda'), hint: tr('Del certificado del banco') })}
             <label className="grid grid-cols-[1fr_9rem] items-center gap-2 text-xs">
               <span><span className="text-text-primary">{tr('Dependientes')}</span><span className="block text-[10px] text-text-muted">{tr('Hijos u otras personas que dependen de ti (máximo 4)')}</span></span>
               <select value={data.dependientes || 0} onChange={e => save({ dependientes: Number(e.target.value) })} className={input}>
@@ -129,12 +142,14 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
 
           <div className="space-y-2">
             <p className="text-sm font-bold text-text-primary flex items-center gap-2"><Landmark className="w-4 h-4 text-accent" /> {tr('Patrimonio al 31 de diciembre')}</p>
-            <div className="flex justify-between text-xs"><span className="text-text-secondary">{tr('Cuentas, inversiones y lo que te deben (FLOWI)')}</span><span className="font-semibold text-text-primary">{fmt(pat.flowiAssets)}</span></div>
-            <Money field="casa" label={tr('Casa o apartamento')} hint={tr('Avalúo catastral (recibo del predial)')} />
-            <Money field="vehiculo" label={tr('Vehículo')} hint={tr('Valor del impuesto vehicular')} />
-            <Money field="otrosBienes" label={tr('Otros bienes')} />
-            <div className="flex justify-between text-xs"><span className="text-text-secondary">{tr('Deudas (FLOWI)')}</span><span className="font-semibold text-text-primary">{fmt(pat.flowiDebts)}</span></div>
-            <Money field="otrasDeudas" label={tr('Otras deudas')} hint={tr('Las que no tienes registradas en FLOWI')} />
+            <CalcValue label={tr('Cuentas, inversiones y lo que te deben (FLOWI)')} value={flowiAssets} auto={worth.assets} edited={overrides['pat:assets'] !== undefined}
+                       onSave={n => setOverride('pat:assets', n)} onReset={() => setOverride('pat:assets', null)} isTech={isTech} input={input} />
+            {Money({ field: 'casa', label: tr('Casa o apartamento'), hint: tr('Avalúo catastral (recibo del predial)') })}
+            {Money({ field: 'vehiculo', label: tr('Vehículo'), hint: tr('Valor del impuesto vehicular') })}
+            {Money({ field: 'otrosBienes', label: tr('Otros bienes') })}
+            <CalcValue label={tr('Deudas (FLOWI)')} value={flowiDebts} auto={worth.liabilities} edited={overrides['pat:debts'] !== undefined}
+                       onSave={n => setOverride('pat:debts', n)} onReset={() => setOverride('pat:debts', null)} isTech={isTech} input={input} />
+            {Money({ field: 'otrasDeudas', label: tr('Otras deudas'), hint: tr('Las que no tienes registradas en FLOWI') })}
             <div className={`p-3 space-y-1 border ${box} ${pat.overTope ? 'border-amber-400/50 bg-amber-400/5' : 'border-glass-border'}`}>
               <div className="flex justify-between text-sm"><span className="text-text-secondary">{tr('Patrimonio bruto')}</span><span className="font-bold text-text-primary">{fmt(pat.bruto)}</span></div>
               <div className="flex justify-between text-sm"><span className="text-text-secondary">{tr('Patrimonio líquido')}</span><span className="font-bold text-text-primary">{fmt(pat.liquido)}</span></div>
@@ -161,21 +176,5 @@ export function TaxPrepSection({ y, premium, isTech, card }: { y: TaxYear; premi
         )}
       </section>
     </>
-  );
-}
-
-// Campo de plata: se guarda al salir del campo (fuera del componente para no perder el foco al escribir)
-function MoneyField({ field, label, hint, data, save, year, input }: {
-  field: keyof TaxPrepData; label: string; hint?: string; data: TaxPrepData; save: (p: Partial<TaxPrepData>) => void; year: number; input: string;
-}) {
-  const [v, setV] = useState(String((data[field] as number) || ''));
-  useEffect(() => { setV(String((data[field] as number) || '')); }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <label className="grid grid-cols-[1fr_9rem] items-center gap-2 text-xs">
-      <span><span className="text-text-primary">{label}</span>{hint && <span className="block text-[10px] text-text-muted">{hint}</span>}</span>
-      <input inputMode="numeric" value={v ? Number(v).toLocaleString('es-CO') : ''} placeholder="$ 0" className={input}
-             onChange={e => setV(e.target.value.replace(/[^\d]/g, ''))}
-             onBlur={() => { const n = Number(v) || 0; if (n !== ((data[field] as number) || 0)) save({ [field]: n } as Partial<TaxPrepData>); }} />
-    </label>
   );
 }

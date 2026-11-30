@@ -18,4 +18,11 @@ const csv = P.accountantCsv(y, pat, { retenciones: 77 }, 'Ana', s => s);
 eq('reporte con retención', csv.includes('Retención en la fuente;77'), true);
 eq('reporte con rentas de trabajo', csv.includes('Rentas de trabajo;1000'), true);
 eq('documentos sin repetir', new Set(P.TAX_DOCS.map(d => d.id)).size, P.TAX_DOCS.length);
+// Valores corregidos a mano (lápiz)
+const y2 = S.taxYear([{ type: 'ingreso', category: 'Sueldo', amount: 1000, date: new Date('2026-02-01') }], 2026);
+const o = P.applyOverrides(y2, { 'tax:trabajo': 5000, 'help:Medicina prepagada': 300 });
+eq('cédula corregida', o.byKind.trabajo, 5000);
+eq('ingresos brutos recalculados', o.incomeGross, 5000);
+eq('gasto corregido', o.helpful.find(h => h.label === 'Medicina prepagada').amount, 300);
+eq('sin correcciones queda igual', P.applyOverrides(y2, {}), y2);
 done();
