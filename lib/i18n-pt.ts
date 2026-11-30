@@ -1009,6 +1009,7 @@ export const PT: Record<string, string> = {
   'Negocios': "Negócios",
   'No se pudo usar esa foto. Prueba con otra.': "Não foi possível usar essa foto. Experimenta outra.",
   'Quitar foto': "Tirar foto",
+  'Fecha y hora': "Data e hora",
   'te envió un gasto:': "enviou-te uma despesa:",
   '{a} productos': "{a} produtos",
   'Es tuyo: si lo aceptas queda en tus gastos, en tu cuenta principal.': "É teu: se o aceitares fica nas tuas despesas, na tua conta principal.",

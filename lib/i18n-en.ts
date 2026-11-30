@@ -1032,6 +1032,7 @@ export const EN: Record<string, string> = {
   'Negocios': "Businesses",
   'No se pudo usar esa foto. Prueba con otra.': "Couldn't use that photo. Try another one.",
   'Quitar foto': "Remove photo",
+  'Fecha y hora': "Date and time",
   'te envió un gasto:': "sent you an expense:",
   '{a} productos': "{a} items",
   'Es tuyo: si lo aceptas queda en tus gastos, en tu cuenta principal.': "It's yours: if you accept it, it goes to your expenses, in your main account.",
