@@ -415,6 +415,57 @@ exports.avisarGastoCompartido = onDocumentCreated({ document: 'fl_shared_links/{
 });
 
 // Tu amigo aceptó el gasto que le compartiste, o te registró un abono
+// Fiados de Mi negocio con clientes que usan FLOWI (fl_biz_debts, lib/bizLinks.ts):
+//  - nuevo fiado → aviso al cliente
+//  - el cliente lo acepta o propone un abono → aviso al negocio
+//  - el negocio aprueba o rechaza un abono → aviso al cliente
+const money = (n, lang) => Math.round(Number(n || 0)).toLocaleString(msgLocale(lang));
+exports.avisarFiadoNegocio = onDocumentCreated({ document: 'fl_biz_debts/{id}', region: 'us-central1' }, async (event) => {
+  const l = event.data?.data();
+  if (!l || !l.customer) return;
+  await pushTo(l.customer, (lang) => ({
+    title: msg(lang, '🏪 {a} anotó un fiado a tu nombre', { a: String(l.bizName || '').slice(0, 40) }),
+    body: msg(lang, 'Debes ${a}. Revísalo en Deudas de FLOWI.', { a: money(Number(l.total || 0) - Number(l.paid || 0), lang) }),
+    url: '/deudas',
+    tag: `fiado-${event.params.id}`,
+  }));
+});
+
+exports.avisarCambioFiado = onDocumentUpdated({ document: 'fl_biz_debts/{id}', region: 'us-central1' }, async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after) return;
+  const id = event.params.id;
+  if (before.status === 'pending' && after.status === 'accepted') {
+    await pushTo(after.owner, (lang) => ({
+      title: msg(lang, '🤝 {a} aceptó su fiado', { a: firstName(after.customerName, lang) }),
+      body: msg(lang, 'Ya lo ve en su FLOWI y puede registrar abonos.'),
+      url: '/servicios/negocio', tag: `fiado-ok-${id}`,
+    }));
+  }
+  const prev = new Map((before.proposals || []).map((p) => [p.id, p.state]));
+  for (const p of after.proposals || []) {
+    const was = prev.get(p.id);
+    if (!was && p.state === 'pending') {
+      await pushTo(after.owner, (lang) => ({
+        title: msg(lang, '💸 {a} dice que te abonó ${b}', { a: firstName(after.customerName, lang), b: money(p.amount, lang) }),
+        body: msg(lang, 'Apruébalo en Mi negocio para que cuente.'),
+        url: '/servicios/negocio', tag: `fiado-abono-${id}-${p.id}`,
+      }));
+    } else if (was === 'pending' && (p.state === 'approved' || p.state === 'rejected')) {
+      await pushTo(after.customer, (lang) => ({
+        title: p.state === 'approved'
+          ? msg(lang, '✅ {a} aprobó tu abono de ${b}', { a: String(after.bizName || '').slice(0, 40), b: money(p.amount, lang) })
+          : msg(lang, '❌ {a} no aprobó tu abono de ${b}', { a: String(after.bizName || '').slice(0, 40), b: money(p.amount, lang) }),
+        body: p.state === 'approved'
+          ? msg(lang, 'Te quedan ${a} por pagar.', { a: money(Number(after.total || 0) - Number(after.paid || 0), lang) })
+          : msg(lang, 'Escríbele si ya le pagaste.'),
+        url: '/deudas', tag: `fiado-resp-${id}-${p.id}`,
+      }));
+    }
+  }
+});
+
 exports.avisarCambioCompartido = onDocumentUpdated({ document: 'fl_shared_links/{id}', region: 'us-central1' }, async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
