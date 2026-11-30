@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORY_DEFS, INCOME_CATEGORY_DEFS, normalizeText } from './categories';
+import { BUSINESS_CATEGORY_DEFS, EXPENSE_CATEGORY_DEFS, INCOME_CATEGORY_DEFS, normalizeText } from './categories';
 import type { Account, Transaction } from './firestore';
 import { accountFor } from './accounts';
 
@@ -7,8 +7,8 @@ import { accountFor } from './accounts';
 // se marcó, cuando su categoría es del grupo "Negocio" (Venta, Venta por catálogo, Inventario…).
 
 const BUSINESS = {
-  ingreso: new Set(INCOME_CATEGORY_DEFS.filter(c => c.group === 'Negocio').map(c => normalizeText(c.label))),
-  gasto: new Set(EXPENSE_CATEGORY_DEFS.filter(c => c.group === 'Negocio').map(c => normalizeText(c.label))),
+  ingreso: new Set([...INCOME_CATEGORY_DEFS, ...BUSINESS_CATEGORY_DEFS].filter(c => c.type === 'ingreso' && c.group === 'Negocio').map(c => normalizeText(c.label))),
+  gasto: new Set([...EXPENSE_CATEGORY_DEFS, ...BUSINESS_CATEGORY_DEFS].filter(c => c.type === 'gasto' && c.group === 'Negocio').map(c => normalizeText(c.label))),
 };
 
 export function isBusinessCategory(category: string, type: 'gasto' | 'ingreso'): boolean {

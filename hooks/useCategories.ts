@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { isCatalogLabel } from '@/lib/categories';
+import { useState, useEffect, useMemo } from 'react';
+import { categoryAvailable, isCatalogLabel } from '@/lib/categories';
+import { useT } from '@/lib/i18n';
+import { useData } from '@/components/DataProvider';
 import { useAuth } from './useAuth';
 import { CustomCategory, BASE_CATEGORIES } from '@/lib/firestore';
 import { CUSTOM_GROUP, MERCHANTS, TransactionKind } from '@/lib/categories';
@@ -91,8 +93,14 @@ export function useCategories() {
   }, [user]);
 
   // Combine base categories with custom ones for dropdowns
+  // Solo las de su país/idioma y sus tipos de negocio; las que ya usó se quedan siempre
+  const { lang } = useT();
+  const { transactions } = useData();
+  const usedKey = transactions.length ? `${transactions.length}` : '';
+  const used = useUsedLabels(transactions, usedKey);
   const visibleBaseCategories = BASE_CATEGORIES.filter(
     cat => !profile?.hiddenCategories?.includes(cat.label)
+      && (used.has(cat.label) || categoryAvailable(cat, lang, profile?.businessTypes))
   );
 
   const allCategoriesMap = new Map<string, CategoryOption>();
@@ -131,4 +139,9 @@ export function useCategories() {
     loading,
     refreshCategories: () => {} // Kept for backwards compatibility
   };
+}
+
+// Categorías que la persona ya usó (para no esconderlas aunque no sean de su país o negocio)
+function useUsedLabels(transactions: { category?: string }[], key: string): Set<string> {
+  return useMemo(() => new Set(transactions.map(t => t.category || '')), [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }

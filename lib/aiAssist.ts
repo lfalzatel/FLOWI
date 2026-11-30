@@ -103,8 +103,9 @@ export function needsAiHelp(results: ParsedVoiceItem[]): boolean {
   return txs.some(t => t.amount === null || (t.type !== 'deuda' && (t.category === 'Otros' || t.category === 'Otros ingresos')));
 }
 
-const EXPENSE_LABELS = BASE_CATEGORY_DEFS.filter(c => c.type === 'gasto').map(c => c.label);
-const INCOME_LABELS = BASE_CATEGORY_DEFS.filter(c => c.type === 'ingreso').map(c => c.label);
+// Sin las de tipos de negocio (son de cada negocio; la IA no debe sugerirlas a todos)
+const EXPENSE_LABELS = BASE_CATEGORY_DEFS.filter(c => c.type === 'gasto' && !c.biz).map(c => c.label);
+const INCOME_LABELS = BASE_CATEGORY_DEFS.filter(c => c.type === 'ingreso' && !c.biz).map(c => c.label);
 
 function buildPrompt(customLabels: string[]) {
   return `Eres un asistente que convierte frases dictadas (en español, inglés o portugués) en movimientos de dinero.

@@ -4,12 +4,21 @@
 export type TransactionKind = 'gasto' | 'ingreso';
 export type CatalogLang = 'es' | 'es-ES' | 'en' | 'pt';
 
+// Tipo de renta para impuestos (en Colombia, las cédulas de la DIAN). Sirve para agrupar los ingresos del
+// año como los pide la declaración de renta. no_renta: plata que no es ingreso (préstamos, reembolsos…).
+export type TaxKind = 'trabajo' | 'capital' | 'no_laboral' | 'pension' | 'dividendos' | 'ocasional' | 'no_renta';
+
 export interface CategoryDef {
   label: string;
   icon: string;
   color: string;
   group: string;
   type: TransactionKind;
+  // Solo se sugiere en esos países/idiomas (como los comercios). Si se omite, es de todos.
+  langs?: CatalogLang[];
+  tax?: TaxKind;
+  // Solo para quien eligió ese tipo de negocio en Mi negocio (BUSINESS_TYPES)
+  biz?: string;
 }
 
 export interface MerchantDef {
@@ -225,44 +234,145 @@ export const EXPENSE_CATEGORY_DEFS: CategoryDef[] = [
   ]),
 ];
 
+type IncomeItem = [string, string, string, TaxKind, CatalogLang[]?];
+const ii = (group: string, items: IncomeItem[]): CategoryDef[] =>
+  items.map(([label, icon, color, tax, langs]) => ({ label, icon, color, group, type: 'ingreso', tax, ...(langs ? { langs } : {}) }));
+const CO: CatalogLang[] = ['es'];      // Colombia y Latinoamérica
+const ES: CatalogLang[] = ['es-ES'];   // España
+const PT: CatalogLang[] = ['pt'];      // Portugal
+const EN: CatalogLang[] = ['en'];      // Estados Unidos y en inglés
+
+// Ingresos. Cada uno con su tipo de renta (TaxKind) y, si es propio de un país, sus idiomas (langs).
+// Referencias: cédulas de la DIAN (Colombia), IRPF (España), IRS (Portugal) y formularios del IRS (EE. UU.).
 export const INCOME_CATEGORY_DEFS: CategoryDef[] = [
-  ...i('Trabajo', [
-    ['Sueldo', '💰', '#00E5A0'],
-    ['Prima', '🎉', '#F59E0B'],
-    ['Cesantías', '🏦', '#10B981'],
-    ['Vacaciones', '🏖️', '#06B6D4'],
-    ['Bonificación', '🏆', '#F59E0B'],
-    ['Horas extra', '⏱️', '#3B82F6'],
-    ['Comisiones', '🤝', '#8B5CF6'],
-    ['Propinas', '🪙', '#FBBF24'],
-    ['Freelance', '💻', '#3B82F6'],
+  ...ii('Trabajo', [
+    ['Sueldo', '💰', '#00E5A0', 'trabajo'],
+    ['Prima', '🎉', '#F59E0B', 'trabajo', CO],                 // prima de servicios (junio y diciembre)
+    ['Cesantías', '🏦', '#10B981', 'trabajo', CO],
+    ['Intereses de cesantías', '📈', '#10B981', 'trabajo', CO],
+    ['Auxilio de transporte', '🚌', '#06B6D4', 'trabajo', CO],
+    ['Liquidación', '📄', '#64748B', 'trabajo', CO],           // al terminar un contrato
+    ['Paga extra', '🎉', '#F59E0B', 'trabajo', ES],            // pagas extraordinarias de junio y diciembre
+    ['Finiquito', '📄', '#64748B', 'trabajo', ES],
+    ['Subsidio de Navidad', '🎄', '#F59E0B', 'trabajo', PT],   // subsídio de Natal
+    ['Subsidio de vacaciones', '🏖️', '#06B6D4', 'trabajo', PT], // subsídio de férias
+    ['Vacaciones', '🏖️', '#06B6D4', 'trabajo'],
+    ['Bonificación', '🏆', '#F59E0B', 'trabajo'],
+    ['Horas extra', '⏱️', '#3B82F6', 'trabajo'],
+    ['Comisiones', '🤝', '#8B5CF6', 'trabajo'],
+    ['Propinas', '🪙', '#FBBF24', 'trabajo'],
+    ['Freelance', '💻', '#3B82F6', 'trabajo'],
+    ['Honorarios', '🧑‍💼', '#3B82F6', 'trabajo'],             // cuenta de cobro, prestación de servicios
+    ['Apps de reparto y conducción', '🛵', '#F97316', 'trabajo'], // Rappi, Uber, DiDi, Glovo, DoorDash
+    ['Creador de contenido', '🎥', '#EC4899', 'trabajo'],     // YouTube, TikTok, patrocinios
   ]),
-  ...i('Negocio', [
-    ['Venta', '🏷️', '#10B981'],
-    ['Venta por catálogo', '📒', '#EC4899'],
-    ['Abono de cliente', '🧾', '#06B6D4'],    // clientes que pagan por cuotas
-    ['Servicios prestados', '🛠️', '#3B82F6'], // uñas a domicilio, arreglos, clases…
-    ['Negocio propio', '🏪', '#F97316'],
+  ...ii('Negocio', [
+    ['Venta', '🏷️', '#10B981', 'no_laboral'],
+    ['Venta por catálogo', '📒', '#EC4899', 'no_laboral'],
+    ['Venta en línea', '🛒', '#0EA5E9', 'no_laboral'],         // tienda virtual, Mercado Libre, Instagram
+    ['Abono de cliente', '🧾', '#06B6D4', 'no_laboral'],    // clientes que pagan por cuotas
+    ['Servicios prestados', '🛠️', '#3B82F6', 'no_laboral'], // uñas a domicilio, arreglos, clases…
+    ['Negocio propio', '🏪', '#F97316', 'no_laboral'],
   ]),
-  ...i('Rentas e inversiones', [
-    ['Arriendo recibido', '🏘️', '#10B981'],
-    ['Rendimientos / intereses', '📈', '#3B82F6'],
-    ['Dividendos', '📊', '#3B82F6'],
+  ...ii('Rentas e inversiones', [
+    ['Arriendo recibido', '🏘️', '#10B981', 'capital'],
+    ['Rendimientos / intereses', '📈', '#3B82F6', 'capital'],
+    ['Dividendos', '📊', '#3B82F6', 'dividendos'],
+    ['Criptomonedas', '🪙', '#F59E0B', 'ocasional'],
+    ['Venta de un bien', '🏠', '#8B5CF6', 'ocasional'],       // casa, carro, moto, lote
   ]),
-  ...i('Otros ingresos', [
-    ['Transferencia', '📲', '#06B6D4'],
-    ['Reembolso / devolución', '↩️', '#64748B'],
-    ['Remesas del exterior', '🌎', '#0EA5E9'],
-    ['Subsidio', '🏛️', '#8B5CF6'],
-    ['Pensión (jubilación)', '🧓', '#3B82F6'],
-    ['Natillera recibida', '🫙', '#10B981'],
-    ['Regalo recibido', '🎁', '#EC4899'],
-    ['Préstamo recibido', '🤲', '#F59E0B'],
-    ['Préstamo devuelto', '💸', '#059669'],
-    ['Premio / lotería', '🍀', '#22C55E'],
-    ['Otros ingresos', '➕', '#6B7280'],
+  ...ii('Otros ingresos', [
+    ['Transferencia', '📲', '#06B6D4', 'no_renta'],
+    ['Reembolso / devolución', '↩️', '#64748B', 'no_renta'],
+    ['Devolución de impuestos', '🧾', '#10B981', 'no_renta'], // DIAN, Hacienda, IRS, Finanças
+    ['Remesas del exterior', '🌎', '#0EA5E9', 'no_renta'],
+    ['Subsidio', '🏛️', '#8B5CF6', 'no_renta'],
+    ['Subsidio de caja de compensación', '🏛️', '#8B5CF6', 'no_renta', CO],
+    ['Renta Ciudadana', '🏛️', '#8B5CF6', 'no_renta', CO],
+    ['Subsidio de desempleo', '🛟', '#8B5CF6', 'no_renta', [...ES, ...PT, ...EN]], // paro, desemprego, unemployment
+    ['Ingreso Mínimo Vital', '🏛️', '#8B5CF6', 'no_renta', ES],
+    ['Pensión (jubilación)', '🧓', '#3B82F6', 'pension'],
+    ['Natillera recibida', '🫙', '#10B981', 'no_renta', CO],
+    ['Venta de segunda mano', '♻️', '#22C55E', 'ocasional'],  // Wallapop, Vinted, Marketplace
+    ['Cashback / puntos', '💳', '#06B6D4', 'no_renta'],
+    ['Herencia', '📜', '#64748B', 'ocasional'],
+    ['Indemnización / seguro', '🛡️', '#3B82F6', 'ocasional'],
+    ['Regalo recibido', '🎁', '#EC4899', 'ocasional'],
+    ['Préstamo recibido', '🤲', '#F59E0B', 'no_renta'],
+    ['Préstamo devuelto', '💸', '#059669', 'no_renta'],
+    ['Premio / lotería', '🍀', '#22C55E', 'ocasional'],
+    ['Otros ingresos', '➕', '#6B7280', 'no_laboral'],
   ]),
 ];
+
+// ── Tipos de negocio (Mi negocio) ──
+// Cada persona elige qué vende (puede ser más de uno) y le aparecen sus categorías de ventas y costos, en el
+// grupo "Negocio". Inspirado en las actividades del CIIU (RUT de la DIAN) y las clases de Niza (SIC).
+export interface BusinessType { id: string; label: string; icon: string }
+export const BUSINESS_TYPES: BusinessType[] = [
+  { id: 'ropa', label: 'Ropa y accesorios', icon: '👗' },
+  { id: 'calzado', label: 'Zapatería', icon: '👟' },
+  { id: 'licores', label: 'Licorera / bar', icon: '🍾' },
+  { id: 'tienda', label: 'Tienda de barrio / minimercado', icon: '🏪' },
+  { id: 'comidas', label: 'Restaurante / comidas', icon: '🍲' },
+  { id: 'panaderia', label: 'Panadería / repostería', icon: '🥐' },
+  { id: 'belleza', label: 'Belleza (peluquería, uñas)', icon: '💅' },
+  { id: 'tecnologia', label: 'Celulares y tecnología', icon: '📱' },
+  { id: 'ferreteria', label: 'Ferretería / construcción', icon: '🔧' },
+  { id: 'papeleria', label: 'Papelería / miscelánea', icon: '✏️' },
+  { id: 'drogueria', label: 'Droguería / farmacia', icon: '💊' },
+  { id: 'mascotas', label: 'Tienda de mascotas', icon: '🐾' },
+  { id: 'taller', label: 'Taller / mecánica', icon: '🔩' },
+  { id: 'artesanias', label: 'Artesanías y manualidades', icon: '🧶' },
+  { id: 'agro', label: 'Finca / agro', icon: '🌾' },
+  { id: 'transporte', label: 'Transporte (taxi, carga, moto)', icon: '🚕' },
+  { id: 'profesional', label: 'Servicios profesionales y clases', icon: '🎓' },
+];
+const biz = (id: string, type: TransactionKind, items: [string, string, string][]): CategoryDef[] =>
+  items.map(([label, icon, color]) => ({ label, icon, color, group: 'Negocio', type, biz: id, ...(type === 'ingreso' ? { tax: 'no_laboral' as TaxKind } : {}) }));
+export const BUSINESS_CATEGORY_DEFS: CategoryDef[] = [
+  ...biz('ropa', 'ingreso', [['Venta de ropa', '👗', '#EC4899']]),
+  ...biz('ropa', 'gasto', [['Compra de ropa para vender', '🧥', '#EC4899'], ['Arreglos y confección', '🧵', '#A855F7']]),
+  ...biz('calzado', 'ingreso', [['Venta de calzado', '👟', '#F97316']]),
+  ...biz('calzado', 'gasto', [['Compra de calzado para vender', '👞', '#F97316']]),
+  ...biz('licores', 'ingreso', [['Venta de licores', '🍾', '#A855F7'], ['Venta de cerveza', '🍺', '#F59E0B']]),
+  ...biz('licores', 'gasto', [['Compra de licores y cerveza', '📦', '#A855F7'], ['Hielo y desechables', '🧊', '#06B6D4']]),
+  ...biz('tienda', 'ingreso', [['Venta de víveres', '🛒', '#10B981']]),
+  ...biz('tienda', 'gasto', [['Surtido de la tienda', '📦', '#10B981']]),
+  ...biz('comidas', 'ingreso', [['Venta de comidas', '🍲', '#EF4444'], ['Domicilios del negocio', '🛵', '#F97316']]),
+  ...biz('comidas', 'gasto', [['Ingredientes y alimentos', '🥕', '#22C55E'], ['Gas y cocina', '🔥', '#F97316']]),
+  ...biz('panaderia', 'ingreso', [['Venta de panadería', '🥐', '#D97706']]),
+  ...biz('panaderia', 'gasto', [['Harina e ingredientes', '🌾', '#D97706']]),
+  ...biz('belleza', 'ingreso', [['Servicios de belleza', '💇', '#EC4899'], ['Venta de productos de belleza', '💄', '#F43F5E']]),
+  ...biz('belleza', 'gasto', [['Productos para el salón', '🧴', '#EC4899']]),
+  ...biz('tecnologia', 'ingreso', [['Venta de celulares y accesorios', '📱', '#3B82F6'], ['Reparación de equipos', '🔧', '#64748B']]),
+  ...biz('tecnologia', 'gasto', [['Equipos y repuestos', '🔌', '#3B82F6']]),
+  ...biz('ferreteria', 'ingreso', [['Venta de ferretería', '🔧', '#64748B']]),
+  ...biz('ferreteria', 'gasto', [['Materiales para vender', '🧱', '#64748B']]),
+  ...biz('papeleria', 'ingreso', [['Venta de papelería', '✏️', '#F59E0B'], ['Fotocopias e impresiones', '🖨️', '#64748B']]),
+  ...biz('papeleria', 'gasto', [['Surtido de papelería', '📦', '#F59E0B']]),
+  ...biz('drogueria', 'ingreso', [['Venta de medicamentos', '💊', '#10B981']]),
+  ...biz('drogueria', 'gasto', [['Compra de medicamentos para vender', '📦', '#10B981']]),
+  ...biz('mascotas', 'ingreso', [['Venta de productos para mascotas', '🐾', '#F59E0B'], ['Baño y peluquería de mascotas', '🛁', '#06B6D4']]),
+  ...biz('mascotas', 'gasto', [['Alimento y accesorios para vender', '📦', '#F59E0B']]),
+  ...biz('taller', 'ingreso', [['Servicios de taller', '🔩', '#64748B'], ['Venta de repuestos', '⚙️', '#64748B']]),
+  ...biz('taller', 'gasto', [['Compra de repuestos', '⚙️', '#64748B']]),
+  ...biz('artesanias', 'ingreso', [['Venta de artesanías', '🧶', '#A855F7']]),
+  ...biz('artesanias', 'gasto', [['Materiales para manualidades', '✂️', '#A855F7']]),
+  ...biz('agro', 'ingreso', [['Venta de cosecha', '🌽', '#22C55E'], ['Venta de animales', '🐄', '#D97706']]),
+  ...biz('agro', 'gasto', [['Semillas y abonos', '🌱', '#22C55E'], ['Jornales', '👨‍🌾', '#D97706']]),
+  ...biz('transporte', 'ingreso', [['Carreras y fletes', '🚕', '#FBBF24']]),
+  ...biz('transporte', 'gasto', [['Combustible del vehículo de trabajo', '⛽', '#F97316'], ['Mantenimiento del vehículo de trabajo', '🔧', '#64748B']]),
+  ...biz('profesional', 'ingreso', [['Asesorías y consultorías', '💼', '#3B82F6'], ['Clases particulares', '📚', '#8B5CF6']]),
+  ...biz('profesional', 'gasto', [['Herramientas y software de trabajo', '🧰', '#3B82F6']]),
+];
+
+/** ¿Se sugiere esta categoría a esta persona? (su país/idioma y sus tipos de negocio) */
+export function categoryAvailable(c: Pick<CategoryDef, 'langs' | 'biz'>, lang?: CatalogLang, businessTypes?: string[]): boolean {
+  if (c.biz && !(businessTypes || []).includes(c.biz)) return false;
+  if (c.langs && lang && !c.langs.includes(lang)) return false;
+  return true;
+}
 
 const m = (categories: string[], items: [string, string, string][], langs?: CatalogLang[]): MerchantDef[] =>
   items.map(([label, icon, color]) => ({ label, icon, color, categories, ...(langs ? { langs } : {}) }));
@@ -937,7 +1047,7 @@ const LEGACY_CATEGORIES: { label: string; icon: string; color: string }[] = [
   { label: 'Diezmo', icon: '⛪', color: '#F59E0B' },
 ];
 
-export const BASE_CATEGORY_DEFS: CategoryDef[] = [...EXPENSE_CATEGORY_DEFS, ...INCOME_CATEGORY_DEFS];
+export const BASE_CATEGORY_DEFS: CategoryDef[] = [...EXPENSE_CATEGORY_DEFS, ...INCOME_CATEGORY_DEFS, ...BUSINESS_CATEGORY_DEFS];
 
 // Normaliza para búsquedas sin tildes ni mayúsculas
 export function normalizeText(text: string): string {

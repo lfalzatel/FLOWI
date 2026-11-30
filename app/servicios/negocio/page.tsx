@@ -22,6 +22,7 @@ import { usePlan } from '@/lib/plans';
 import type { Transaction } from '@/lib/firestore';
 
 import { PageTourButton } from '@/components/tour/PageTourButton';
+import { BusinessTypePicker } from '@/components/business/BusinessTypePicker';
 // Mi negocio: ventas − costos = ganancia del mes, aparte de la plata personal.
 // Gratis: el mes en curso. Premium: otros meses, comparación, desglose y movimientos.
 export default function NegocioPage() {
@@ -72,6 +73,8 @@ export default function NegocioPage() {
           </div>
           <PageTourButton id="negocio" className="ml-auto" />
         </div>
+
+        <BusinessTypePicker isTech={isTech} card={card} />
 
         {/* Selector de mes (otros meses: Premium) */}
         <div className={`${card} flex items-center justify-between p-2`} data-tour="biz-month">

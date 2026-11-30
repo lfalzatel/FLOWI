@@ -14,6 +14,7 @@ export interface UserProfile {
   photoURL: string;
   role: string;
   hiddenCategories?: string[];
+  businessTypes?: string[]; // tipos de negocio elegidos en Mi negocio (lib/categories.ts BUSINESS_TYPES)
   budget?: number;
   currency?: string;
   commitmentSkips?: string[]; // compromisos omitidos por mes ("YYYY-MM|clave")
