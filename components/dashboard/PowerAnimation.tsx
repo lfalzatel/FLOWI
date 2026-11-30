@@ -588,7 +588,7 @@ export function PowerAnimation() {
       })}
 
       {/* 4. Tarjeta 3D Holográfica de Alto Impacto (Super Mario Item Collect & Temu Chest Style) */}
-      <div className="relative z-10 animate-mario-temu-card flex flex-col items-center justify-center text-center p-7 sm:p-9 rounded-[2.2rem] max-w-sm mx-4 bg-[#091124]/95 border border-white/20 shadow-[0_0_60px_rgba(0,0,0,0.95)] overflow-visible">
+      <div className="relative z-10 animate-mario-temu-card flex flex-col items-center justify-center text-center p-7 sm:p-9 rounded-[2.2rem] w-[min(24rem,calc(100vw-2rem))] max-w-sm mx-4 bg-[#091124]/95 border border-white/20 shadow-[0_0_60px_rgba(0,0,0,0.95)] overflow-visible">
         
         {/* Borde metálico con Shimmer Light Sweep */}
         <div 
@@ -633,9 +633,18 @@ export function PowerAnimation() {
 
         {/* Número 3D Neón Gigante */}
         <div 
-          className={`relative z-10 text-4xl sm:text-5xl font-black ${isTechTheme ? 'font-mono' : 'font-syne'} tracking-tight bg-gradient-to-r ${colorGradient} bg-clip-text text-transparent filter drop-shadow-[0_4px_16px_rgba(0,0,0,1)] my-2`}
+          className={`relative z-10 max-w-full whitespace-nowrap leading-tight font-black ${isTechTheme ? 'font-mono' : 'font-syne'} tracking-tight bg-gradient-to-r ${colorGradient} bg-clip-text text-transparent filter drop-shadow-[0_4px_16px_rgba(0,0,0,1)] my-2`}
           style={{
             textShadow: `0 0 30px ${shadowRgba}`,
+            fontSize: '3rem',
+          }}
+          // El texto se achica hasta caber en la tarjeta ("¡ACTUALIZADO!" se salía de la pantalla)
+          ref={(el) => {
+            if (!el?.parentElement) return;
+            el.style.fontSize = '48px';
+            const cs = getComputedStyle(el.parentElement);
+            const avail = el.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            if (el.scrollWidth > avail) el.style.fontSize = `${Math.max(16, Math.floor(48 * avail / el.scrollWidth * 0.97))}px`;
           }}
         >
           {formattedText}
