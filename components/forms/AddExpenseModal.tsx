@@ -58,6 +58,7 @@ interface AddExpenseModalProps {
   // Gasto a medio llenar que se recupera después de una recarga (lib/drafts.ts)
   restoreDraft?: ExpenseDraft | null;
   initialBusiness?: boolean; // abrir ya marcado como del negocio (desde Mi negocio)
+  bizId?: string;            // de cuál negocio (si la persona tiene varios; lib/businesses.ts)
   initialShared?: boolean;   // abrir ya con "Gasto compartido" (desde Cuentas compartidas)
   initialValues?: { amount?: number; description?: string; category?: string; date?: string }; // p. ej. desde un enlace compartido
 }
@@ -70,7 +71,7 @@ function toTimeString(d: Date): string {
 const VISIBLE_MERCHANTS = 8;
 const VISIBLE_PAYMENTS = 5;
 
-export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTarget, initialType = 'gasto', initialVoiceParsed, initialBusiness = false, initialShared = false, initialValues, restoreDraft = null }: AddExpenseModalProps) {
+export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTarget, initialType = 'gasto', initialVoiceParsed, initialBusiness = false, bizId, initialShared = false, initialValues, restoreDraft = null }: AddExpenseModalProps) {
   // Desde un informe puede llegar una parte de un recibo (expandByItems): se edita el gasto completo
   const { transactions: allTx } = useData();
   const transactionToEdit = editTarget?._partOf ? allTx.find(t => t.id === editTarget._partOf) || editTarget : editTarget;
@@ -525,6 +526,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
         ...extras,
         ...(type === 'gasto' ? { isFixed } : {}),
         business: isBusiness,
+        ...(isBusiness && bizId && !transactionToEdit?.bizId ? { bizId } : {}),
         ...(beforeBase && countBefore && targetAccount?.id ? { countBefore: targetAccount.id } : transactionToEdit?.countBefore ? { countBefore: null } : {}),
         // Al editar se envía null para quitar un compartido anterior
         ...(sharedInfo ? { shared: sharedInfo } : transactionToEdit?.shared ? { shared: null } : {}),
@@ -583,6 +585,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             const cost = {
               userId: user.uid, type: 'gasto' as const, amount: parseCost(c.amount), category: c.category,
               description: `${costLabel(c.category)} · ${what}`, date: finalDate, business: true, isFixed: false, saleId,
+              ...((bizId || transactionToEdit?.bizId) ? { bizId: bizId || transactionToEdit?.bizId } : {}),
               ...(paymentMethod ? { paymentMethod } : {}),
             };
             if (c.id) await updateExpense(c.id, cost); else await addExpense(cost);

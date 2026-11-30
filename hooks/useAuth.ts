@@ -14,7 +14,8 @@ export interface UserProfile {
   photoURL: string;
   role: string;
   hiddenCategories?: string[];
-  bizProducts?: import('@/lib/bizProducts').BizProduct[]; // Mi negocio › Mis productos
+  bizProducts?: import('@/lib/bizProducts').BizProduct[]; // Mi negocio › Mis productos (de antes de tener varios negocios)
+  businesses?: import('@/lib/businesses').Business[];   // Mi negocio: cada negocio con nombre, tipos y productos
   businessTypes?: string[]; // tipos de negocio elegidos en Mi negocio (lib/categories.ts BUSINESS_TYPES)
   budget?: number;
   currency?: string;

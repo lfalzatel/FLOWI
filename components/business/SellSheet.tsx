@@ -8,13 +8,14 @@ import { addExpense } from '@/lib/firestore';
 import { BUSINESS_CATEGORY_DEFS } from '@/lib/categories';
 import { BizProduct, SaleItem, saleDescription, saleItemsCost, saleItemsTotal } from '@/lib/bizProducts';
 import { Button, Sheet } from '@/components/ui';
+import type { Business } from '@/lib/businesses';
 
 // Vender productos del catálogo: se eligen los productos y cuántos, y se guarda UNA venta (ingreso del
 // negocio) con sus productos, precio y costo. La ganancia sale sola.
-export function SellSheet({ isTech, fmt, onClose }: { isTech: boolean; fmt: (n: number) => string; onClose: () => void }) {
-  const { user, profile } = useAuth();
+export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt: (n: number) => string; onClose: () => void; biz: Business }) {
+  const { user } = useAuth();
   const { accounts } = useAccounts();
-  const products: BizProduct[] = profile?.bizProducts || [];
+  const products: BizProduct[] = biz.products;
   const [qty, setQty] = useState<Record<string, number>>({});
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [pay, setPay] = useState<string>('efectivo'); // 'efectivo' o el id de una cuenta
@@ -44,7 +45,7 @@ export function SellSheet({ isTech, fmt, onClose }: { isTech: boolean; fmt: (n: 
     try {
       await addExpense({
         userId: user.uid, type: 'ingreso', amount: total, category, description: saleDescription(items),
-        date: new Date(), business: true, saleItems: items,
+        date: new Date(), business: true, bizId: biz.id, saleItems: items,
         ...(acc ? { accountId: acc.id, paymentMethod: acc.name } : { paymentMethod: 'Efectivo' }),
       } as any);
       onClose();

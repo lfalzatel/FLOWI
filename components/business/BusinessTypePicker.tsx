@@ -2,23 +2,21 @@
 import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Check, ChevronDown, Store } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { updateUserProfile } from '@/lib/firestore';
+import type { Business } from '@/lib/businesses';
 import { BUSINESS_CATEGORY_DEFS, BUSINESS_TYPES } from '@/lib/categories';
 
 // "¿Qué vende tu negocio?": cada tipo elegido agrega sus categorías de ventas y costos (grupo Negocio)
 // a los formularios de esta persona. Se puede elegir más de uno y cambiarlo cuando quiera.
-export function BusinessTypePicker({ isTech, card }: { isTech: boolean; card: string }) {
-  const { user, profile } = useAuth();
-  const chosen = profile?.businessTypes || [];
+export function BusinessTypePicker({ isTech, card, biz, save }: { isTech: boolean; card: string; biz: Business; save: (p: Partial<Business>) => Promise<void> }) {
+  const chosen = biz.types;
   const [open, setOpen] = useState(chosen.length === 0);
   const [saving, setSaving] = useState<string | null>(null);
 
   const toggle = async (id: string) => {
-    if (!user || saving) return;
+    if (saving) return;
     const next = chosen.includes(id) ? chosen.filter(x => x !== id) : [...chosen, id];
     setSaving(id);
-    try { await updateUserProfile(user.uid, { businessTypes: next }); }
+    try { await save({ types: next }); }
     catch (e) { console.error('Tipo de negocio:', e); }
     finally { setSaving(null); }
   };

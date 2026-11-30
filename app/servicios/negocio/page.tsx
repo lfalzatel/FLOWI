@@ -23,6 +23,9 @@ import type { Transaction } from '@/lib/firestore';
 
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { BusinessTypePicker } from '@/components/business/BusinessTypePicker';
+import { BusinessSwitcher } from '@/components/business/BusinessSwitcher';
+import { useBusinesses } from '@/components/business/useBusinesses';
+import { txBizId } from '@/lib/businesses';
 import { ProductCatalog } from '@/components/business/ProductCatalog';
 import { SellSheet } from '@/components/business/SellSheet';
 import { productStats } from '@/lib/bizProducts';
@@ -43,22 +46,25 @@ export default function NegocioPage() {
   const [adding, setAdding] = useState<'ingreso' | 'gasto' | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [selling, setSelling] = useState(false);
-  const hasProducts = (profile?.bizProducts || []).length > 0;
+  // Negocio abierto (gratis 1, Premium hasta 3); sus movimientos son los que llevan su bizId
+  const biz = useBusinesses();
+  const hasProducts = biz.active.products.length > 0;
+  const bizTx = useMemo(() => transactions.filter(t => isBusinessTx(t) && txBizId(t, biz.firstId) === biz.active.id), [transactions, biz.active.id, biz.firstId]);
   useEffect(() => { if (!authLoading && !user) router.push('/login'); }, [authLoading, user, router]);
 
-  const m = useMemo(() => businessMonth(transactions, month), [transactions, month]);
-  const prev = useMemo(() => businessMonth(transactions, shiftMonth(month, -1)), [transactions, month]);
-  const hasAny = useMemo(() => transactions.some(isBusinessTx), [transactions]);
+  const m = useMemo(() => businessMonth(bizTx, month), [bizTx, month]);
+  const prev = useMemo(() => businessMonth(bizTx, shiftMonth(month, -1)), [bizTx, month]);
+  const hasAny = bizTx.length > 0;
   // Cada venta con sus costos y lo que dejó; y cuánta plata del negocio hay en cada cuenta
-  const sales = useMemo(() => salesWithCosts(m.items, transactions), [m.items, transactions]);
+  const sales = useMemo(() => salesWithCosts(m.items, bizTx), [m.items, bizTx]);
   // Lo que dejó cada producto este mes (ventas hechas con "Vender productos")
   const byProduct = useMemo(() => productStats(m.items), [m.items]);
   const { accounts } = useAccounts();
   const bizByAccount = useMemo(() => {
-    const map = businessMoneyByAccount(accounts, transactions);
+    const map = businessMoneyByAccount(accounts, bizTx);
     return accounts.filter(a => !a.archived && a.id && Math.round(map.get(a.id) || 0) !== 0)
       .map(a => ({ name: a.name, amount: map.get(a.id!) || 0 }));
-  }, [accounts, transactions]);
+  }, [accounts, bizTx]);
 
   const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
   const isCurrent = month === thisMonth;
@@ -81,7 +87,8 @@ export default function NegocioPage() {
           <PageTourButton id="negocio" className="ml-auto" />
         </div>
 
-        <BusinessTypePicker isTech={isTech} card={card} />
+        <BusinessSwitcher isTech={isTech} card={card} list={biz.list} active={biz.active} premium={premium} select={biz.select} saveList={biz.saveList} />
+        <BusinessTypePicker key={biz.active.id} isTech={isTech} card={card} biz={biz.active} save={biz.saveActive} />
 
         {/* Selector de mes (otros meses: Premium) */}
         <div className={`${card} flex items-center justify-between p-2`} data-tour="biz-month">
@@ -163,7 +170,7 @@ export default function NegocioPage() {
               </section>
             )}
 
-            <ProductCatalog isTech={isTech} card={card} fmt={fmt} />
+            <ProductCatalog key={biz.active.id} isTech={isTech} card={card} fmt={fmt} biz={biz.active} saveBiz={biz.saveActive} />
 
             {/* Lo que dejó cada venta (producto, envío y demás costos que se le pusieron) */}
             {sales.length > 0 && (
@@ -261,9 +268,9 @@ export default function NegocioPage() {
       <BottomNav />
 
       {adding && (
-        <AddExpenseModal onClose={() => setAdding(null)} onSuccess={() => setAdding(null)} initialType={adding} initialBusiness />
+        <AddExpenseModal onClose={() => setAdding(null)} onSuccess={() => setAdding(null)} initialType={adding} initialBusiness bizId={biz.active.id} />
       )}
-      {selling && <SellSheet isTech={isTech} fmt={fmt} onClose={() => setSelling(false)} />}
+      {selling && <SellSheet isTech={isTech} fmt={fmt} biz={biz.active} onClose={() => setSelling(false)} />}
       {editing && (
         <AddExpenseModal onClose={() => setEditing(null)} onSuccess={() => setEditing(null)} transactionToEdit={editing} />
       )}
