@@ -57,9 +57,13 @@ export function GlitterParticles({
     // Ahorro de batería: cada punto se pinta UNA vez en una imagen pequeña (sprite) que luego solo se
     // copia; antes se calculaba un degradado nuevo por punto en cada cuadro. Se anima a ~30 cuadros por
     // segundo (se mueven despacio: no se nota) y con animaciones Suaves/Apagadas o batería baja
-    // (MotionManager) se dibuja una vez y se queda quieto. Se pausa si la app no se ve.
+    // (MotionManager) se dibuja una vez y se queda quieto. Se pausa si la app no se ve o si nadie la toca en 8 s.
     const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion !== 'full';
     const FRAME_MS = 33;
+    // Si nadie toca la pantalla en un rato, el fondo se queda quieto (último cuadro) y se reanuda al tocar
+    // o desplazar: casi todo el tiempo la persona solo está leyendo y no hace falta gastar batería.
+    const IDLE_MS = 8000;
+    let lastTouch = performance.now();
     let w = 0, h = 0, dpr = 1, parts: P[] = [], raf = 0, last = performance.now(), lastPaint = 0;
 
     const sprites = new Map<string, HTMLCanvasElement>();
@@ -122,7 +126,7 @@ export function GlitterParticles({
 
     const loop = (now: number) => {
       raf = 0;
-      if (still() || document.hidden) return;
+      if (still() || document.hidden || now - lastTouch > IDLE_MS) return;
       if (now - lastPaint >= FRAME_MS) {
         const dt = Math.min(100, now - last) / 16.67; last = now; lastPaint = now;
         paint(dt);
@@ -138,13 +142,17 @@ export function GlitterParticles({
     resize();
     start();
     const ro = new ResizeObserver(resize); ro.observe(canvas);
-    const vis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else start(); };
+    const vis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { lastTouch = performance.now(); start(); } };
+    const wake = () => { lastTouch = performance.now(); start(); };
+    const WAKE_EVENTS = ['pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'] as const;
+    WAKE_EVENTS.forEach(ev => window.addEventListener(ev, wake, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', vis);
     window.addEventListener(MOTION_EVENT, start); // si vuelven a Completas, se reanuda
     return () => {
       cancelAnimationFrame(raf); ro.disconnect();
       document.removeEventListener('visibilitychange', vis);
       window.removeEventListener(MOTION_EVENT, start);
+      WAKE_EVENTS.forEach(ev => window.removeEventListener(ev, wake, { capture: true }));
     };
   }, [density, colors, light]);
 
