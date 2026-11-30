@@ -190,6 +190,36 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid in resource.data.users;
     }
 
+    // ── Fiados de Mi negocio con clientes que usan FLOWI (lib/bizLinks.ts) ──
+    // id = id del fiado (fl_debts del dueño). Los ven el dueño y el cliente. El dueño mantiene los datos
+    // (valor, abonos aprobados, nombre del negocio) y aprueba o rechaza abonos; el cliente solo acepta o
+    // rechaza el fiado y propone abonos (proposals). Un abono cuenta solo cuando el dueño lo aprueba.
+    match /fl_biz_debts/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.customer is string
+        && request.resource.data.customer != request.auth.uid
+        && request.resource.data.users == [request.auth.uid, request.resource.data.customer]
+        && request.resource.data.status == 'pending'
+        && get(/databases/$(database)/documents/fl_debts/$(id)).data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'customer', 'users', 'bizKey', 'bizName', 'customerName', 'description',
+             'total', 'paid', 'payments', 'status', 'proposals', 'createdAt', 'updatedAt']);
+      allow update: if signedIn() && (
+        (resource.data.owner == request.auth.uid
+          && request.resource.data.owner == resource.data.owner
+          && request.resource.data.customer == resource.data.customer
+          && request.resource.data.users == resource.data.users
+          && (request.resource.data.status == resource.data.status || request.resource.data.status == 'deleted'))
+        || (resource.data.customer == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'proposals', 'updatedAt'])
+          && request.resource.data.proposals is list && request.resource.data.proposals.size() <= 100
+          && (request.resource.data.status == resource.data.status
+              || (resource.data.status == 'pending' && request.resource.data.status in ['accepted', 'rejected'])))
+      );
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
     // ── Gastos compartidos entre amigos (lib/sharedLinks.ts) ──
     // id = "{gasto}_{amigo}". Lo crea quien pagó (con un gasto suyo y solo con un amigo aceptado).
     // Los dos lo ven; cada uno cambia solo lo suyo: quien pagó, los datos del gasto; el amigo, si lo acepta.

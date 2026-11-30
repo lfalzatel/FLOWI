@@ -58,6 +58,7 @@ import { ThemedBackground } from '@/components/effects/ThemedBackground';
 import { BootSplash } from '@/components/layout/BootSplash';
 import { LangSync } from '@/components/layout/LangSync';
 import { SharedLinksProvider } from '@/components/SharedLinksProvider';
+import { BizLinksProvider } from '@/components/BizLinksProvider';
 import { InAppNotificationProvider } from '@/hooks/useInAppNotifications';
 import { ReminderWatcher } from '@/components/reminders/ReminderWatcher';
 import { SmartAlertWatcher } from '@/components/alerts/SmartAlertWatcher';
@@ -97,6 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <FriendsProvider>
             <ChatsProvider>
             <SharedLinksProvider>
+            <BizLinksProvider>
               {children}
               <InAppToastStack />
               <ChatTourDemo />
@@ -118,6 +120,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <MotionManager />
               <OfflineBanner />
               <MoveBanner />
+            </BizLinksProvider>
             </SharedLinksProvider>
             </ChatsProvider>
             </FriendsProvider>

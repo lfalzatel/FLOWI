@@ -232,13 +232,17 @@ export default function NegocioPage() {
               </section>
             )}
 
-            {!hasAny && (
-              <section className={`${card} p-5 text-sm text-text-secondary leading-relaxed space-y-2`}>
-                <p className="font-semibold text-text-primary">{tr('¿Cómo funciona?')}</p>
+            {/* ¿Cómo funciona?: abierta mientras el negocio no tiene movimientos; después, contraída para consultarla */}
+            <details key={`how-${biz.active.id}-${hasAny}`} open={!hasAny} className={`${card} p-5 text-sm text-text-secondary leading-relaxed group`}>
+              <summary className="font-semibold text-text-primary cursor-pointer list-none flex items-center justify-between">
+                {tr('¿Cómo funciona?')} <ChevronRight className="w-4 h-4 text-text-muted transition-transform group-open:rotate-90" />
+              </summary>
+              <div className="space-y-2 mt-2">
+                <p>{tr('Agrega tus productos con lo que te cuestan y en cuánto los vendes, y usa')} <b>{tr('Vender productos')}</b>{tr(': FLOWI calcula tu ganancia. Si te quedan debiendo, elige')} <b>{tr('Fiado')}</b>{tr(' y el cliente queda en Clientes que me deben.')}</p>
                 <p>{tr('Registra tus ventas con la categoría')} <b>{tr('Venta')}</b> o <b>{tr('Venta por catálogo')}</b>{tr(', y lo que compras para vender con')} <b>{tr('Inventario')}</b> o <b>{tr('Insumos')}</b>{tr('. Quedan aquí solos.')}</p>
                 <p>{tr('Para cualquier otro movimiento, al registrarlo toca')} <b>{tr('🏪 Negocio: Sí')}</b>{tr('. Así tu sueldo y tus gastos personales no se mezclan con el negocio.')}</p>
-              </section>
-            )}
+              </div>
+            </details>
 
             {premium ? (
               <>

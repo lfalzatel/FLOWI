@@ -1,4 +1,5 @@
 'use client';
+import { OwedToBusinesses } from '@/components/business/OwedToBusinesses';
 import { useTourAction } from '@/components/tour/useTourEdit';
 import { currentLocale, tr } from '@/lib/i18n';
 import { Header } from '@/components/layout/Header';
@@ -170,6 +171,9 @@ export default function DeudasPage() {
             </button>
           </div>
         </div>
+
+        {/* Fiados que te vinculó un negocio de FLOWI */}
+        <OwedToBusinesses isTech={isCyberpunk} fmt={fmt} />
 
         <DateFilter
           filterType={filterType}
