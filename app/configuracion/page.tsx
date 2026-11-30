@@ -82,6 +82,11 @@ export default function ConfigPage() {
   // de otras partes (menú de perfil, avisos) llegan directo. #temas abre la ventana de temas y
   // #animaciones abre Apariencia en la fila de animaciones.
   const [active, setActive] = useState<CfgKey | null>(null);
+  // Llegó desde el aviso del año anterior ("¿Cómo lo descargo después?"): abre el tutorial de esa sección
+  const [autoTour, setAutoTour] = useState<string | null>(null);
+  useEffect(() => {
+    try { const k = sessionStorage.getItem('flowi_autotour'); if (k) { sessionStorage.removeItem('flowi_autotour'); setAutoTour(k); } } catch { /* sin almacenamiento */ }
+  }, []);
   const TILES_SCROLL = 'flowi-cfg-tiles-scroll';
   useEffect(() => {
     const keys: CfgKey[] = ['cuenta', 'seguridad', 'notificaciones', 'apariencia', 'sonidos', 'ia', 'finanzas', 'gestion', 'privacidad', 'apoyar'];
@@ -428,7 +433,7 @@ export default function ConfigPage() {
               <h1 className={`truncate leading-tight ${isTechTheme ? 'font-mono font-bold text-xl sm:text-2xl text-accent uppercase tracking-wider' : 'font-syne font-bold text-xl sm:text-2xl text-text-primary'}`}>{tr(CFG_TITLE[active])}</h1>
               <p className={`mt-1 truncate ${isTechTheme ? 'font-mono text-accent/70 tracking-wide text-[10px] sm:text-xs uppercase' : 'text-text-secondary text-xs sm:text-sm'}`}>{tr('Configuración')}</p>
             </div>
-            <PageTourButton id={CFG_TOUR[active]} className="shrink-0" />
+            <PageTourButton id={CFG_TOUR[active]} className="shrink-0" autoStart={autoTour === active} />
           </div>
         ) : (
         <div className="flex items-center gap-3">
