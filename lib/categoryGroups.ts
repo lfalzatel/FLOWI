@@ -2,7 +2,7 @@
 // (los mismos que muestra el selector de categorías), para que Inicio, Presupuestos y
 // "Mis Categorías" sumen y agrupen igual.
 import {
-  CUSTOM_GROUP, EXPENSE_CATEGORY_DEFS, EXPENSE_GROUPS, INCOME_CATEGORY_DEFS, MERCHANTS, aliasKey, isCatalogLabel, normalizeText
+  BUSINESS_CATEGORY_DEFS, CUSTOM_GROUP, EXPENSE_CATEGORY_DEFS as EXPENSE_BASE, EXPENSE_GROUPS, INCOME_CATEGORY_DEFS as INCOME_BASE, MERCHANTS, aliasKey, isCatalogLabel, normalizeText
 } from '@/lib/categories';
 
 export type BudgetPillar = 'necesidades' | 'deseos' | 'ahorro';
@@ -75,6 +75,9 @@ const LEGACY_GROUPS: Record<string, string> = {
   'finanzas': 'Obligaciones',
 };
 
+// Con las categorías de los tipos de negocio (Mi negocio), que van en el grupo "Negocio"
+const EXPENSE_CATEGORY_DEFS = [...EXPENSE_BASE, ...BUSINESS_CATEGORY_DEFS.filter(c => c.type === 'gasto')];
+const INCOME_CATEGORY_DEFS = [...INCOME_BASE, ...BUSINESS_CATEGORY_DEFS.filter(c => c.type === 'ingreso')];
 const groupByLabel = new Map<string, { label: string; group: string }>();
 EXPENSE_CATEGORY_DEFS.forEach(c => groupByLabel.set(normalizeText(c.label), { label: c.label, group: c.group }));
 
