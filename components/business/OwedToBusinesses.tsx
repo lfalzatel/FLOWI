@@ -3,6 +3,7 @@ import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Check, Clock, Store, X } from 'lucide-react';
 import { useBizLinks } from '@/components/BizLinksProvider';
+import Link from 'next/link';
 import { linkLeft, proposeAbono, updateBizLink, type BizLink } from '@/lib/bizLinks';
 
 // Deudas › Lo que le debes a negocios: fiados que un negocio de FLOWI te vinculó. Los aceptas (o dices que
@@ -65,6 +66,8 @@ export function OwedToBusinesses({ isTech, fmt }: { isTech: boolean; fmt: (n: nu
             ) : (
               <button type="button" onClick={() => { setOpen(l.id); setAmount(''); }} className={`${btn} border border-accent/50 text-accent`}>{tr('Registrar un abono')}</button>
             ))}
+            <Link href={`/amigos/chat?b=${encodeURIComponent(`${l.bizKey}__${l.customer}`)}&d=${l.id}`}
+                  className={`inline-flex items-center gap-1 ${btn} border border-amber-400/50 text-amber-300`}>💬 {tr('Escribirle a {a}', { a: l.bizName })}</Link>
             {left > 0 && <p className="text-[10px] text-text-muted">{tr('El abono cuenta cuando {a} lo aprueba; entonces se anota solo en tus gastos.', { a: l.bizName })}</p>}
           </>
         )}

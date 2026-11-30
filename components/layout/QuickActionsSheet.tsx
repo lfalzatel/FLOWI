@@ -1,4 +1,5 @@
 'use client';
+import { useBizLinks } from '@/components/BizLinksProvider';
 import { tr } from '@/lib/i18n';
 import { receiptsUsed, showLimit, usePlan } from '@/lib/plans';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,7 +56,9 @@ export function QuickActionsSheet({ context = null, onClose, onAction, onReceipt
   const isLight = (theme === 'light' || theme === 'nova');
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoAsk, setPhotoAsk] = useState(false); // ¿cámara o galería?
-  const { unreadCount } = useChats();
+  const { unreadCount: friendUnread } = useChats();
+  const { chatsUnread } = useBizLinks();
+  const unreadCount = friendUnread + chatsUnread; // amigos + negocios
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };

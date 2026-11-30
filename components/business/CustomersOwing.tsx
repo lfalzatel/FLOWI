@@ -3,6 +3,7 @@ import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown, Link2, Loader2, MessageCircle, Users } from 'lucide-react';
 import { useBizLinks } from '@/components/BizLinksProvider';
+import Link from 'next/link';
 import { setProposal } from '@/lib/bizLinks';
 import { findByHandle, type PublicProfile } from '@/lib/friends';
 import { updateDebt } from '@/lib/firestore';
@@ -107,6 +108,9 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
               {(d as any).customerUid && (
                 <p className={`text-[10px] mt-1 ${l?.status === 'rejected' ? 'text-red-400' : 'text-accent'}`}>
                   🔗 {l?.status === 'accepted' ? tr('Lo ve en su FLOWI') : l?.status === 'rejected' ? tr('Dijo que no reconoce este fiado') : tr('Esperando que lo acepte en su FLOWI')}
+                  {l && l.status !== 'rejected' && (
+                    <> · <Link href={`/amigos/chat?b=${encodeURIComponent(`${l.bizKey}__${l.customer}`)}&d=${l.id}`} className="font-semibold underline">💬 {tr('Escribirle')}</Link></>
+                  )}
                 </p>
               )}
               {waiting.map(p => (

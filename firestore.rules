@@ -268,6 +268,11 @@ service cloud.firestore {
     // cleared.{uid} = cuándo vació cada uno la conversación ("Vaciar chat": solo para esa persona)
     function chatKeys() { return ['users', 'lastText', 'lastFrom', 'lastAt', 'lastExpiresAt', 'read', 'ttl', 'cleared']; }
     function validChatTtl(d) { return !('ttl' in d) || d.ttl in [0, 86400, 604800, 7776000]; }
+    // Foto del chat: data URL de imagen achicada en el celular (lib/chatImage.ts), que vence (expiresAt)
+    function validChatImage(d) {
+      return !('image' in d) || (d.image is string && d.image.size() <= 200000
+        && d.image.matches('^data:image/(jpeg|png|webp);base64,.*') && d.expiresAt is timestamp);
+    }
     function validChatLast(d) {
       return !('lastFrom' in d) || (d.lastFrom == request.auth.uid && d.lastText is string && d.lastText.size() <= 140);
     }
@@ -305,13 +310,14 @@ service cloud.firestore {
         allow read: if signedIn() && request.auth.uid in chatId.split('_');
         allow create: if signedIn()
           && request.auth.uid in chatId.split('_')
-          && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt', 'expiresAt', 'kind', 'ttl'])
+          && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt', 'expiresAt', 'kind', 'ttl', 'image'])
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000
-          // Un mensaje lleva texto; el aviso de cambio de duración no
+          && validChatImage(request.resource.data)
+          // Un mensaje lleva texto o foto; el aviso de cambio de duración no
           && (request.resource.data.get('kind', '') == 'ttl'
               ? (request.resource.data.text == '' && request.resource.data.ttl in [0, 86400, 604800, 7776000])
-              : (request.resource.data.text.size() > 0 && !('ttl' in request.resource.data)))
+              : ((request.resource.data.text.size() > 0 || 'image' in request.resource.data) && !('ttl' in request.resource.data)))
           && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt is timestamp)
           && request.resource.data.createdAt == request.time
           && friendsAccepted(chatId.split('_')[0], chatId.split('_')[1])
@@ -325,6 +331,45 @@ service cloud.firestore {
           && request.resource.data.editedAt == request.time
           && friendsAccepted(chatId.split('_')[0], chatId.split('_')[1])
           && notBlocked(chatId.split('_')[0], chatId.split('_')[1]);
+        allow delete: if signedIn() && resource.data.from == request.auth.uid;
+      }
+    }
+
+    // ── Chat con un negocio (lib/bizChat.ts): fl_biz_chats/{dueño_negocio}__{cliente} ──
+    // Aparte del chat de amigos. Solo entre un negocio y un cliente con un fiado vinculado (fl_biz_debts).
+    function bizChatOk(d, id) {
+      let link = get(/databases/$(database)/documents/fl_biz_debts/$(d.debtId)).data;
+      return d.users == [d.owner, d.customer]
+        && id == d.bizKey + '__' + d.customer
+        && d.bizKey.matches('^' + d.owner + '_.+')
+        && link.owner == d.owner && link.customer == d.customer && link.status != 'rejected';
+    }
+    match /fl_biz_chats/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn() && request.auth.uid in request.resource.data.users
+        && request.resource.data.keys().hasOnly(['owner', 'customer', 'users', 'bizKey', 'bizName', 'customerName', 'debtId',
+             'lastText', 'lastFrom', 'lastAt', 'read'])
+        && bizChatOk(request.resource.data, id) && validChatLast(request.resource.data);
+      allow update: if signedIn() && request.auth.uid in resource.data.users
+        && request.resource.data.keys().hasOnly(['owner', 'customer', 'users', 'bizKey', 'bizName', 'customerName', 'debtId',
+             'lastText', 'lastFrom', 'lastAt', 'read'])
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.customer == resource.data.customer
+        && request.resource.data.users == resource.data.users
+        && request.resource.data.bizKey == resource.data.bizKey
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            || validChatLast(request.resource.data));
+
+      match /messages/{msgId} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/fl_biz_chats/$(id)).data.users;
+        allow create: if signedIn()
+          && request.auth.uid in getAfter(/databases/$(database)/documents/fl_biz_chats/$(id)).data.users
+          && request.resource.data.keys().hasOnly(['from', 'text', 'image', 'createdAt', 'expiresAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+          && (request.resource.data.text.size() > 0 || 'image' in request.resource.data)
+          && validChatImage(request.resource.data)
+          && request.resource.data.createdAt == request.time;
         allow delete: if signedIn() && resource.data.from == request.auth.uid;
       }
     }

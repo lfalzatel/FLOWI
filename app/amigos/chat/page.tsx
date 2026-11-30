@@ -1,9 +1,13 @@
 'use client';
+import { compressImage, isChatImage } from '@/lib/chatImage';
+import { BizConversation } from '@/components/chat/BizConversation';
+import { useBizLinks } from '@/components/BizLinksProvider';
+import { bizChatTime, bizChatTitle, bizChatUnread } from '@/lib/bizChat';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { Ban, Check, ChevronLeft, Lock, MessageCircle, MoreVertical, Pencil, Search, Send, Timer, Trash2, Users, X } from 'lucide-react';
+import { Ban, Check, ChevronLeft, Lock, MessageCircle, MoreVertical, Pencil, Search, Send, Store, Timer, ImagePlus, Trash2, Users, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { blockUser, reportUser, unblockUser } from '@/lib/chatSafety';
@@ -34,7 +38,8 @@ function ChatRouter() {
   const { user, loading } = useAuth();
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [loading, user, router]);
   const peer = params.get('u');
-  return peer ? <Conversation peerUid={peer} /> : <ChatList />;
+  const biz = params.get('b'); // chat con un negocio (components/chat/BizConversation.tsx)
+  return biz ? <BizConversation chatId={biz} debtId={params.get('d')} /> : peer ? <Conversation peerUid={peer} /> : <ChatList />;
 }
 
 const useIsTech = () => {
@@ -69,6 +74,7 @@ function ChatList() {
   const { user, profile } = useAuth();
   const { friends, ready } = useFriends();
   const { chats, unavailable, blocked } = useChats();
+  const { chats: bizChats } = useBizLinks();
   const lockedChats = profile?.lockedChats || [];
   const [q, setQ] = useState('');
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -118,6 +124,33 @@ function ChatList() {
                        aria-label={tr('Buscar un chat')} className="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder-text-muted focus:outline-none" />
                 {q && <button type="button" onClick={() => setQ('')} aria-label={tr('Borrar búsqueda')} className="text-text-muted"><X className="w-4 h-4" /></button>}
               </div>
+            )}
+            {/* Chats de negocios: aparte de los de amigos (🏪), aunque sea la misma persona */}
+            {bizChats.length > 0 && (
+              <section className="space-y-1.5" data-tour="chat-biz">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">{tr('Negocios')}</p>
+                <ul className={`glass-card px-3 divide-y divide-glass-border ${box}`}>
+                  {bizChats.map(c => {
+                    const unread = bizChatUnread(c, uid);
+                    return (
+                      <li key={c.id}>
+                        <Link href={`/amigos/chat?b=${encodeURIComponent(c.id)}`} className="flex items-center gap-3 py-3">
+                          <span className="w-10 h-10 shrink-0 rounded-full bg-amber-400/15 flex items-center justify-center"><Store className="w-5 h-5 text-amber-400" /></span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-baseline gap-2">
+                              <p className={`text-sm truncate flex-1 ${unread ? 'font-bold' : 'font-semibold'} text-text-primary`}>{bizChatTitle(c, uid)}</p>
+                              <span className={`text-[10px] shrink-0 ${unread ? 'text-accent font-semibold' : 'text-text-muted'}`}>{timeLabel(bizChatTime(c.lastAt))}</span>
+                            </div>
+                            <p className={`text-xs truncate ${unread ? 'text-text-primary' : 'text-text-muted'}`}>{c.lastFrom === uid ? `${tr('Tú')}: ` : ''}{c.lastText || ''}</p>
+                          </div>
+                          {unread && <span className="w-2.5 h-2.5 rounded-full bg-accent shrink-0" aria-label={tr('Mensaje nuevo')} />}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted pt-2">{tr('Amigos')}</p>
+              </section>
             )}
             {!ready ? (
               <div className="flex justify-center py-6"><div className="w-6 h-6 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>
@@ -277,9 +310,17 @@ function Conversation({ peerUid }: { peerUid: string }) {
     if (!hidden && chat && uid && isUnread(chat, uid)) markChatRead(chatId, uid).catch(() => {});
   }, [messages?.length, chat?.lastAt?.toMillis?.(), hidden]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Fotos: se achican en el celular y van dentro del mensaje (lib/chatImage.ts)
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pickPhoto = async (f?: File) => {
+    if (!f) return;
+    try { setPhoto(await compressImage(f)); setError(''); } catch { setError(tr('No se pudo usar esa foto. Prueba con otra.')); }
+  };
   const send = async () => {
     const t = text.trim();
-    if (!t || sending || !uid) return;
+    if ((!t && !photo) || sending || !uid) return;
     setSending(true); setError('');
     if (editing) {
       const m = editing;
@@ -291,9 +332,10 @@ function Conversation({ peerUid }: { peerUid: string }) {
       return;
     }
     setText('');
-    try { await sendChatMessage(uid, peerUid, t, ttl); }
+    const img = photo; setPhoto(null);
+    try { await sendChatMessage(uid, peerUid, t, ttl, img || undefined); }
     catch (e: any) {
-      setText(t);
+      setText(t); setPhoto(img);
       setError(e?.code === 'permission-denied'
         ? tr('No se pudo enviar: solo puedes escribirles a tus amigos.')
         : tr('No se pudo enviar. Revisa tu conexión.'));
@@ -373,15 +415,21 @@ function Conversation({ peerUid }: { peerUid: string }) {
                          className={`max-w-[80%] px-3 py-2 text-sm whitespace-pre-wrap break-words ${mine && canWrite ? 'cursor-pointer select-none' : ''} ${editing?.id === m.id || selected === m.id ? 'ring-2 ring-accent/50' : ''} ${isTech ? 'rounded-none' : 'rounded-2xl'} ${mine
                       ? `bg-accent ${isLight ? 'text-white' : 'text-black'} ${isTech ? '' : 'rounded-br-md'}`
                       : `glass-card glass-static text-text-primary ${isTech ? '' : 'rounded-bl-md'}`}`}>
+                      {isChatImage(m.image) && (
+                        <img src={m.image} alt={tr('Foto')} onClick={e => { e.stopPropagation(); setZoom(m.image!); }}
+                             className={`max-h-64 w-auto mb-1 cursor-zoom-in ${isTech ? 'rounded-none' : 'rounded-xl'}`} />
+                      )}
                       {m.text}
                       <span className={`block text-[9px] mt-0.5 text-right ${mine ? 'opacity-70' : 'text-text-muted'}`}>{m.editedAt ? `${tr('Editado')} · ` : ''}{t ? new Date(t).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' }) : ''}</span>
                     </div>
                     {selected === m.id && (
                       <div className={`mt-1 flex gap-1 p-1 glass-dropdown border border-glass-border/50 shadow-lg animate-slide-down ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+{!m.image && (
                         <button type="button" onClick={() => startEdit(m)}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-glass ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
                           <Pencil className="w-3.5 h-3.5" /> {tr('Editar')}
                         </button>
+                        )}
                         <button type="button" onClick={() => { setSelected(null); setToDelete(m); }}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-400/10 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
                           <Trash2 className="w-3.5 h-3.5" /> {tr('Eliminar')}
@@ -398,6 +446,11 @@ function Conversation({ peerUid }: { peerUid: string }) {
         )}
       </main>
 
+      {zoom && (
+        <div className="fixed inset-0 z-[300] bg-black/90 flex items-center justify-center p-4" onClick={() => setZoom(null)}>
+          <img src={zoom} alt={tr('Foto')} className="max-w-full max-h-full object-contain" />
+        </div>
+      )}
       {/* Barra para escribir, abajo (sube con el teclado) */}
       {!user?.isAnonymous && !hidden && (
         <div className="shrink-0 bg-[color-mix(in_srgb,var(--bg-deep)_92%,transparent)] backdrop-blur-xl border-t border-glass-border"
@@ -414,16 +467,32 @@ function Conversation({ peerUid }: { peerUid: string }) {
               </div>
             )}
             {canWrite || !ready ? (
+              <>
+              {photo && (
+                <div className="flex items-center gap-2 mb-2">
+                  <img src={photo} alt="" className="h-16 w-auto rounded-lg" />
+                  <span className="text-[11px] text-text-muted flex-1">{tr('Foto lista ({a} KB). Se borra sola en 30 días.', { a: Math.round(photo.length * 0.75 / 1024) })}</span>
+                  <button type="button" aria-label={tr('Quitar foto')} onClick={() => setPhoto(null)} className="p-1 text-text-muted"><X className="w-4 h-4" /></button>
+                </div>
+              )}
               <form onSubmit={e => { e.preventDefault(); send(); }} className="flex items-end gap-2">
+                {!editing && (
+                  <>
+                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+                    <button type="button" aria-label={tr('Enviar foto')} onClick={() => fileRef.current?.click()} disabled={!canWrite}
+                            className={`w-11 h-11 shrink-0 flex items-center justify-center border border-glass-border text-accent disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-full'}`}><ImagePlus className="w-5 h-5" /></button>
+                  </>
+                )}
                 <textarea ref={inputRef} value={text} onChange={e => setText(e.target.value.slice(0, MAX_CHAT_TEXT))} rows={1}
                           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }}
                           placeholder={tr('Escribe un mensaje…')} aria-label={tr('Mensaje')}
                           className={`flex-1 min-w-0 max-h-32 resize-none px-3 py-2.5 bg-glass border border-glass-border text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent/60 ${box}`} />
-                <button type="submit" disabled={!text.trim() || sending || !canWrite} aria-label={editing ? tr('Guardar cambio') : tr('Enviar')}
+                <button type="submit" disabled={(!text.trim() && !photo) || sending || !canWrite} aria-label={editing ? tr('Guardar cambio') : tr('Enviar')}
                         className={`w-11 h-11 shrink-0 flex items-center justify-center bg-gradient-to-br from-accent to-accent-dim ${isLight ? 'text-white' : 'text-black'} disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-full'}`}>
                   {editing ? <Check className="w-5 h-5" /> : <Send className="w-5 h-5" />}
                 </button>
               </form>
+              </>
             ) : isBlocked ? (
               <div className="flex items-center gap-2 pb-1">
                 <Ban className="w-4 h-4 text-red-400 shrink-0" />
