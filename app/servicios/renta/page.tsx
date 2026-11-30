@@ -12,6 +12,10 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { formatCurrency } from '@/lib/format';
 import { usePlan } from '@/lib/plans';
 import { TaxPrepSection } from '@/components/tax/TaxPrepSection';
+import { CalcValue } from '@/components/tax/TaxAmount';
+import { applyOverrides } from '@/lib/taxPrep';
+import { updateUserProfile } from '@/lib/firestore';
+import { deleteField } from 'firebase/firestore';
 import { TAX_LABELS, TAX_ORDER, taxYear, TOPE_INGRESOS_UVT, TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 
 // Así va tu declaración de renta (Colombia). Gratis: si te toca declarar (topes de ingresos y consumos).
@@ -20,7 +24,7 @@ export default function RentaPage() {
   const { theme } = useTheme();
   const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
   const { premium } = usePlan();
   const { lang } = useT();
@@ -29,7 +33,15 @@ export default function RentaPage() {
   // De enero a agosto se declara el año anterior: se muestra ese primero
   const [year, setYear] = useState(new Date().getMonth() <= 7 ? now - 1 : now);
   useEffect(() => { if (!authLoading && !user) router.push('/login'); }, [authLoading, user, router]);
-  const y = useMemo(() => taxYear(transactions, year), [transactions, year]);
+  const yRaw = useMemo(() => taxYear(transactions, year), [transactions, year]);
+  // Valores que la persona corrigió a mano (lápiz): se guardan en users.taxPrep[año].overrides
+  const ov: Record<string, number> = (((profile as any)?.taxPrep || {})[year] || {}).overrides || {};
+  const y = useMemo(() => applyOverrides(yRaw, ov), [yRaw, JSON.stringify(ov)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setOverride = (key: string, n: number | null) => {
+    if (!user) return;
+    updateUserProfile(user.uid, { taxPrep: { [year]: { overrides: { [key]: n === null ? deleteField() : n } } } }).catch(e => console.error('Declaración:', e));
+  };
+  const calcInput = `w-full bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary text-right focus:outline-none focus:border-accent ${isTech ? 'rounded-none' : 'rounded-xl'}`;
   const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
 
   const Bar = ({ label, value, tope }: { label: string; value: number; tope: number }) => {
@@ -95,15 +107,18 @@ export default function RentaPage() {
               <p className="text-sm font-bold text-text-primary">{tr('Tus ingresos como los pide la DIAN')}</p>
               <div className={premium ? '' : 'blur-sm select-none pointer-events-none'} aria-hidden={!premium}>
                 {TAX_ORDER.map(k => (
-                  <div key={k} className={`flex justify-between text-sm py-1.5 border-b border-glass-border/50 last:border-0 ${k === 'no_renta' ? 'text-text-muted' : 'text-text-primary'}`}>
-                    <span>{tr(TAX_LABELS[k])}</span><span className="font-semibold">{fmt(y.byKind[k])}</span>
+                  <div key={k} className="border-b border-glass-border/50 last:border-0">
+                    <CalcValue label={tr(TAX_LABELS[k])} value={y.byKind[k]} auto={yRaw.byKind[k]} edited={ov[`tax:${k}`] !== undefined}
+                               onSave={n => setOverride(`tax:${k}`, n)} onReset={() => setOverride(`tax:${k}`, null)}
+                               isTech={isTech} input={calcInput} emphasis={k !== 'no_renta'} />
                   </div>
                 ))}
                 <p className="text-sm font-bold text-text-primary pt-3">{tr('Gastos que te pueden servir')}</p>
-                {y.helpful.map(h => (
-                  <div key={h.label} className="flex justify-between gap-3 text-xs py-1.5 border-b border-glass-border/50 last:border-0">
-                    <span><span className="text-text-primary">{tr(h.label)}</span><br /><span className="text-text-muted">{tr(h.note)}</span></span>
-                    <span className="font-semibold text-text-primary shrink-0">{fmt(h.amount)}</span>
+                {y.helpful.map((h, i) => (
+                  <div key={h.label} className="border-b border-glass-border/50 last:border-0">
+                    <CalcValue label={tr(h.label)} note={tr(h.note)} value={h.amount} auto={yRaw.helpful[i].amount} edited={ov[`help:${h.label}`] !== undefined}
+                               onSave={n => setOverride(`help:${h.label}`, n)} onReset={() => setOverride(`help:${h.label}`, null)}
+                               isTech={isTech} input={calcInput} />
                   </div>
                 ))}
               </div>
@@ -118,7 +133,7 @@ export default function RentaPage() {
               )}
             </section>
 
-            <TaxPrepSection y={y} premium={premium} isTech={isTech} card={card} />
+            <TaxPrepSection y={y} premium={premium} isTech={isTech} card={card} overrides={ov} setOverride={setOverride} />
 
             <p className="text-[11px] text-text-muted text-center leading-snug">
               {tr('Es una guía con lo que registraste en FLOWI: no reemplaza a un contador ni a la DIAN. Los ingresos se clasifican por su categoría; las categorías propias cuentan como rentas no laborales.')}

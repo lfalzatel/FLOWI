@@ -16,6 +16,20 @@ export interface TaxPrepData {
   otrasDeudas?: number;  // deudas que no están registradas en FLOWI
   dependientes?: number; // hijos u otros dependientes (para el cálculo del impuesto)
   interesesVivienda?: number; // intereses del crédito de vivienda del año (certificado del banco)
+  // Valores que calcula FLOWI y la persona corrigió a mano (p. ej. con lo que dice el certificado).
+  // Claves: 'tax:<cédula>', 'help:<gasto>', 'biz:costs', 'pat:assets', 'pat:debts'
+  overrides?: Record<string, number>;
+}
+
+/** Cambia en el año los valores que la persona corrigió a mano (y recalcula ingresos brutos y topes). */
+export function applyOverrides(y: TaxYear, ov: Record<string, number> = {}): TaxYear {
+  if (!Object.keys(ov).length) return y;
+  const byKind = { ...y.byKind };
+  for (const k of Object.keys(byKind) as (keyof typeof byKind)[]) if (ov[`tax:${k}`] !== undefined) byKind[k] = ov[`tax:${k}`];
+  const helpful = y.helpful.map(h => (ov[`help:${h.label}`] !== undefined ? { ...h, amount: ov[`help:${h.label}`] } : h));
+  const businessCosts = ov['biz:costs'] ?? y.businessCosts;
+  const incomeGross = TAX_ORDER.filter(k => k !== 'no_renta').reduce((s, k) => s + byKind[k], 0);
+  return { ...y, byKind, helpful, businessCosts, incomeGross, mustFile: incomeGross >= y.topeIngresos || y.spending >= y.topeConsumos };
 }
 
 export const TAX_DOCS: { id: string; title: string; from: string }[] = [
