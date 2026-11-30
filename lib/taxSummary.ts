@@ -3,6 +3,7 @@
 // Es una guía con lo registrado en FLOWI: no reemplaza a un contador ni a la DIAN.
 import { BASE_CATEGORY_DEFS, normalizeText, type TaxKind } from '@/lib/categories';
 import type { Transaction } from '@/lib/firestore';
+import { isBusinessTx } from '@/lib/business';
 
 // Valor de la UVT de cada año gravable (resoluciones de la DIAN). 2026: Resolución 000238 de 2025.
 export const UVT: Record<number, number> = { 2023: 42412, 2024: 47065, 2025: 49799, 2026: 52374 };
@@ -55,21 +56,29 @@ export interface TaxYear {
   topeConsumos: number;
   topePatrimonio: number;
   mustFile: boolean;       // por ingresos o consumos (el patrimonio no lo calcula FLOWI)
+  cesantias: number;       // cesantías e intereses de cesantías (pueden ser renta exenta)
+  loteria: number;         // premios y loterías (ganancia ocasional al 20 %)
+  businessCosts: number;   // costos del negocio del año (se restan de las rentas no laborales)
 }
 
 const toDate = (v: any): Date => (v?.toDate ? v.toDate() : new Date(v));
 
 export function taxYear(transactions: Transaction[], year: number): TaxYear {
   const byKind = Object.fromEntries(TAX_ORDER.map(k => [k, 0])) as Record<TaxKind, number>;
-  let spending = 0;
+  let spending = 0, cesantias = 0, loteria = 0, businessCosts = 0;
   const helpful = HELPFUL_EXPENSES.map(h => ({ ...h, amount: 0 }));
   const helpKey = new Map(helpful.map((h, i) => [normalizeText(h.label), i]));
   for (const t of transactions) {
     if (toDate(t.date).getFullYear() !== year) continue;
     const amount = Number(t.amount) || 0;
-    if (t.type === 'ingreso') byKind[taxKindOf(t.category)] += amount;
-    else if (t.type === 'gasto') {
+    const cat = normalizeText(t.category || '');
+    if (t.type === 'ingreso') {
+      byKind[taxKindOf(t.category)] += amount;
+      if (cat === 'cesantias' || cat === 'intereses de cesantias') cesantias += amount;
+      if (cat === 'premio / loteria') loteria += amount;
+    } else if (t.type === 'gasto') {
       spending += amount;
+      if (isBusinessTx(t)) businessCosts += amount;
       const i = helpKey.get(normalizeText(t.category || ''));
       if (i !== undefined) helpful[i].amount += amount;
     }
@@ -82,5 +91,6 @@ export function taxYear(transactions: Transaction[], year: number): TaxYear {
     year, uvt, byKind, incomeGross, spending, helpful,
     topeIngresos, topeConsumos, topePatrimonio: TOPE_PATRIMONIO_UVT * uvt,
     mustFile: incomeGross >= topeIngresos || spending >= topeConsumos,
+    cesantias, loteria, businessCosts,
   };
 }

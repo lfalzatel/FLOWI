@@ -2,6 +2,7 @@
 // aportes, y un reporte para el contador. Lo que la persona escribe se guarda en su perfil:
 // users/{uid}.taxPrep[año] = { docs, retenciones, salud, pension, casa, vehiculo, otrosBienes, otrasDeudas }.
 import type { TaxYear } from '@/lib/taxSummary';
+import type { TaxCalc } from '@/lib/taxCalc';
 import { TAX_LABELS, TAX_ORDER, TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 
 export interface TaxPrepData {
@@ -13,6 +14,8 @@ export interface TaxPrepData {
   vehiculo?: number;     // valor del vehículo (tabla del Ministerio de Transporte)
   otrosBienes?: number;
   otrasDeudas?: number;  // deudas que no están registradas en FLOWI
+  dependientes?: number; // hijos u otros dependientes (para el cálculo del impuesto)
+  interesesVivienda?: number; // intereses del crédito de vivienda del año (certificado del banco)
 }
 
 export const TAX_DOCS: { id: string; title: string; from: string }[] = [
@@ -54,7 +57,7 @@ const cell = (v: unknown) => {
 };
 
 /** Reporte para el contador en CSV (se abre en Excel). tr traduce los textos fijos. */
-export function accountantCsv(y: TaxYear, pat: Patrimony, p: TaxPrepData, name: string, tr: (s: string) => string): string {
+export function accountantCsv(y: TaxYear, pat: Patrimony, p: TaxPrepData, name: string, tr: (s: string) => string, calc?: TaxCalc): string {
   const rows: unknown[][] = [
     [tr('Reporte para la declaración de renta'), `${tr('Año gravable')} ${y.year}`],
     [tr('Persona'), name],
@@ -83,6 +86,12 @@ export function accountantCsv(y: TaxYear, pat: Patrimony, p: TaxPrepData, name: 
     [tr('Gastos que pueden servir'), tr('Valor'), tr('Nota')],
     ...y.helpful.map(h => [tr(h.label), Math.round(h.amount), tr(h.note)]),
     [tr('Compras y consumos del año'), Math.round(y.spending)],
+    ...(calc ? [
+      [],
+      [tr('Cálculo aproximado del impuesto'), tr('Valor'), tr('Nota')],
+      ...calc.steps.map(st => [tr(st.label), Math.round(st.value), st.note ? tr(st.note) : '']),
+      [calc.saldo >= 0 ? tr('Saldo a pagar (aprox.)') : tr('Saldo a favor (aprox.)'), Math.round(Math.abs(calc.saldo))],
+    ] : []),
   ];
   // ";" y BOM para que Excel en español lo abra bien con tildes
   return '﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n');
