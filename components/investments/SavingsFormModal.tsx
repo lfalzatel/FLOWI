@@ -1,4 +1,5 @@
 'use client';
+import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 import { tr } from '@/lib/i18n';
 import { showLimit, usePlan, usePlanGate } from '@/lib/plans';
 import { useInvestments } from '@/hooks/useInvestments';
@@ -194,7 +195,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
         active++;
         saved++;
       }
-      if (saved) onClose();
+      if (saved) { triggerPowerAnimation(0, 'edicion', saved === 1 ? tr('INVERSIÓN GUARDADA') : tr('{a} INVERSIONES GUARDADAS', { a: saved }), tr('¡INVERTIDO!')); onClose(); }
       else setSaving(false);
     } catch (err) {
       console.error('Error saving investments:', err);
@@ -235,6 +236,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
           fundings: [{ at: isSavings && since !== dayKey(now) ? new Date(`${since}T12:00:00`).toISOString() : now.toISOString(), amount: amountN, accountId: from ?? null, kind: 'apertura' }],
         });
       }
+      triggerPowerAnimation(amountN, 'edicion', investment?.id ? tr('INVERSIÓN ACTUALIZADA') : isSavings ? tr('AHORRO GUARDADO') : tr('INVERSIÓN GUARDADA'), investment?.id ? tr('¡ACTUALIZADO!') : tr('¡INVERTIDO!'));
       onClose();
     } catch (err: any) {
       console.error('Error saving investment:', err);
