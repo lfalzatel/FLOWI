@@ -1,4 +1,5 @@
 'use client';
+import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 import { tr, lazyT } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
 import { useInvestments } from '@/hooks/useInvestments';
@@ -214,6 +215,10 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
           payouts: [],
         });
       }
+      // Animación como en gastos e ingresos
+      if (renewFrom) triggerPowerAnimation(amountN, 'edicion', tr('CDT RENOVADO'), tr('¡RENOVADO!'));
+      else if (investment?.id) triggerPowerAnimation(amountN, 'edicion', tr('CDT ACTUALIZADO'), tr('¡ACTUALIZADO!'));
+      else triggerPowerAnimation(amountN, 'edicion', tr('CDT CREADO'), tr('¡INVERTIDO!'));
       onClose();
     } catch (err: any) {
       console.error('Error saving investment:', err);
