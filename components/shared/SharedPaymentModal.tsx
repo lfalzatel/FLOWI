@@ -14,6 +14,7 @@ import { paidOf, remainingOf, withAbsorbed, withPayment, withoutPayment } from '
 import { accountFor } from '@/lib/accounts';
 import { linkId, payKey } from '@/lib/sharedLinks';
 import { markLinkPaymentRemoved } from '@/components/SharedLinksProvider';
+import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 
 // Abono de un gasto compartido: lo que una persona te devuelve (o lo que tú le pagas) por partes,
 // con la cuenta donde entró la plata. Si alguien nunca paga, "Lo asumo yo" lo pasa a tus gastos.
@@ -72,6 +73,8 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
     if (!value || over || busy) return;
     const [y, m, d] = date.split('-').map(Number);
     const [hh, mm] = (time || '12:00').split(':').map(Number);
+    // Animación y voz de "abono", como en los abonos de deudas (se dispara dentro del toque para que suene)
+    triggerPowerAnimation(value, 'abono');
     write(withPayment(shared, index, value, new Date(y, m - 1, d, hh, mm), acc || null));
   };
 
