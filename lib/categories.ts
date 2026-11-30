@@ -147,6 +147,9 @@ export const EXPENSE_CATEGORY_DEFS: CategoryDef[] = [
     ['Eventos', '🎫', '#8B5CF6'],
     ['Viajes', '✈️', '#06B6D4'],
     ['Hoteles', '🏨', '#0EA5E9'],
+    ['Parques y naturaleza', '🏞️', '#22C55E'],   // ecoparques, reservas, parques naturales, zoológicos, termales
+    ['Parques de diversiones', '🎢', '#EC4899'],  // atracciones, parques temáticos
+    ['Museos y cultura', '🏛️', '#8B5CF6'],         // museos, teatro, exposiciones, parques creativos
     ['Hobbies', '🎨', '#F97316'],
     ['Apuestas', '🎲', '#F59E0B'],
     ['Chance / lotería', '🎟️', '#F59E0B'],

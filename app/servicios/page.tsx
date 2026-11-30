@@ -1,7 +1,7 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useTheme } from '@/components/ThemeProvider';
-import { Bug, Store, Bell, StickyNote, Target, PieChart, Users, Receipt, ChevronRight, Settings, User, FileSpreadsheet, Landmark, Wallet, ShoppingBasket, UserPlus, MessageSquareHeart, CalendarDays } from 'lucide-react';
+import { Bug, Store, Bell, StickyNote, Target, PieChart, Users, Receipt, ChevronRight, Settings, User, FileSpreadsheet, Landmark, Wallet, ShoppingBasket, UserPlus, MessageSquareHeart, CalendarDays, Scale } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { comingFrom } from '@/components/layout/NavTracker';
@@ -41,6 +41,8 @@ const SERVICES: ServiceItem[] = [
     icon: Landmark, href: '/servicios/inversiones', color: 'text-teal-500', bgColor: 'bg-teal-500/10', isNew: true },
   { id: 'negocio', group: 'Tu plata', title: 'Mi negocio', description: 'Tus ventas, costos y ganancia aparte de tu plata personal',
     icon: Store, href: '/servicios/negocio', color: 'text-orange-500', bgColor: 'bg-orange-500/10', isNew: true },
+  { id: 'renta', group: 'Tu plata', title: 'Declaración de renta', description: 'Si te toca declarar y tus ingresos como los pide la DIAN',
+    icon: Scale, href: '/servicios/renta', color: 'text-amber-500', bgColor: 'bg-amber-500/10', isNew: true },
   { id: 'productos', group: 'Entiende tus gastos', title: '¿Cuánto gasto en…?', description: 'Huevos, cerveza, gasolina: cuánto se te va y si subió el precio',
     icon: ShoppingBasket, href: '/servicios/productos', color: 'text-lime-500', bgColor: 'bg-lime-500/10', isNew: true },
   { id: 'recibos', group: 'Entiende tus gastos', title: 'Mis recibos', description: 'Tus compras escaneadas con todos sus productos',

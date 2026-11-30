@@ -1,4 +1,5 @@
 import { currentLocale } from '@/lib/i18n';
+import { isBusinessTx } from './business';
 import { Transaction, isFixedExpenseCategory } from './firestore';
 import { expandByItems } from './receiptItems';
 import { BudgetPillar, pillarOf } from './categoryGroups';
@@ -104,7 +105,7 @@ export function buildMonthSummary(
   for (const t of cur) {
     if (t.type !== 'gasto') continue;
     const r = resolve(t.category);
-    pillars[pillarOf(r.label, r.group)] += t.amount;
+    if (!isBusinessTx(t)) pillars[pillarOf(r.label, r.group)] += t.amount; // el negocio no cuenta en el 50/30/20
     if (isFixedTx(t)) fixed += t.amount;
     else {
       variable += t.amount;
