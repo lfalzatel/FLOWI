@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
 import { updateUserProfile } from '@/lib/firestore';
 import { useTheme } from '@/components/ThemeProvider';
+import { useData } from '@/components/DataProvider';
 interface Props {
   onClose: () => void;
 }
@@ -57,20 +58,23 @@ export function ProfileModal({ onClose }: Props) {
     };
   }, []);
 
+  const { transactions: liveTx, loadingTransactions } = useData();
+  const txRef = useRef<Transaction[]>(liveTx);
+  txRef.current = liveTx;
   useEffect(() => {
-    if (user?.uid) {
+    if (user?.uid && !loadingTransactions) {
       loadUserStats(user.uid);
     }
-  }, [user]);
+  }, [user, loadingTransactions, liveTx.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadUserStats = async (userId: string) => {
     try {
-      const { getUserTransactions, getUserDebts, calculateDebtInterest } = await import('@/lib/firestore');
-      const [gastosTx, ingresosTx, deudas] = await Promise.all([
-        getUserTransactions(userId, 'gasto'),
-        getUserTransactions(userId, 'ingreso'),
-        getUserDebts(userId)
-      ]);
+      const { getUserDebts, calculateDebtInterest } = await import('@/lib/firestore');
+      // Los movimientos ya están en la app (DataProvider): no se vuelven a leer de Firebase
+      const mine = txRef.current;
+      const gastosTx = mine.filter(t => t.type === 'gasto');
+      const ingresosTx = mine.filter(t => t.type === 'ingreso');
+      const deudas = await getUserDebts(userId);
       const totalGastos = gastosTx.reduce((acc, t) => acc + t.amount, 0);
       const totalIngresos = ingresosTx.reduce((acc, t) => acc + t.amount, 0);
       const totalDeudas = deudas.filter(d => d.status === 'pending' && d.direction !== 'me_deben').reduce((acc, d) => acc + Math.max(0, d.totalAmount - d.paidAmount) + calculateDebtInterest(d).accumulatedInterest, 0);

@@ -3,7 +3,7 @@ import type { ReceiptItem } from '@/lib/receiptItems';
 import type { SharedInfo } from '@/lib/shared';
 import { BASE_CATEGORY_DEFS, EXPENSE_CATEGORY_DEFS, INCOME_CATEGORY_DEFS } from './categories';
 import { collection, query, where, getDocs, serverTimestamp, Timestamp, doc, arrayUnion, orderBy } from 'firebase/firestore';
-import { addDoc, updateDoc, deleteDoc, setDoc } from './db';
+import { addDoc, updateDoc, deleteDoc, setDoc, setNewDoc } from './db';
 
 export interface Transaction {
   id?: string;
@@ -70,7 +70,7 @@ export async function getUserTransactions(userId: string, type?: 'gasto' | 'ingr
   }
 
   const querySnapshot = await getDocs(q);
-  const transactions = querySnapshot.docs.map(doc => {
+  const transactions = querySnapshot.docs.filter(d => !d.get('deleted')).map(doc => {
     const data = doc.data();
     return {
       id: doc.id,
@@ -87,23 +87,40 @@ export async function getUserTransactions(userId: string, type?: 'gasto' | 'ingr
   });
 }
 
+// ── Gastos e ingresos: "solo lo nuevo" (ver components/DataProvider.tsx) ──
+// Cada cambio lleva updatedAt (hora del servidor) y borrar es marcar deleted: true. Así cada celular,
+// que ya tiene sus movimientos guardados, solo le pide a Firebase lo que cambió desde la última vez.
+// Como Firebase no muestra en esa consulta un cambio que todavía no confirmó el servidor, cada cambio
+// también se avisa al instante a la pantalla con este evento (funciona igual sin internet).
+export const TX_LOCAL_EVENT = 'flowi:tx-local';
+export interface TxLocalChange { id: string; data: Record<string, any> | null; merge?: boolean }
+function emitTx(change: TxLocalChange) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<TxLocalChange>(TX_LOCAL_EVENT, { detail: change }));
+}
+
 export async function addExpense(expense: Omit<Transaction, 'id'> & { userId: string }) {
-  const expensesRef = collection(db, 'fl_expenses');
-  const docRef = await addDoc(expensesRef, {
-    ...expense,
-    date: expense.date || serverTimestamp(),
-  });
-  return { id: docRef.id, ...expense, date: expense.date || new Date() };
+  const d = doc(collection(db, 'fl_expenses'));
+  const date = expense.date || new Date();
+  emitTx({ id: d.id, data: { ...expense, date } });
+  try {
+    await setNewDoc(d, { ...expense, date: expense.date || serverTimestamp(), updatedAt: serverTimestamp() });
+  } catch (e) {
+    emitTx({ id: d.id, data: null }); // no se pudo guardar (p. ej. permiso negado): se quita de la pantalla
+    throw e;
+  }
+  return { id: d.id, ...expense, date };
 }
 
 export async function updateExpense(id: string, expense: Partial<Transaction>) {
+  emitTx({ id, data: expense as Record<string, any>, merge: true });
   const docRef = doc(db, 'fl_expenses', id);
-  await updateDoc(docRef, expense);
+  await updateDoc(docRef, { ...expense, updatedAt: serverTimestamp() });
 }
 
 export async function deleteExpense(id: string) {
+  emitTx({ id, data: null });
   const docRef = doc(db, 'fl_expenses', id);
-  await deleteDoc(docRef);
+  await updateDoc(docRef, { deleted: true, updatedAt: serverTimestamp() });
 }
 
 // === DEUDAS ===

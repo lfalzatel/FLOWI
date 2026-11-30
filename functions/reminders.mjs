@@ -136,8 +136,9 @@ async function morningSummary(uid, reminders, investments, todayLocal, lang = 'e
         if ((r.paidDates || []).includes(dateKey(y, m, d))) continue;
         if (r.category) {
           if (!expenses) {
-            const snap = await db.collection('fl_expenses').where('userId', '==', uid).get();
-            expenses = snap.docs.map(x => x.data());
+            // Solo los últimos 60 días (un pago se da por hecho con un gasto hasta 45 días antes): menos lecturas
+            const snap = await db.collection('fl_expenses').where('userId', '==', uid).where('date', '>=', new Date(Date.now() - 60 * DAY)).get();
+            expenses = snap.docs.map(x => x.data()).filter(t => !t.deleted);
           }
           const shared = reminders.some(o => o !== r && o.category && normalize(o.category) === normalize(r.category));
           if (isCoveredByExpense(r, fromLocalParts(y, m, d), expenses, shared)) continue;
@@ -168,11 +169,13 @@ async function monthlyRecap(uid, todayLocal, lang = 'es', currency = undefined) 
   const y = todayLocal.getUTCFullYear(), m = todayLocal.getUTCMonth();
   const key = (yy, mm) => { const d = new Date(Date.UTC(yy, mm, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const last = key(y, m - 1), before = key(y, m - 2);
-  const snap = await db.collection('fl_expenses').where('userId', '==', uid).get();
+  // Solo desde el inicio del antepenúltimo mes (con margen por la zona horaria): menos lecturas
+  const snap = await db.collection('fl_expenses').where('userId', '==', uid).where('date', '>=', new Date(Date.UTC(y, m - 2, 1) - DAY)).get();
   let gastos = 0, prevGastos = 0, ingresos = 0;
   const cats = new Map();
   for (const d of snap.docs) {
     const t = d.data();
+    if (t.deleted) continue;
     const local = toLocal(toDate(t.date) || new Date(0));
     const k = `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, '0')}`;
     if (k === last) {

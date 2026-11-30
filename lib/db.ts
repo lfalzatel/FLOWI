@@ -29,6 +29,12 @@ export async function addDoc<T = any>(ref: CollectionReference<T>, data: any): P
   return d;
 }
 
+/** Como addDoc, pero con la referencia ya creada (para mostrar el cambio en pantalla antes de guardarlo). */
+export async function setNewDoc(d: DocumentReference<any>, data: any): Promise<void> {
+  if (offline()) { settle(fbSetDoc(d, data)); return; }
+  await Promise.race([fbSetDoc(d, data), new Promise<void>(r => setTimeout(r, WAIT_MS))]);
+}
+
 export const setDoc = ((ref: any, data: any, options?: any) =>
   options ? settle(fbSetDoc(ref, data, options)) : settle(fbSetDoc(ref, data))) as unknown as typeof fbSetDoc;
 

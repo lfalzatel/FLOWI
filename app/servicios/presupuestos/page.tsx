@@ -27,7 +27,8 @@ import { BudgetProjection } from '@/components/dashboard/BudgetProjection';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/components/ThemeProvider';
-import { getUserTransactions, Transaction } from '@/lib/firestore';
+import { Transaction } from '@/lib/firestore';
+import { useData } from '@/components/DataProvider';
 import { defaultCurrency, formatCurrency } from '@/lib/format';
 import { getLocalDateString, getLocalMonthString, getISOWeekString } from '@/lib/dateUtils';
 
@@ -48,23 +49,13 @@ export default function PresupuestosPage() {
   const [filterValue, setFilterValue] = useState(() => getLocalMonthString(new Date()));
   const [chartGrouping, setChartGrouping] = useState<'categories' | 'subcategories'>('categories');
 
-  // Cargar transacciones del usuario
+  // Transacciones del usuario: las que ya tiene la app (sin volver a leerlas de Firebase)
+  const { transactions: liveTx, loadingTransactions } = useData();
   useEffect(() => {
-    if (!profile || !user) return;
-    const fetchTxs = async () => {
-      try {
-        setLoading(true);
-        const txs = await getUserTransactions(user.uid);
-        // Un recibo con productos de varias categorías cuenta cada parte en su categoría
-        setAllTransactions(expandByItems(txs));
-      } catch (error) {
-        console.error("Error cargando transacciones para presupuestos:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTxs();
-  }, [profile, user]);
+    // Un recibo con productos de varias categorías cuenta cada parte en su categoría
+    setAllTransactions(expandByItems(liveTx));
+    setLoading(loadingTransactions);
+  }, [liveTx, loadingTransactions]);
 
   // Filtrado de transacciones según el período seleccionado
   const filteredTransactions = useMemo(() => {
