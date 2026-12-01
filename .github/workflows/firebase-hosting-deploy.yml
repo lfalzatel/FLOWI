@@ -1,8 +1,8 @@
-# Publica FLOWI cada vez que llega un cambio a main, en sus dos direcciones:
-#  - flowi-9af82.web.app: la casa nueva, dentro del proyecto propio de FLOWI (ahí el inicio de sesión
+# Publica FLOWI cada vez que llega un cambio a main:
+#  - flowi-9af82.web.app: la app, dentro del proyecto propio de FLOWI (ahí el inicio de sesión
 #    con Google funciona también en iPhone, porque la página y el inicio de sesión son del mismo sitio).
-#  - flowi-gastos.web.app: la dirección vieja (proyecto tienda-38d40). Sigue funcionando y muestra el
-#    aviso "Mudarme" cuando NEXT_PUBLIC_MOVE_TO tiene la dirección nueva (lib/move.ts).
+#  - flowi-gastos.web.app: la dirección vieja (proyecto tienda-38d40). Desde 2026-12-01 ya no tiene la
+#    app: solo desvía a la nueva, en la misma pantalla, sin aviso (hosting-vieja/).
 # También se puede lanzar a mano desde la pestaña Actions de GitHub ("Run workflow").
 name: Publicar en Firebase Hosting
 
@@ -17,42 +17,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build_and_deploy:
+  # Dirección vieja: ya no tiene la app, solo el desvío a flowi-9af82.web.app (carpeta hosting-vieja/).
+  # Su sw.js reemplaza al service worker de la app vieja, borra lo guardado y se da de baja.
+  direccion_vieja:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - run: npm ci
-
-      # Todas las pruebas (voz, recibos, montos, compartidos, cuentas y tarjetas, cuota diaria, amigos)
-      # y las traducciones. Si alguna falla, no se publica.
-      - name: Pruebas
-        run: npm test
-
-      - name: Compilar (exportación estática a out/)
-        run: npm run build
-        env:
-          NEXT_TELEMETRY_DISABLED: '1'
-          # Configuración web pública del proyecto propio de FLOWI (flowi-9af82): inicio de sesión y Firestore.
-          # El sitio sigue alojado en tienda-38d40 (paso de publicación de abajo).
-          # No son secretos: ya van incluidos en el JavaScript que se publica en el sitio.
-          NEXT_PUBLIC_FIREBASE_API_KEY: AIzaSyBjLK7qZ_2GOIJW-4oUEwnrU6sev21XJB4
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: flowi-9af82.firebaseapp.com
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: flowi-9af82
-          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: flowi-9af82.firebasestorage.app
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '501090670275'
-          NEXT_PUBLIC_FIREBASE_APP_ID: 1:501090670275:web:1ebfd5841ec8afabc33476
-          # Clave pública de push web (Cloud Messaging → Certificados push web)
-          NEXT_PUBLIC_FIREBASE_VAPID_KEY: BGugTA8YUa_WOpoiYPW7FGgw9SfD3VBSjmIKJ0oZ73zWEtDLrDOzW5aXD2NL5-lXd_8wLhgt3RHNPocvdv8r5Do
-          # Aviso de mudanza encendido (2026-11-25): la dirección vieja ofrece "Mudarme" a flowi-9af82.web.app
-          NEXT_PUBLIC_MOVE_TO: https://flowi-9af82.web.app
-
-      - name: Publicar en el sitio flowi-gastos
+      - name: Publicar el desvío en el sitio flowi-gastos
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -60,8 +32,9 @@ jobs:
           projectId: tienda-38d40
           target: flowi
           channelId: live
+          entryPoint: ./hosting-vieja
 
-  # Casa nueva: el mismo código compilado con el inicio de sesión en su propia dirección
+  # La app: pruebas, compilación y publicación en flowi-9af82.web.app
   nueva_casa:
     runs-on: ubuntu-latest
     env:

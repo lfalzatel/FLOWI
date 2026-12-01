@@ -8,7 +8,7 @@
 | Qué | Cómo | Quién |
 |---|---|---|
 | Página web (sitio de pruebas) | `git push origin staging` → GitHub publica en https://flowi-gastos--staging-3s3phtyi.web.app | el asistente |
-| Página web (la real) | push a `main` → GitHub publica en https://flowi-gastos.web.app. **Solo con el OK explícito del dueño.** | el asistente |
+| Página web (la real) | push a `main` → GitHub publica en https://flowi-9af82.web.app (flowi-gastos.web.app solo desvía a esa, ver hosting-vieja/). **Solo con el OK explícito del dueño.** | el asistente |
 | Funciones del servidor (`functions/`: notificaciones, pagos, recordatorios) | `npm run deploy:functions` (o `npm run deploy:functions -- nombreFuncion`) | **el asistente, no el dueño** |
 | Reglas de Firestore | `npx firebase deploy --config firebase.firestore.json --project flowi-9af82 --only firestore` (con el mismo `NODE_OPTIONS=--require scripts/dns4.cjs`) | el asistente |
 
