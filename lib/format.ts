@@ -28,10 +28,16 @@ export function hasCents(currencyCode?: string): boolean {
   return !NO_CENTS.has(currencyCode || defaultCurrency());
 }
 
-/** Redondea a lo que maneja la moneda: pesos enteros, o centavos. */
-export function roundMoney(amount: number, currencyCode?: string): number {
-  const code = currencyCode || defaultCurrency();
-  return hasCents(code) ? Math.round(amount * 100) / 100 : Math.round(amount);
+/** Redondea a centavos. Todas las monedas aceptan decimales (gasolina por galón, precios por kilo…);
+ *  en pesos los decimales solo se muestran cuando el valor los tiene (ver formatCurrency). */
+export function roundMoney(amount: number, _currencyCode?: string): number {
+  return Math.round(amount * 100) / 100;
+}
+
+/** ¿El valor tiene centavos escritos (como 4.500,50) y no es un promedio con muchos decimales? */
+function hasWrittenCents(amount: number): boolean {
+  const c = amount * 100;
+  return Math.abs(c - Math.round(c)) < 1e-6 && Math.round(c) % 100 !== 0;
 }
 
 export function formatCurrency(amount: number, currencyCode?: string): string {
@@ -43,7 +49,9 @@ export function formatCurrency(amount: number, currencyCode?: string): string {
     style: 'currency',
     currency: currencyInfo.code,
     currencyDisplay: 'narrowSymbol', // "$2,600,000" / "1.250,50 €" sin prefijos largos como "COP"
-    maximumFractionDigits: hasCents(currencyInfo.code) ? 2 : 0,
+    // Pesos y monedas sin centavos: enteros, salvo que el valor tenga centavos escritos (4.500,50)
+    ...(hasCents(currencyInfo.code) ? { maximumFractionDigits: 2 }
+      : hasWrittenCents(amount) ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 }),
   }).format(amount);
 }
 
