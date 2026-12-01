@@ -53,7 +53,7 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
   const [confirmAbsorb, setConfirmAbsorb] = useState(false);
   const acc = accountId || defaultAcc?.id || '';
 
-  const r = (n: number) => (cents ? Math.round(n * 100) / 100 : Math.round(n));
+  const r = (n: number) => Math.round(n * 100) / 100; // los abonos pueden tener centavos en todas las monedas
   const value = r(Math.max(0, evalAmount(amount) ?? 0));
   const over = value > pending + 0.001;
 
