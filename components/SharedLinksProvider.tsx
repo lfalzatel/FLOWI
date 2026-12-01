@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
-import { arrayUnion, collection, doc, onSnapshot, query, where } from 'firebase/firestore';
-import { updateDoc } from '@/lib/db';
+import { arrayUnion, collection, doc, getDocFromServer, onSnapshot, query, where } from 'firebase/firestore';
+import { deleteDoc, updateDoc } from '@/lib/db';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
@@ -35,6 +35,20 @@ const iso = (d: Transaction['date']) => (d instanceof Date ? d : (d as any)?.toD
 export const markLinkPaymentRemoved = (id: string, key: string) =>
   updateDoc(doc(db, 'fl_shared_links', id), { removed: arrayUnion(key) }).catch(() => {});
 
+/**
+ * El gasto (en Firebase, no en la copia del celular) ya no existe o ya no incluye a ese amigo.
+ * Los movimientos se muestran primero desde lo guardado en el celular (lib/txSync.ts): en otro
+ * celular, o antes de sincronizar, esa copia puede ser la versión vieja del gasto, sin el amigo.
+ * Por eso, antes de marcar un enlace como borrado o rechazado, se confirma con el servidor.
+ */
+async function goneOnServer(txId: string, friendUid?: string) {
+  const snap = await getDocFromServer(doc(db, 'fl_expenses', txId));
+  if (!snap.exists() || snap.get('deleted')) return true;
+  if (!friendUid) return false;
+  const people: SharedPerson[] = snap.get('shared.people') || [];
+  return !snap.get('shared.paidByMe') || !people.some(p => p.friendUid === friendUid);
+}
+
 export function SharedLinksProvider({ children }: { children: ReactNode }) {
   const { user, profile } = useAuth();
   const { transactions, loadingTransactions } = useData();
@@ -52,6 +66,14 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
   }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loaded, setLoaded] = useState(false);
   const busy = useRef(new Set<string>()); // evita escribir dos veces lo mismo mientras llega la respuesta
+  // Consultas al servidor por enlace: como mucho una cada 2 minutos (la pantalla se refresca seguido)
+  const checked = useRef(new Map<string, number>());
+  const checkedRecently = (id: string) => {
+    const now = Date.now();
+    if (now - (checked.current.get(id) || 0) < 120_000) return false;
+    checked.current.set(id, now);
+    return true;
+  };
 
   useEffect(() => {
     if (!user || user.isAnonymous) { setLinks([]); setLoaded(false); return; }
@@ -95,6 +117,21 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
           }));
           return;
         }
+        // Quedó marcado como borrado sin que el amigo lo tuviera (p. ej. un celular con la versión vieja
+        // del gasto lo marcó así): se vuelve a enviar. Borrar y crear de nuevo vuelve a avisarle.
+        if (l.status === 'deleted' && !l.friendTxId) {
+          if (!friendIds.has(p.friendUid)) return;
+          once(`c-${id}`, async () => {
+            if (!checkedRecently(id) || await goneOnServer(t.id!, p.friendUid!)) return; // en Firebase ya no lo incluye
+            await deleteDoc(doc(db, 'fl_shared_links', id));
+            await createLink({
+              owner: me, friend: p.friendUid!, users: [me, p.friendUid!],
+              ownerName: profile?.name || user.displayName || 'Tu amigo', friendName: p.name,
+              txId: t.id!, description: desc, category: t.category, date: iso(t.date), share: p.amount,
+            });
+          });
+          return;
+        }
         if (l.status === 'deleted' || l.status === 'rejected') return;
         const patch: Partial<SharedLink> = {};
         if (l.description !== desc) patch.description = desc;
@@ -115,7 +152,7 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
     // El gasto (o el amigo dentro del gasto) ya no existe: se avisa al amigo
     for (const l of links) {
       if (l.owner === me && (l.status === 'pending' || l.status === 'accepted') && !mine.has(l.id)) {
-        once(`d-${l.id}`, () => updateLink(l.id, { status: 'deleted' }));
+        once(`d-${l.id}`, async () => { if (checkedRecently(l.id) && await goneOnServer(l.txId, l.friend)) await updateLink(l.id, { status: 'deleted' }); });
       }
     }
 
@@ -123,7 +160,10 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
     for (const l of links) {
       if (l.friend !== me || l.status !== 'accepted' || !l.friendTxId) continue;
       const t = transactions.find(x => x.id === l.friendTxId);
-      if (!t) { once(`r-${l.id}`, () => updateLink(l.id, { status: 'rejected', friendTxId: null })); continue; } // lo borré de mis gastos
+      if (!t) { // lo borré de mis gastos (confirmado con el servidor, no con la copia del celular)
+        once(`r-${l.id}`, async () => { if (checkedRecently(l.id) && await goneOnServer(l.friendTxId!)) await updateLink(l.id, { status: 'rejected', friendTxId: null }); });
+        continue;
+      }
       const s = t.shared;
       const p = s?.people[0];
       if (!s || !p) continue;
