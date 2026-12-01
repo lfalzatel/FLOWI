@@ -52,7 +52,7 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
   }, [friends, draft.paidByMe]); // eslint-disable-line react-hooks/exhaustive-deps
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
   // Buscar en FLOWI (por nombre o @usuario) a alguien que todavía no es tu amigo
-  const { me, outgoing } = useFriends();
+  const { me, outgoing, gone } = useFriends();
   const [found, setFound] = useState<{ i: number; q: string; list: PublicProfile[] | null; busy: boolean; err?: string } | null>(null);
   const searchFlowi = async (i: number) => {
     const q = (draft.people[i]?.name || '').trim();
@@ -249,8 +249,11 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
                 🔗 {(() => {
                   const st = linkStatus?.(p.friendUid!);
                   const first = p.name.split(/\s+/)[0];
+                  if (gone.includes(p.friendUid!)) return tr('Esta cuenta de {a} ya no existe en FLOWI: quítala con la ✕ y elige su cuenta actual', { a: first });
                   if (!st && !friends.some(f => f.uid === p.friendUid)) return tr('Le enviamos a {a} una solicitud de amistad: el gasto le llega cuando la acepte', { a: first });
-                  return st === 'accepted' ? `${first} lo tiene en su FLOWI` : st === 'rejected' ? `${first} no lo aceptó` : st === 'pending' ? `Esperando que ${first} lo acepte` : `Le llega a ${first} en su FLOWI para aceptarlo`;
+                  return st === 'accepted' ? tr('{a} lo tiene en su FLOWI', { a: first }) : st === 'rejected' ? tr('{a} no lo aceptó', { a: first })
+                    : st === 'pending' ? tr('Esperando que {a} lo acepte', { a: first }) : st === 'deleted' ? tr('Se le vuelve a enviar a {a} en un momento', { a: first })
+                    : tr('Le llega a {a} en su FLOWI para aceptarlo', { a: first });
                 })()}
               </p>
             )}

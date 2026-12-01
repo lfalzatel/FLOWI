@@ -18,12 +18,13 @@ interface FriendsCtx {
   all: FriendRequest[];
   ready: boolean;
   unavailable: boolean; // la base de datos todavía no tiene las reglas de amigos
+  gone: string[];       // amigos que eliminaron su cuenta de FLOWI (ya no tienen perfil): no salen en la lista
   setSearchable: (v: boolean) => Promise<void>;
   setUsername: (h: string) => Promise<'ok' | 'taken' | 'invalid'>;
 }
 
 const Ctx = createContext<FriendsCtx>({
-  me: null, friends: [], incoming: [], outgoing: [], all: [], ready: false, unavailable: false, setSearchable: async () => {}, setUsername: async () => 'invalid',
+  me: null, friends: [], incoming: [], outgoing: [], all: [], ready: false, unavailable: false, gone: [], setSearchable: async () => {}, setUsername: async () => 'invalid',
 });
 
 export function FriendsProvider({ children }: { children: ReactNode }) {
@@ -35,6 +36,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [handle, setHandle] = useState(''); // mi @usuario publicado (el elegido o el automático)
   // Perfil al día de cada amigo (nombre, foto y @usuario pueden cambiar después de la solicitud)
   const [fresh, setFresh] = useState<Record<string, PublicProfile>>({});
+  const [gone, setGone] = useState<string[]>([]);
 
   const name = profile?.name || user?.displayName || '';
   const photo = profile?.photoURL || user?.photoURL || null;
@@ -112,6 +114,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FriendsCtx>(() => {
     const uid = user?.uid || '';
     const friends = all.filter(r => r.status === 'accepted')
+      .filter(r => !gone.includes(r.from === uid ? r.to : r.from))
       .map(r => { const o = otherSide(r, uid); return { ...o, ...(fresh[o.uid] || {}), requestId: r.id }; })
       .sort((a, b) => a.name.localeCompare(b.name));
     return {
@@ -119,7 +122,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       friends,
       incoming: all.filter(r => r.status === 'pending' && r.to === uid),
       outgoing: all.filter(r => r.status === 'pending' && r.from === uid),
-      all, ready, unavailable,
+      all, ready, unavailable, gone,
       setSearchable: async (v: boolean) => {
         if (!user) return;
         setSearchableState(v);
@@ -132,7 +135,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         return r;
       },
     };
-  }, [all, ready, unavailable, user, name, photo, searchable, handle, fresh]);
+  }, [all, ready, unavailable, user, name, photo, searchable, handle, fresh, gone]);
 
   // Trae el perfil público actual de cada amigo (una vez por amigo y sesión)
   const asked = useRef(new Set<string>());
@@ -141,7 +144,10 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     const ids = all.filter(r => r.status === 'accepted').map(r => (r.from === user.uid ? r.to : r.from)).filter(id => !asked.current.has(id));
     ids.forEach(id => {
       asked.current.add(id);
-      getPublicProfile(id).then(p => { if (p) setFresh(f => ({ ...f, [id]: { uid: id, name: p.name, photo: p.photo, username: p.username } })); }).catch(() => {});
+      getPublicProfile(id).then(p => {
+        if (p) setFresh(f => ({ ...f, [id]: { uid: id, name: p.name, photo: p.photo, username: p.username } }));
+        else setGone(g => (g.includes(id) ? g : [...g, id])); // eliminó su cuenta: su perfil ya no existe
+      }).catch(() => {});
     });
   }, [all, user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
