@@ -3641,4 +3641,9 @@ export const EN: Record<string, string> = {
   'Tu plan anual ya está pagado. Si prefieres el mensual, cancela la renovación en Play Store y cuando termine tu año te suscribes al mensual.': 'Your yearly plan is already paid. If you prefer monthly, cancel the renewal in Play Store and subscribe to monthly when your year ends.',
   'Mi negocio completo': 'Full My business',
   'Plan {a}': '{a} plan',
+  ' Al guardarlo usas tu último recibo de hoy; si cierras sin guardar, no se cuenta.': ' Saving it uses your last receipt for today; if you close without saving, it does not count.',
+  ' Al guardarlo te queda 1 recibo hoy.': ' After saving it you have 1 receipt left today.',
+  ' Al guardarlo te quedan {n} recibos hoy.': ' After saving it you have {n} receipts left today.',
+  ' Toca para ver tu plan.': ' Tap to see your plan.',
+  'Pásate a Premium: inversiones, metas y recibos sin límite.': 'Go Premium: unlimited investments, goals and receipts.',
 };
