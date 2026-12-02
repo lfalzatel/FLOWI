@@ -20,19 +20,23 @@ interface Props {
   summary: CommitmentsSummary;
   currency?: string;
   onRefresh?: () => void;
+  // false donde ya hay otra lista de pagados al lado (Servicios → Compromisos)
+  showPaid?: boolean;
 }
 
 // Inicio: lo que falta por pagar este mes. Tocar un compromiso lo registra (o marca el recordatorio
 // como pagado); la X lo omite solo por este mes.
-export function CommitmentsCard({ summary, currency = 'COP', onRefresh }: Props) {
+export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid = true }: Props) {
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const [expanded, setExpanded] = useState(false);
   const [paying, setPaying] = useState<Commitment | null>(null);
   const [skipping, setSkipping] = useState<string | null>(null);
+  const [paidOpen, setPaidOpen] = useState(false); // "Ya pagados" cerrado por defecto
 
   const { pending, pendingTotal, paidCount } = summary;
+  const paidList = showPaid ? (summary.paid || []) : [];
   if (!pending.length && !paidCount) return null;
 
   const card = isTechTheme ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
@@ -120,6 +124,41 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh }: Props)
             {expanded ? tr('Ver menos') : `Ver todos (${pending.length})`}
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
+        )}
+
+        {paidList.length > 0 && (
+          <div className={`mt-3 border-t ${isTechTheme ? 'border-accent/20' : 'border-white/10'} pt-2`}>
+            <button type="button" onClick={() => setPaidOpen(o => !o)} aria-expanded={paidOpen}
+                    className="w-full flex items-center justify-between gap-2 py-1 text-left">
+              <span className={`flex items-center gap-1.5 text-xs font-semibold ${isTechTheme ? 'text-accent font-mono uppercase' : 'text-text-secondary'}`}>
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                {tr('Ya pagados')} ({paidList.length})
+              </span>
+              <span className="flex items-center gap-1.5 shrink-0">
+                <span className="text-xs font-semibold text-emerald-400">{formatCurrency(paidList.reduce((a, p) => a + (p.amount || 0), 0), currency)}</span>
+                <ChevronDown className={`w-4 h-4 text-text-muted transition-transform ${paidOpen ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+            {paidOpen && (
+              <ul className="mt-1.5 space-y-1.5">
+                {paidList.map(p => (
+                  <li key={p.key} className={`flex items-center gap-3 p-2.5 ${isTechTheme ? 'bg-accent/5 border border-accent/15 rounded-none' : 'bg-white/5 rounded-2xl'}`}>
+                    <CategoryIcon icon={p.category || '🧾'} label={p.category} className="w-8 h-8 text-lg flex items-center justify-center shrink-0 opacity-80" />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-medium truncate ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary'}`}>{p.title}</p>
+                      <p className="text-[11px] text-text-muted truncate">
+                        {p.paidAt
+                          ? tr('Pagado el {d}', { d: p.paidAt.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }) })
+                          : tr('Marcado con "Ya lo pagué"')}
+                        {p.how === 'abono' ? tr(' · abono a la deuda') : ''}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-emerald-400 shrink-0">{p.amount ? formatCurrency(p.amount, currency) : '—'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
 
         {pending.length > 0 && (

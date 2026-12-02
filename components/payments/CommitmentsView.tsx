@@ -107,7 +107,7 @@ export function CommitmentsView({ onOpenReminders }: { onOpenReminders: () => vo
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                 <div className="min-w-0">
                   {summary.pending.length ? (
-                    <CommitmentsCard summary={{ ...summary, paidCount: summary.paid.length }} currency={currency} onRefresh={() => {}} />
+                    <CommitmentsCard summary={{ ...summary, paidCount: summary.paid.length }} currency={currency} onRefresh={() => {}} showPaid={false} />
                   ) : (
                     <div className={`${card} p-5 text-sm text-text-secondary`}>
                       {summary.paid.length ? tr('¡Todo pagado en este periodo! 🎉') : tr('No hay compromisos en este periodo.')}

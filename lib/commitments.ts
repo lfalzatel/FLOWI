@@ -127,9 +127,16 @@ export function getCommitments(
 
   const fixedThisMonth: Transaction[] = [];
   const fixedLastMonth: Transaction[] = [];
+  // Gastos que la persona unió a un compromiso: cubren ese y no se cruzan con ningún otro
+  const linked = new Map<string, Transaction>();
   for (const t of transactions) {
-    if (!isFixedTx(t)) continue;
+    if (t.type !== 'gasto') continue;
     const m = monthKey(toDate(t.date));
+    if (t.commitmentKey && m === thisMonth) {
+      if (!linked.has(t.commitmentKey)) linked.set(t.commitmentKey, t);
+      continue;
+    }
+    if (!isFixedTx(t)) continue;
     if (m === thisMonth) fixedThisMonth.push(t);
     else if (m === lastMonth) fixedLastMonth.push(t);
   }
@@ -258,14 +265,15 @@ export function getCommitments(
       normalize(t.merchant || '') === normalize(r.merchant) || normalize(t.category) === normalize(r.merchant)
       || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(group.title)));
     const marked = (r.paidDates || []).includes(dateKey(due));
+    const linkedTx = linked.get(key);
     const coveringTx = r.merchant ? fixedThisMonth.find(merchantPaid) : shared
       ? fixedThisMonth.find(t => normalize(t.category) === normalize(group!.category) && tokens(t.description).some(x => ownWords.some(w => sameWord(w, x))))
       : r.category
         ? fixedThisMonth.find(t => normalize(t.category) === normalize(r.category!)
             || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(r.title)))
         : findPaidThisMonth(undefined, words) || (group ? findPaidThisMonth(group.category, group.words) : undefined);
-    if (marked || coveringTx) {
-      addPaid({ key, title: r.title, category: r.category || group?.category || '', dueDate: due }, marked ? undefined : coveringTx, amount);
+    if (linkedTx || marked || coveringTx) {
+      addPaid({ key, title: r.title, category: r.category || group?.category || '', dueDate: due }, linkedTx ?? (marked ? undefined : coveringTx), amount);
       continue;
     }
     if (skipped.includes(skipEntry(thisMonth, key))) continue;
@@ -281,7 +289,7 @@ export function getCommitments(
   for (const g of groups) {
     if (usedGroups.has(g.key)) continue;
     const key = `c:${g.key}`;
-    const paidTx = findPaidThisMonth(g.category, g.words);
+    const paidTx = linked.get(key) ?? findPaidThisMonth(g.category, g.words);
     if (paidTx) { addPaid({ key, title: g.title, category: g.category, dueDate: dayInMonth(year, month, g.day) }, paidTx, g.amount); continue; }
     if (skipped.includes(skipEntry(thisMonth, key))) continue;
     const due = dayInMonth(year, month, g.day);
@@ -346,6 +354,59 @@ export function getCommitmentsForMonth(
   const current = monthKey(now);
   const ref = month === current ? now : month < current ? new Date(y, m, 0, 23, 59) : new Date(y, m - 1, 1, 0, 1);
   return getCommitments(transactions, reminders, skipped, ref, debts);
+}
+
+// ─── Unir un gasto con su compromiso ──────────────────────────────────────────
+
+const near = (a: number, b: number) => (a > 0 && b > 0 ? Math.min(a, b) / Math.max(a, b) : 0);
+
+// Qué tanto se parece un gasto a un compromiso: valor, nombre, categoría y fecha (más alto = más parecido)
+export function commitmentMatchScore(
+  c: { title: string; category: string; amount: number | null; dueDate: Date; reminder?: Reminder },
+  t: { amount: number; category?: string; description?: string; merchant?: string | null; date?: any },
+): number {
+  let s = 0;
+  const ratio = c.amount ? near(c.amount, t.amount) : 0;
+  if (ratio >= 0.99) s += 4; else if (ratio >= 0.9) s += 2.5; else if (ratio >= 0.7) s += 1;
+  const cw = tokens(c.title, c.reminder?.merchant || '');
+  const tw = tokens(t.description, t.merchant || '');
+  if (cw.some(a => tw.some(b => sameWord(a, b)))) s += 3;
+  if (c.category && t.category && normalize(c.category) === normalize(t.category)) s += 2;
+  if (c.reminder?.merchant && t.merchant && normalize(c.reminder.merchant) === normalize(t.merchant)) s += 2;
+  if (t.date) {
+    const days = Math.abs(toDate(t.date).getTime() - c.dueDate.getTime()) / 86400000;
+    if (days <= 5) s += 1; else if (days <= 15) s += 0.5;
+  }
+  return s;
+}
+
+/** Compromisos ordenados del más parecido al menos parecido a un gasto (para el recibo leído). */
+export function rankCommitmentsFor<C extends Commitment>(pending: C[], t: Parameters<typeof commitmentMatchScore>[1]): C[] {
+  return pending
+    .filter(c => !c.debt) // las cuotas de deudas se pagan con un abono, no con un gasto
+    .map(c => ({ c, s: commitmentMatchScore(c, t) }))
+    .sort((a, b) => b.s - a.s || a.c.dueDate.getTime() - b.c.dueDate.getTime())
+    .map(x => x.c);
+}
+
+/**
+ * Gastos que pueden ser el pago de un compromiso: los del mes del vencimiento (y los últimos días
+ * del mes anterior) que no pagan ya otro compromiso, del más parecido al menos parecido.
+ */
+export function expensesForCommitment(c: Commitment, transactions: Transaction[]): Transaction[] {
+  const from = new Date(c.dueDate.getFullYear(), c.dueDate.getMonth(), 1).getTime() - 10 * 86400000;
+  const to = new Date(c.dueDate.getFullYear(), c.dueDate.getMonth() + 1, 1).getTime();
+  return transactions
+    .filter(t => t.type === 'gasto' && t.id && !t.commitmentKey)
+    .filter(t => { const d = toDate(t.date).getTime(); return d >= from && d < to; })
+    .map(t => ({ t, s: commitmentMatchScore(c, t) }))
+    .sort((a, b) => b.s - a.s || toDate(b.t.date).getTime() - toDate(a.t.date).getTime())
+    .map(x => x.t);
+}
+
+/** Lo que se le cambia a un gasto para que pague un compromiso: queda como gasto fijo y unido a él. */
+export function linkFields(c: Pick<Commitment, 'key'>): Pick<Transaction, 'isFixed' | 'commitmentKey'> {
+  return { isFixed: true, commitmentKey: c.key };
 }
 
 export function commitmentWhen(c: Commitment): string {
