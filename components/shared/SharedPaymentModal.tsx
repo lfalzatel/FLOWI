@@ -10,7 +10,7 @@ import { updateExpense, type Transaction } from '@/lib/firestore';
 import { defaultCurrency, formatCurrency, hasCents } from '@/lib/format';
 import { displayExpr, evalAmount } from '@/lib/amountExpr';
 import { getLocalDateString } from '@/lib/dateUtils';
-import { paidOf, remainingOf, withAbsorbed, withPayment, withoutPayment, withSettled } from '@/lib/shared';
+import { paidOf, remainingOf, withAbsorbed, withPayment, withPaymentAccount, withoutPayment, withSettled } from '@/lib/shared';
 import { accountFor } from '@/lib/accounts';
 import { linkId, payKey } from '@/lib/sharedLinks';
 import { markLinkPaymentRemoved } from '@/components/SharedLinksProvider';
@@ -33,7 +33,8 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
   const currency = profile?.currency || defaultCurrency();
   const cents = hasCents(currency);
   const fmt = (n: number) => formatCurrency(n, currency);
-  const shared = tx.shared!;
+  // Copia local: cambiar la cuenta de un abono guarda sin cerrar, y el siguiente cambio parte de este
+  const [shared, setShared] = useState(tx.shared!);
   const person = shared.people[index];
   const toMe = shared.paidByMe;
   const first = person?.name.split(/\s+/)[0] || '';
@@ -77,6 +78,20 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
     triggerPowerAnimation(value, 'abono');
     write(withPayment(shared, index, value, new Date(y, m - 1, d, hh, mm), acc || null));
   };
+
+  // Cambiar (o confirmar) la cuenta de un abono ya guardado
+  const setPaymentAccount = async (j: number, accountId: string | null) => {
+    const next = withPaymentAccount(shared, index, j, accountId);
+    setShared(next); setError('');
+    try { await updateExpense(tx.id!, { shared: next }); }
+    catch (e) {
+      console.error(tr('No se pudo guardar el abono'), e);
+      setShared(shared);
+      setError(tr('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
+    }
+  };
+  const linked = !!(tx.sharedLinkId || person?.friendUid);
+  const accName = active.find(a => a.id === acc)?.name;
 
   const absorb = () => {
     const { shared: next, added } = withAbsorbed(shared, index);
@@ -165,6 +180,13 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
                   <button key={a.id} type="button" onClick={() => setAccountId(a.id!)} className={s.chip(acc === a.id)}>{a.name}</button>
                 ))}
               </div>
+              {/* Que quede claro qué cuenta se mueve en tu FLOWI (y que el amigo confirma en el suyo) */}
+              {accName && (
+                <p className="text-[11px] text-text-muted mt-1.5">
+                  {toMe ? tr('Se suma a {a} en tu FLOWI.', { a: accName }) : tr('Se descuenta de {a} en tu FLOWI.', { a: accName })}
+                  {linked ? ` ${tr('{p} lo confirma en su FLOWI.', { p: first })}` : ''}
+                </p>
+              )}
             </div>
           )}
         </>
@@ -176,10 +198,16 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
           <ul className="space-y-1.5">
             {person.payments.map((x, j) => (
               <li key={j} className="flex items-center gap-2 text-xs">
-                <span className="text-text-muted flex-1 min-w-0 truncate">
+                <span className="text-text-muted min-w-0 truncate">
                   {new Date(x.at).toLocaleString(currentLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
-                  {x.accountId ? ` · ${active.find(a => a.id === x.accountId)?.name || 'cuenta'}` : ''}
                 </span>
+                {/* Cuenta del abono: se puede cambiar; si lo anotó el amigo, escogerla lo confirma */}
+                <select value={x.toConfirm ? '' : x.accountId || ''} disabled={busy} aria-label={tr('Cuenta del abono')}
+                        onChange={e => setPaymentAccount(j, e.target.value || null)}
+                        className={`flex-1 min-w-0 bg-transparent border px-1 py-0.5 text-[11px] ${s.isTech ? 'rounded-none' : 'rounded-md'} ${x.toConfirm ? 'border-amber-400/60 text-amber-400' : 'border-glass-border text-text-secondary'}`}>
+                  {x.toConfirm ? <option value="">{tr('Por confirmar')}</option> : <option value="">{tr('Cuenta del gasto')}</option>}
+                  {active.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
                 <span className="font-semibold text-accent tabular-nums">{fmt(x.amount)}</span>
                 <button type="button" disabled={busy} onClick={() => {
                   // Abono de un gasto con un amigo de FLOWI: se avisa al enlace para que no reaparezca

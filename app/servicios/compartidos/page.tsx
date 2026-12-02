@@ -112,7 +112,8 @@ export default function CompartidosPage() {
             )}
             <ul className="divide-y divide-glass-border border-t border-glass-border">
               {b.entries.map(e => (
-                <li key={`${e.tx.id}-${e.index}`} className="flex items-center gap-2 py-2">
+                <li key={`${e.tx.id}-${e.index}`} className="py-2">
+                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setEditing(e.tx)} className="flex-1 min-w-0 text-left">
                     <p className={`text-xs truncate ${e.settled ? 'text-text-muted line-through' : 'text-text-primary'}`}>{e.tx.description?.trim() || e.tx.category}</p>
                     <p className="text-[10px] text-text-muted">
@@ -137,6 +138,30 @@ export default function CompartidosPage() {
                           className={`h-7 px-2 flex items-center gap-1 border shrink-0 text-[11px] font-semibold ${isTech ? 'rounded-none' : 'rounded-full'} ${e.settled ? 'border-accent bg-accent/20 text-accent' : 'border-accent/40 text-accent'}`}>
                     {e.settled ? <Check className="w-3.5 h-3.5" /> : <><HandCoins className="w-3.5 h-3.5" /> {tr('Abonar')}</>}
                   </button>
+                 </div>
+                  {/* Cada abono con su fecha y la cuenta (tocar para cambiarla o confirmarlo) */}
+                  {!!e.tx.shared?.people[e.index]?.payments?.length && (
+                    <ul className="mt-1 pl-2 border-l border-glass-border space-y-0.5">
+                      {e.tx.shared!.people[e.index].payments!.map((x, j) => {
+                        const accName = x.accountId ? accounts.find(a => a.id === x.accountId)?.name : null;
+                        return (
+                          <li key={j}>
+                            <button type="button" onClick={() => setPaying({ tx: e.tx, index: e.index })}
+                                    className="w-full flex items-center gap-2 text-[10px] text-left">
+                              <span className="text-text-muted flex-1 min-w-0 truncate">
+                                {new Date(x.at).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}
+                                {' · '}
+                                {x.toConfirm
+                                  ? <span className="text-amber-400 font-semibold">{tr('por confirmar')}</span>
+                                  : accName || tr('cuenta del gasto')}
+                              </span>
+                              <span className="font-semibold tabular-nums text-text-secondary">{fmt(x.amount)}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>

@@ -11,6 +11,9 @@ export interface SharedPayment {
   amount: number;
   at: string;                // ISO
   accountId?: string | null; // cuenta donde entró (o de donde salió); sin ella, la cuenta del gasto
+  // Lo anotó la otra persona en su FLOWI (amigos): falta que digas a qué cuenta llegó (o de cuál salió).
+  // Cuenta para la deuda, pero no mueve plata en tus cuentas hasta confirmarlo.
+  toConfirm?: boolean;
 }
 
 export interface SharedPerson {
@@ -102,7 +105,10 @@ export function moneyMoves(t: TxLike): { date: Date; amount: number; label: stri
     const moves: { date: Date; amount: number; label: string; accountId?: string | null }[] = [{ date, amount: -s.total, label }];
     for (const p of s.people) {
       if (p.payments?.length) {
-        for (const x of p.payments) moves.push({ date: new Date(x.at), amount: x.amount, label: `${p.name} te abonó · ${label}`, accountId: x.accountId });
+        for (const x of p.payments) {
+          if (x.toConfirm) continue; // anotado por el amigo y aún sin confirmar
+          moves.push({ date: new Date(x.at), amount: x.amount, label: `${p.name} te abonó · ${label}`, accountId: x.accountId });
+        }
       } else if (p.settledAt && !p.absorbed) {
         moves.push({ date: new Date(p.settledAt), amount: p.amount, label: `${p.name} te pagó · ${label}` });
       }
@@ -112,7 +118,7 @@ export function moneyMoves(t: TxLike): { date: Date; amount: number; label: stri
   const payer = s.people[0];
   if (!payer) return [];
   if (payer.payments?.length) {
-    return payer.payments.map(x => ({ date: new Date(x.at), amount: -x.amount, label: `Le abonaste a ${payer.name} · ${label}`, accountId: x.accountId }));
+    return payer.payments.filter(x => !x.toConfirm).map(x => ({ date: new Date(x.at), amount: -x.amount, label: `Le abonaste a ${payer.name} · ${label}`, accountId: x.accountId }));
   }
   return payer.settledAt ? [{ date: new Date(payer.settledAt), amount: -payer.amount, label: `Le pagaste a ${payer.name} · ${label}` }] : [];
 }
@@ -207,6 +213,34 @@ export function withPayment(info: SharedInfo, index: number, amount: number, whe
       return { ...next, settledAt: remainingOf(next) <= 0 ? when.toISOString() : null };
     }),
   };
+}
+
+/** Copia de shared con la cuenta de un abono escogida (y confirmado si lo anotó el amigo). */
+export function withPaymentAccount(info: SharedInfo, index: number, paymentIdx: number, accountId: string | null): SharedInfo {
+  return {
+    ...info,
+    people: info.people.map((p, i) => {
+      if (i !== index) return p;
+      return { ...p, payments: (p.payments || []).map((x, j) => {
+        if (j !== paymentIdx) return x;
+        const { toConfirm, ...rest } = x; // eslint-disable-line @typescript-eslint/no-unused-vars
+        return { ...rest, accountId };
+      }) };
+    }),
+  };
+}
+
+/** Abonos que anotó un amigo y faltan por confirmar, en todos los gastos compartidos. */
+export function paymentsToConfirm<T extends TxLike>(txs: T[]): { tx: T; index: number; paymentIdx: number; person: SharedPerson; payment: SharedPayment; toMe: boolean }[] {
+  const out: { tx: T; index: number; paymentIdx: number; person: SharedPerson; payment: SharedPayment; toMe: boolean }[] = [];
+  for (const t of txs) {
+    const s = t.type === 'gasto' ? t.shared : null;
+    if (!s) continue;
+    s.people.forEach((p, index) => (p.payments || []).forEach((x, paymentIdx) => {
+      if (x.toConfirm) out.push({ tx: t, index, paymentIdx, person: p, payment: x, toMe: s.paidByMe });
+    }));
+  }
+  return out.sort((a, b) => a.payment.at.localeCompare(b.payment.at));
 }
 
 /** Copia de shared sin el abono indicado (para corregir uno mal registrado). */
