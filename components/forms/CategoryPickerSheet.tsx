@@ -28,7 +28,8 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   // kiloCode usa una tarjeta translúcida; la hoja y sus títulos fijos necesitan un fondo opaco
-  const surface = isTechTheme ? 'bg-deep' : 'bg-card';
+  // Vidrio del tema, como las demás ventanas (antes era un fondo sólido)
+  const surface = isTechTheme ? 'bg-deep' : 'glass-dropdown';
 
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState(RECENT_GROUP);
@@ -258,7 +259,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
           ) : (
             sections.map(({ group, items }) => (
               <section key={group} ref={el => { sectionRefs.current[group] = el; }} className="mb-2">
-                <p className={`sticky top-0 z-10 ${surface} text-[11px] font-semibold uppercase tracking-wider text-text-muted px-1 py-2`}>
+                <p className={`sticky top-0 z-10 ${isTechTheme ? 'bg-deep' : 'backdrop-blur-xl'} text-[11px] font-semibold uppercase tracking-wider text-text-muted px-1 py-2`}>
                   {tr(group)}
                 </p>
                 <div className="grid grid-cols-4 sm:grid-cols-5 gap-1">
