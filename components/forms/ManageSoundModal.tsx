@@ -202,7 +202,7 @@ export function ManageSoundModal({ actionType, currentValue, onClose, onSelect }
                         : 'border-accent bg-accent text-white'
                       : isTechTheme
                         ? 'border-accent/40 bg-transparent'
-                        : 'border-white/20 bg-transparent'
+                        : 'border-glass-border bg-transparent'
                   }`}>
                     {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </div>
@@ -232,7 +232,7 @@ export function ManageSoundModal({ actionType, currentValue, onClose, onSelect }
                       ? 'bg-accent text-black scale-105 animate-pulse'
                       : isTechTheme
                         ? 'border border-accent/40 text-accent hover:bg-accent/20'
-                        : 'bg-white/10 text-white hover:bg-white/20'
+                        : 'bg-glass border border-glass-border text-text-primary hover:border-accent/50'
                   }`}
                 >
                   <Play className={`w-3.5 h-3.5 ${isPlaying ? 'fill-black' : 'fill-current'}`} />
@@ -253,7 +253,7 @@ export function ManageSoundModal({ actionType, currentValue, onClose, onSelect }
             className={`px-5 py-2.5 text-xs sm:text-sm font-bold transition ${
               isTechTheme
                 ? 'border border-accent/40 text-accent hover:bg-accent/20 uppercase'
-                : 'bg-white/10 text-white rounded-xl hover:bg-white/20'
+                : 'bg-glass border border-glass-border text-text-primary rounded-xl hover:border-accent/50'
             }`}
           >
             {tr('Cancelar')}
