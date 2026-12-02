@@ -3624,4 +3624,12 @@ export const EN: Record<string, string> = {
   'Recordármelo cada mes': 'Remind me every month',
   'Recordar {a} cada mes': 'Remind {a} every month',
   'Con la campanita te lo recuerdo cada mes.': 'Tap the bell and I will remind you every month.',
+  'Inversiones y ahorros ilimitados': 'Unlimited investments and savings',
+  'Metas de ahorro ilimitadas': 'Unlimited savings goals',
+  'Recibos con foto ilimitados': 'Unlimited photo receipts',
+  'Mi negocio completo (todos los meses)': 'Full My business (every month)',
+  'Tienes FLOWI Premium {a}': 'You have FLOWI Premium {a}',
+  'Tienes desbloqueado': 'Unlocked for you',
+  'Ver o cancelar tu suscripción en Play Store': 'View or cancel your subscription in Play Store',
+  '¿Quieres cambiar de plan?': 'Want to change your plan?',
 };

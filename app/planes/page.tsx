@@ -23,6 +23,14 @@ import { confirmPayment, payPlan } from '@/lib/wompi';
 import { formatCurrency } from '@/lib/format';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 
+// Lo que trae Premium además de lo gratis (la tarjeta "Tienes FLOWI Premium")
+const UNLOCKED = () => [
+  tr('Inversiones y ahorros ilimitados'),
+  tr('Metas de ahorro ilimitadas'),
+  tr('Recibos con foto ilimitados'),
+  tr('Mi negocio completo (todos los meses)'),
+];
+
 const ROWS: { label: string; free: string | boolean; premium: string | boolean }[] = lazyT(() => ([
   { label: tr('Gastos, ingresos y deudas'), free: tr('Ilimitados'), premium: tr('Ilimitados') },
   { label: tr('Registrar hablando'), free: true, premium: true },
@@ -47,6 +55,7 @@ export default function PlanesPage() {
   useEffect(() => (user ? watchMyManualPayments(user.uid, setMyManual) : undefined), [user]);
   const lastManual = myManual[0];
   const { premium, until } = usePlan();
+  const planName = profile?.plan === 'anual' ? tr('Anual') : profile?.plan === 'mensual' ? tr('Mensual') : null;
   const [selected, setSelected] = useState<PlanOption['id']>('anual');
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -134,14 +143,33 @@ export default function PlanesPage() {
         </div>
 
         {premium && (
-          <div data-tour="plans-status" className={`${card} p-4 flex items-center gap-3 border-accent/50`}>
-            <Crown className="w-6 h-6 text-amber-400 shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-text-primary">{tr('Tienes FLOWI Premium')}</p>
-              <p className="text-xs text-text-muted">
-                {until ? tr('Activo hasta el {a}. Puedes renovar antes y se suma a tu tiempo.', { a: until.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) }) : tr('Activo.')}
-              </p>
+          <div id="plan-actual" data-tour="plans-status" className={`${card} p-4 border-accent/50 scroll-mt-24`}>
+            <div className="flex items-center gap-3">
+              <Crown className="w-6 h-6 text-amber-400 shrink-0" />
+              <div>
+                <p className="text-sm font-bold text-text-primary">
+                  {planName ? tr('Tienes FLOWI Premium {a}', { a: planName }) : tr('Tienes FLOWI Premium')}
+                </p>
+                <p className="text-xs text-text-muted">
+                  {until ? tr('Activo hasta el {a}. Puedes renovar antes y se suma a tu tiempo.', { a: until.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) }) : tr('Activo.')}
+                </p>
+              </div>
             </div>
+            {/* Lo que tiene desbloqueado, para que se vea qué compró */}
+            <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">{tr('Tienes desbloqueado')}</p>
+            <ul className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1">
+              {UNLOCKED().map(u => (
+                <li key={u} className="flex items-center gap-1.5 text-xs text-text-primary">
+                  <Check className="w-3.5 h-3.5 text-accent shrink-0" /> {u}
+                </li>
+              ))}
+            </ul>
+            {playStore && (
+              <a href="https://play.google.com/store/account/subscriptions?package=com.flowi.gastos" target="_blank" rel="noopener noreferrer"
+                 className="mt-3 inline-block text-xs font-semibold text-accent underline">
+                {tr('Ver o cancelar tu suscripción en Play Store')}
+              </a>
+            )}
           </div>
         )}
 
