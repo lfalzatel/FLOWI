@@ -21,6 +21,7 @@ import { ManageCategoriesModal } from '@/components/forms/ManageCategoriesModal'
 import { CategoryPickerSheet } from '@/components/forms/CategoryPickerSheet';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccounts } from '@/hooks/useAccounts';
+import { methodsOf } from '@/lib/accounts';
 import { AccountFormModal } from '@/components/accounts/AccountModals';
 import { BankPickerSheet, BankLogo } from '@/components/accounts/BankPickerSheet';
 import { AccountKind } from '@/lib/firestore';
@@ -245,9 +246,9 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   // cuenta se ofrece crearla (para que el movimiento sume o reste en Cuentas y patrimonio)
   const { accounts } = useAccounts();
   const activeAccounts = accounts.filter(a => !a.archived && a.id);
-  const accountMethods = activeAccounts.flatMap(a => a.methods);
+  const accountMethods = activeAccounts.flatMap(methodsOf);
   const norm = (x: string) => normalizeText(x);
-  const accountOfMethod = paymentMethod ? activeAccounts.find(a => a.methods.some(m => norm(m) === norm(paymentMethod))) : undefined;
+  const accountOfMethod = paymentMethod ? activeAccounts.find(a => methodsOf(a).some(m => norm(m) === norm(paymentMethod))) : undefined;
   const mainAccount = activeAccounts.find(a => a.isDefault);
   // Un gasto anterior a cuando se creó (o ajustó) la cuenta no mueve su saldo, salvo que la persona lo pida
   const targetAccount = accountOfMethod || mainAccount;
@@ -260,7 +261,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [creatingAccount, setCreatingAccount] = useState(false);
   useEffect(() => {
     if (paymentTouched.current || paymentMethod || initialVoiceParsed?.paymentMethod) return;
-    const m = mainAccount?.methods?.[0];
+    const m = mainAccount ? methodsOf(mainAccount)[0] : undefined;
     if (m) setPaymentMethod(m);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mainAccount?.id]);
@@ -278,13 +279,13 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
 
   const paymentOptions = useMemo(() => {
     // Primero tus cuentas (la principal de primera, una opción por cuenta), luego las más usadas y el catálogo
-    const byAccount = [...activeAccounts].sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault)).map(a => a.methods[0]).filter(Boolean);
+    const byAccount = [...activeAccounts].sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault)).map(a => methodsOf(a)[0]).filter(Boolean);
     const labels = Array.from(new Set([...byAccount, ...accountMethods, ...getFrequent('payment'), ...getPaymentMethodsForLang(lang).map(p => p.label)]));
     if (paymentMethod && !labels.slice(0, VISIBLE_PAYMENTS).includes(paymentMethod)) {
       return [paymentMethod, ...labels.filter(l => l !== paymentMethod)];
     }
     return labels;
-  }, [paymentMethod, usageVersion, accountMethods.join('|'), lang]);
+  }, [paymentMethod, usageVersion, activeAccounts.map(a => `${a.isDefault ? '*' : ''}${methodsOf(a)[0]}`).join('|'), accountMethods.join('|'), lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Productos: si el monto se suma solo, sigue a la suma
   const changeItems = (next: ReceiptItem[]) => {

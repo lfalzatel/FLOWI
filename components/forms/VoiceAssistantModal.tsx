@@ -48,6 +48,7 @@ import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/da
 import { AiConnectGuide } from '@/components/settings/AiConnectGuide';
 import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
+import { methodsOf } from '@/lib/accounts';
 
 interface VoiceAssistantModalProps {
   onClose: () => void;
@@ -72,11 +73,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const { accounts } = useAccounts();
   const activeAccounts = accounts.filter(a => !a.archived);
   const payOptions = activeAccounts.length
-    ? Array.from(new Set(activeAccounts.map(a => a.methods?.[0] || a.name))).slice(0, 8)
+    ? Array.from(new Set(activeAccounts.map(a => methodsOf(a)[0] || a.name))).slice(0, 8)
     : ['Efectivo', 'Nequi', 'Bancolombia', 'Daviplata', 'Tarjeta de crédito'];
   // La cuenta principal queda marcada por defecto; la persona la cambia si pagó con otra
   const mainAcc = activeAccounts.find(a => a.isDefault);
-  const mainPay = mainAcc ? (mainAcc.methods?.[0] || mainAcc.name) : undefined;
+  const mainPay = mainAcc ? (methodsOf(mainAcc)[0] || mainAcc.name) : undefined;
   const { canAdd } = usePlan();
   const { transactions } = useData();
   // Compromisos del mes que faltan por pagar: el recibo puede ser el pago de uno de ellos

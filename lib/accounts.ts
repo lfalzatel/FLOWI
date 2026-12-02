@@ -35,13 +35,20 @@ export interface AccountState {
   movements: Movement[]; // del más reciente al más antiguo; signo según la cuenta
 }
 
+/** Medios de pago de una cuenta. Una cuenta sin medios (nombre que no es un banco conocido, o cuyo medio ya
+ *  lo tenía otra cuenta) usa su propio nombre: así aparece para elegirla en los gastos y su saldo se mueve. */
+export function methodsOf(a: Pick<Account, 'name' | 'methods'>): string[] {
+  const list = (a.methods || []).filter(Boolean);
+  return list.length ? list : (a.name?.trim() ? [a.name.trim()] : []);
+}
+
 // ¿A qué cuenta va un movimiento? (id o null si no hay cuentas que lo reciban)
 export function accountFor(tx: Transaction, accounts: Account[]): string | null {
   const active = accounts.filter(a => !a.archived && a.id);
   if (tx.accountId && active.some(a => a.id === tx.accountId)) return tx.accountId;
   const pm = tx.paymentMethod ? normalizeText(tx.paymentMethod) : '';
   if (pm) {
-    const hit = active.find(a => a.methods.some(m => normalizeText(m) === pm));
+    const hit = active.find(a => methodsOf(a).some(m => normalizeText(m) === pm));
     if (hit) return hit.id!;
   }
   const main = active.find(a => a.isDefault);
