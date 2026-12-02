@@ -265,7 +265,8 @@ export function getCommitments(
       normalize(t.merchant || '') === normalize(r.merchant) || normalize(t.category) === normalize(r.merchant)
       || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(group.title)));
     const marked = (r.paidDates || []).includes(dateKey(due));
-    const linkedTx = linked.get(key);
+    // También el que se unió al pago habitual antes de crear este recordatorio ("c:arriendo")
+    const linkedTx = linked.get(key) ?? (group ? linked.get(`c:${group.key}`) : undefined);
     const coveringTx = r.merchant ? fixedThisMonth.find(merchantPaid) : shared
       ? fixedThisMonth.find(t => normalize(t.category) === normalize(group!.category) && tokens(t.description).some(x => ownWords.some(w => sameWord(w, x))))
       : r.category
@@ -354,6 +355,33 @@ export function getCommitmentsForMonth(
   const current = monthKey(now);
   const ref = month === current ? now : month < current ? new Date(y, m, 0, 23, 59) : new Date(y, m - 1, 1, 0, 1);
   return getCommitments(transactions, reminders, skipped, ref, debts);
+}
+
+// ─── Proponer un recordatorio para un gasto fijo ─────────────────────────────
+
+/**
+ * Gasto fijo que ya se repitió (pagado el mes pasado y este mes) y no tiene recordatorio: FLOWI
+ * propone recordarlo, una sola vez por cada uno (`asked` = claves ya respondidas, con sí o con no).
+ */
+export function reminderSuggestion(summary: Pick<CommitmentsSummary, 'paid'>, asked: string[] = []): PaidCommitment | null {
+  return summary.paid.find(p => p.key.startsWith('c:') && p.how === 'registrado' && !asked.includes(p.key)) ?? null;
+}
+
+/** Recordatorio mensual listo para guardar a partir de un compromiso (mismo nombre, día y valor). */
+export function reminderFromCommitment(c: { title: string; category: string; dueDate: Date; amount: number | null }): Omit<Reminder, 'id' | 'userId'> {
+  return {
+    isPayment: true,
+    title: c.title,
+    ...(c.category ? { category: c.category } : {}),
+    type: 'monthly',
+    dayOfMonth: c.dueDate.getDate(),
+    ...(c.amount ? { amount: c.amount } : {}),
+    time: '08:00',
+    sound: true,
+    pushEnabled: true,
+    inAppEnabled: true,
+    active: true,
+  };
 }
 
 // ─── Unir un gasto con su compromiso ──────────────────────────────────────────

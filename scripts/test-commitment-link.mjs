@@ -35,7 +35,7 @@ s = C.getCommitments([g(80000, '2026-12-07', 'Agua', 'Factura', { isFixed: true,
 eq('solo cubre el suyo', s.pending.map(c => c.key), ['r:agua']);
 
 // Gasto fijo habitual sin recordatorio (sale del mes pasado), unido con su clave
-const nov = g(1200000, '2026-11-02', 'Arriendo', 'Arriendo apto', { isFixed: true });
+const nov = g(1200000, '2026-11-02T12:00:00', 'Arriendo', 'Arriendo apto', { isFixed: true });
 s = C.getCommitments([nov], [], [], now);
 eq('arriendo pendiente', s.pending.map(c => c.key), ['c:arriendo']);
 s = C.getCommitments([nov, g(1200000, '2026-12-02', 'Otros', 'Transferencia', { isFixed: true, commitmentKey: 'c:arriendo' })], [], [], now);
@@ -46,5 +46,20 @@ const due = R.getPendingDue({ ...rem, category: 'Hijos', paidDates: ['2026-11-05
 eq('campana: unido no avisa', due, null);
 const due2 = R.getPendingDue({ ...rem, category: 'Hijos', paidDates: ['2026-11-05'] }, new Date('2026-12-04T09:00:00'), [recibo]);
 eq('campana: sin unir sí avisa', !!due2, true);
+
+// Proponer recordatorio: el arriendo se pagó en noviembre y en diciembre, y no tiene recordatorio
+const dic = g(1200000, '2026-12-03', 'Arriendo', 'Arriendo apto', { isFixed: true });
+s = C.getCommitments([nov, dic], [], [], now);
+eq('propone recordar el arriendo', C.reminderSuggestion(s)?.key, 'c:arriendo');
+eq('no vuelve a preguntar si ya respondió', C.reminderSuggestion(s, ['c:arriendo']), null);
+eq('sin repetirse este mes no propone', C.reminderSuggestion(C.getCommitments([nov], [], [], now)), null);
+const nuevo = C.reminderFromCommitment(s.paid[0]);
+eq('recordatorio armado', [nuevo.type, nuevo.dayOfMonth, nuevo.amount, nuevo.category, nuevo.isPayment], ['monthly', 2, 1200000, 'Arriendo', true]);
+
+// Con el recordatorio ya creado, el pago que se había unido al habitual ("c:arriendo") lo sigue cubriendo
+const remArr = { id: 'arr', userId: 'u', ...nuevo };
+s = C.getCommitments([nov, g(1200000, '2026-12-02', 'Otros', 'Transferencia', { isFixed: true, commitmentKey: 'c:arriendo' })], [remArr], [], now);
+eq('unido antes del recordatorio sigue pagado', [s.pending.length, s.paid.map(p => p.key)], [0, ['r:arr']]);
+eq('con recordatorio ya no propone', C.reminderSuggestion(s), null);
 
 done();
