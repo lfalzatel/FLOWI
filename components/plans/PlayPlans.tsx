@@ -5,6 +5,7 @@ import { tr, currentLocale } from '@/lib/i18n';
 import { useAuth } from '@/hooks/useAuth';
 import { buyWithPlay, getPlayPrices, getPlayService, ownedPlayPlan, playChangeKind, PLAY_PRODUCTS, syncPlayPurchases, type PlayOwned, type PlayPrice } from '@/lib/playBilling';
 import { usePlan } from '@/lib/plans';
+import { celebratePremiumPayment, quietPremiumRenewal } from '@/components/plans/PremiumCelebration';
 
 // Planes de Premium dentro de la app de Play Store: se pagan con Google Play (suscripción que se
 // renueva sola y se cancela desde Play Store). Si la app instalada es anterior a la 1.0.2 (sin el
@@ -35,7 +36,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
         setPrices(p);
         setState(p.length ? 'ready' : 'unavailable');
         svc.listPurchases().then(list => { if (alive) setOwned(ownedPlayPlan(list)); }).catch(() => {});
-        if (user && !user.isAnonymous) syncPlayPurchases(svc).catch(() => {});
+        if (user && !user.isAnonymous) { quietPremiumRenewal(); syncPlayPurchases(svc).catch(() => {}); }
       } catch (e) {
         console.warn('Precios de Google Play:', e);
         if (alive) setState('unavailable');
@@ -53,6 +54,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
     try {
       const r = await buyWithPlay(selected, user.uid, kind === 'upgrade' ? owned : null);
       if (r) {
+        celebratePremiumPayment(r.premiumUntil ? new Date(r.premiumUntil) : undefined);
         setMessage({ ok: true, text: kind === 'upgrade' ? tr('¡Listo! Pasaste al plan anual.') : tr('¡Listo! Ya tienes FLOWI Premium.') });
         service?.listPurchases().then(list => setOwned(ownedPlayPlan(list))).catch(() => {});
         // Sube a la tarjeta con el plan y lo desbloqueado

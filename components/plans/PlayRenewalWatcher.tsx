@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { getPlayService, syncPlayPurchases } from '@/lib/playBilling';
+import { quietPremiumRenewal } from '@/components/plans/PremiumCelebration';
 
 // Renovaciones de Google Play: la suscripción se cobra sola cada mes o cada año, pero Premium queda
 // guardado hasta una fecha. Al abrir la app de Play, si Premium vence en menos de 3 días (o ya venció),
@@ -25,6 +26,7 @@ export function PlayRenewalWatcher() {
       const service = await getPlayService();
       if (!service) return; // web, PWA o app sin el puente de cobros
       try { localStorage.setItem(key, String(Date.now())); } catch { /* sin almacenamiento */ }
+      quietPremiumRenewal();
       await syncPlayPurchases(service);
     })().catch(err => console.warn('Renovación de Google Play:', err));
   }, [user, profile, untilMs]);
