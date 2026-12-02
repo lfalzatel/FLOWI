@@ -27,7 +27,6 @@ export function ConfirmDialog({
 }: Props) {
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const isLight = (theme === 'light' || theme === 'nova');
 
   useEffect(() => {
     if (isOpen) {
@@ -53,9 +52,7 @@ export function ConfirmDialog({
           w-full max-w-sm relative z-10 p-6 animate-scale-in overflow-hidden shadow-2xl
           ${isTechTheme
             ? 'bg-[#05050A] border-2 border-red-500/50 rounded-none font-mono uppercase text-xs text-white'
-            : isLight
-              ? 'bg-white border border-gray-200 rounded-3xl text-gray-900'
-              : 'bg-[#0D1527] border border-white/10 rounded-3xl text-white'
+            : 'glass-dropdown rounded-3xl text-text-primary'
           }
         `}
       >
@@ -70,9 +67,7 @@ export function ConfirmDialog({
           className={`absolute top-4 right-4 transition-colors p-1 ${
             isTechTheme
               ? 'text-red-400 hover:text-red-300'
-              : isLight
-                ? 'text-gray-400 hover:text-gray-600'
-                : 'text-white/40 hover:text-white'
+              : 'text-text-muted hover:text-text-primary'
           }`}
         >
           <X className="w-4 h-4" />
@@ -85,9 +80,7 @@ export function ConfirmDialog({
               w-10 h-10 flex items-center justify-center flex-shrink-0
               ${isTechTheme
                 ? 'bg-red-500/10 border border-red-500/40 text-red-500 rounded-none'
-                : isLight
-                  ? 'bg-red-50 text-red-600 border border-red-100 rounded-2xl'
-                  : 'bg-red-500/15 text-red-400 border border-red-500/20 rounded-2xl'
+                : 'bg-red-500/15 text-red-400 border border-red-500/25 rounded-2xl'
               }
             `}
           >
@@ -97,18 +90,14 @@ export function ConfirmDialog({
             <span className={`block text-[10px] tracking-widest font-bold ${
               isTechTheme
                 ? 'text-red-500'
-                : isLight
-                  ? 'text-red-600 font-syne'
-                  : 'text-red-400 font-syne'
+                : 'text-red-400 font-syne'
             }`}>
               {isTechTheme ? trTech('SYS_WARN :: CRITICAL', 'Acción Crítica') : tr('Acción Crítica')}
             </span>
             <h3 className={`text-base font-bold leading-tight ${
               isTechTheme
                 ? 'text-red-400'
-                : isLight
-                  ? 'text-gray-900 font-syne'
-                  : 'text-white font-syne'
+                : 'text-text-primary font-syne'
             }`}>
               {title}
             </h3>
@@ -119,9 +108,7 @@ export function ConfirmDialog({
         <p className={`mb-6 leading-relaxed ${
           isTechTheme
             ? 'text-red-200/80 font-mono text-[10px]'
-            : isLight
-              ? 'text-gray-600 text-sm'
-              : 'text-gray-300 text-sm'
+            : 'text-text-secondary text-sm'
         }`}>
           {message}
         </p>
@@ -136,9 +123,7 @@ export function ConfirmDialog({
               flex-1 py-3 text-center transition-all font-semibold active:scale-[0.98]
               ${isTechTheme
                 ? 'bg-white/5 border border-white/10 text-white/60 hover:text-white rounded-none'
-                : isLight
-                  ? 'bg-gray-100 hover:bg-gray-200 border border-gray-200 text-gray-700 rounded-xl text-sm'
-                  : 'bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded-xl text-sm'
+                : 'bg-glass hover:bg-white/10 border border-glass-border text-text-primary rounded-xl text-sm'
               }
             `}
           >
@@ -153,9 +138,7 @@ export function ConfirmDialog({
               flex-1 py-3 text-center transition-all font-bold active:scale-[0.98]
               ${isTechTheme
                 ? 'bg-red-500/20 border border-red-500 text-red-400 hover:bg-red-500/30 rounded-none shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-                : isLight
-                  ? 'bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm shadow-md shadow-red-500/20'
-                  : 'bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm shadow-lg shadow-red-500/25'
+                : 'bg-red-500/90 hover:bg-red-500 text-white rounded-xl text-sm shadow-lg shadow-red-500/20'
               }
             `}
           >

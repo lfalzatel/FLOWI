@@ -184,8 +184,8 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
       {!account && (
         <div data-tour="acc-balance">
           <label htmlFor="acc-balance" className={s.label}>{kind === 'credito' ? tr('¿Cuánto debes hoy en la tarjeta?') : initial ? `¿Cuánto tenías en ${name || 'esta cuenta'} antes de este movimiento?` : tr('¿Cuánto tienes hoy en esta cuenta?')}</label>
-          <input id="acc-balance" type="text" autoComplete="off" inputMode="decimal" placeholder={`${sym} 0`} value={balance}
-                 onChange={(e) => setBalance(formatMoneyInput(e.target.value))} className={`${s.input} font-bold`} />
+          <CalcAmountInput id="acc-balance" placeholder={`${sym} 0`} value={balance} isTech={s.isTech} label={tr('Saldo de hoy')}
+                 onType={(raw) => setBalance(formatMoneyInput(raw))} onValue={(n) => setBalance(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${s.input} font-bold`} />
           <p className={s.hint}>{tr('Míralo en la app del banco. Desde hoy, tus gastos e ingresos de esta cuenta lo van moviendo.')}</p>
         </div>
       )}
@@ -193,8 +193,8 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
       {kind === 'credito' && (
         <div>
           <label htmlFor="acc-limit" className={s.label}>{tr('Cupo de la tarjeta (opcional)')}</label>
-          <input id="acc-limit" type="text" autoComplete="off" inputMode="decimal" placeholder={`${sym} 0`} value={limit}
-                 onChange={(e) => setLimit(formatMoneyInput(e.target.value))} className={`${s.input} font-bold`} />
+          <CalcAmountInput id="acc-limit" placeholder={`${sym} 0`} value={limit} isTech={s.isTech} label={tr('Cupo de la tarjeta (opcional)')}
+                 onType={(raw) => setLimit(formatMoneyInput(raw))} onValue={(n) => setLimit(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${s.input} font-bold`} />
           <p className={s.hint}>{tr('Con el cupo, FLOWI te muestra cuánto te queda disponible para usar.')}</p>
         </div>
       )}
@@ -207,8 +207,8 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
             <button type="button" onClick={() => setPayMode('fijo')} className={s.chip(payMode === 'fijo')}>{tr('Un pago fijo al mes')}</button>
           </div>
           {payMode === 'fijo' && (
-            <input type="text" autoComplete="off" inputMode="decimal" placeholder={tr('¿Cuánto pagas al mes? $ 0')} value={payAmount} aria-label={tr('Pago al mes')}
-                   onChange={(e) => setPayAmount(formatMoneyInput(e.target.value))} className={`${s.input} font-bold`} />
+            <CalcAmountInput placeholder={tr('¿Cuánto pagas al mes? $ 0')} value={payAmount} isTech={s.isTech} label={tr('Pago al mes')}
+                   onType={(raw) => setPayAmount(formatMoneyInput(raw))} onValue={(n) => setPayAmount(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${s.input} font-bold`} />
           )}
           <div className="flex items-center gap-2">
             <label htmlFor="acc-payday" className="text-xs text-text-muted shrink-0">{tr('Día de pago')}</label>

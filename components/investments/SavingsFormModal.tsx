@@ -397,7 +397,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               </div>
               <div>
                 <label htmlFor="sv-div" className={lbl}>{tr('Dividendos')}</label>
-                <input autoComplete="off" id="sv-div" type="text" inputMode="decimal" value={dividends} onChange={(e) => setDividends(formatMoneyInput(e.target.value))} className={input} placeholder={`${sym} 0`} />
+                <CalcAmountInput id="sv-div" value={dividends} isTech={isTech} label={tr('Dividendos')} onType={(raw) => setDividends(formatMoneyInput(raw))} onValue={(n) => setDividends(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={input} placeholder={`${sym} 0`} />
               </div>
             </div>
           )}

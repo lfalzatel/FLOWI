@@ -22,6 +22,7 @@ import { formatCurrency } from '@/lib/format';
 import { isGoalDone } from '@/lib/goals';
 import { MonthReview, getMonthReview, monthLabel } from '@/lib/monthClose';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
+import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 
 interface Props {
   month: string;              // mes por cerrar (YYYY-MM)
@@ -230,8 +231,8 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
                   <span className="text-xs text-text-muted">{tr('¿Cuánto apartas?')}</span>
                   <div className={`mt-1 flex items-center gap-2 px-3 py-2.5 border border-glass-border bg-white/5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
                     <span className="text-accent font-bold"><CurrencySign /></span>
-                    <input autoComplete="off" inputMode="numeric" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))}
-                           className="flex-1 min-w-0 bg-transparent outline-none text-text-primary font-bold" />
+                    <CalcAmountInput prefix="" value={amount} isTech={isTechTheme} label={tr('¿Cuánto apartas?')}
+                           onType={(raw) => setAmount(formatAmountInput(raw))} onValue={(n) => setAmount(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className="flex-1 min-w-0 bg-transparent outline-none text-text-primary font-bold" />
                   </div>
                 </label>
                 <p className="text-[11px] text-text-muted -mt-2">{tr('Solo queda anotado en tu meta; no se registra como gasto.')}</p>
