@@ -3570,4 +3570,9 @@ export const PT: Record<string, string> = {
   ' Al guardarlo te quedan {n} recibos hoy.': ' Ao salvar, restam {n} recibos hoje.',
   ' Toca para ver tu plan.': ' Toque para ver seu plano.',
   'Pásate a Premium: inversiones, metas y recibos sin límite.': 'Assine o Premium: investimentos, metas e recibos sem limite.',
+  '{h} h {m} min': '{h} h {m} min',
+  '{m} min': '{m} min',
+  'Por seguridad, hasta {a} recibos al día. Se renuevan a la medianoche, en {t}; mientras tanto puedes dictarlo o escribirlo.': 'Por segurança, até {a} recibos por dia. Renovam à meia-noite, em {t}; enquanto isso você pode ditar ou digitar.',
+  'Ya usaste tus {a} recibos gratis de hoy 📸': 'Você usou seus {a} recibos grátis de hoje 📸',
+  'El plan gratis incluye {a} recibos con foto al día. Se renuevan a la medianoche, en {t}. Mientras tanto, puedes dictar o escribir el gasto: eso no tiene límite.': 'O plano grátis inclui {a} recibos com foto por dia. Renovam à meia-noite, em {t}. Enquanto isso, você pode ditar ou digitar o gasto: isso não tem limite.',
 };

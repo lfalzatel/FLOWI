@@ -3646,4 +3646,9 @@ export const EN: Record<string, string> = {
   ' Al guardarlo te quedan {n} recibos hoy.': ' After saving it you have {n} receipts left today.',
   ' Toca para ver tu plan.': ' Tap to see your plan.',
   'Pásate a Premium: inversiones, metas y recibos sin límite.': 'Go Premium: unlimited investments, goals and receipts.',
+  '{h} h {m} min': '{h} h {m} min',
+  '{m} min': '{m} min',
+  'Por seguridad, hasta {a} recibos al día. Se renuevan a la medianoche, en {t}; mientras tanto puedes dictarlo o escribirlo.': 'For safety, up to {a} receipts a day. They reset at midnight, in {t}; meanwhile you can dictate or type it.',
+  'Ya usaste tus {a} recibos gratis de hoy 📸': 'You used your {a} free receipts for today 📸',
+  'El plan gratis incluye {a} recibos con foto al día. Se renuevan a la medianoche, en {t}. Mientras tanto, puedes dictar o escribir el gasto: eso no tiene límite.': 'The free plan includes {a} photo receipts a day. They reset at midnight, in {t}. Meanwhile, you can dictate or type the expense: that has no limit.',
 };
