@@ -8,6 +8,7 @@ import { useCategories, CategoryOption } from '@/hooks/useCategories';
 import { addCustomCategory, updateCustomCategory, deleteCustomCategory, CustomCategory, hideBaseCategory } from '@/lib/firestore';
 import { useTheme } from '@/components/ThemeProvider';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 import { CUSTOM_GROUP, EXPENSE_GROUPS, INCOME_GROUPS } from '@/lib/categories';
 import { GROUP_BUDGET_CONFIG } from '@/lib/categoryGroups';
 
@@ -224,11 +225,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
 
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
-      <div 
-        className={`absolute inset-0 transition-opacity ${(theme === 'light' || theme === 'nova') ? 'bg-black/20 backdrop-blur-sm' : 'bg-black/60 backdrop-blur-md'}`} 
-        onClick={onClose} 
-        aria-hidden="true" 
-      />
+      <ModalBackdrop onClick={onClose} />
 
       {/* Modal Container con ancho del 90% (w-[92vw] max-w-5xl) y altura del 85% (h-[85vh]) */}
       <div 
@@ -238,7 +235,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera del Modal */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b ${isTechTheme ? 'border-accent/30 bg-accent/5' : 'border-white/10 bg-white/5'}`}>
+        <div className={`flex items-center justify-between px-6 py-4 border-b ${isTechTheme ? 'border-accent/30 bg-accent/5' : 'border-glass-border'}`}>
           <div className="flex items-center gap-3">
             <h2 className={`font-bold text-xl sm:text-2xl ${isTechTheme ? 'text-accent uppercase tracking-widest' : 'font-syne text-text-primary'}`}>
               {view === 'list' ? tr('Mis Categorías') : (editingId ? tr('Editar Categoría') : tr('Nueva Categoría'))}
@@ -261,7 +258,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
               }
             }} 
             className={`p-2 rounded-xl transition-all ${
-              isTechTheme ? 'text-accent hover:bg-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-white/10'
+              isTechTheme ? 'text-accent hover:bg-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-glass'
             }`}
           >
             <X className="w-5 h-5" />
@@ -273,7 +270,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Barra de Control Superior organizada en 2 Líneas compactas sin desbordamiento */}
             <div className={`px-3 sm:px-6 py-2.5 border-b flex flex-col gap-2.5 ${
-              isTechTheme ? 'border-accent/20 bg-black/40' : 'border-white/5 bg-white/[0.02]'
+              isTechTheme ? 'border-accent/20 bg-black/40' : 'border-glass-border'
             }`}>
               {/* LÍNEA 1: Buscador (flexible) + Botón Crear Categoría (Misma línea, ajustado a pantalla) */}
               <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0">
@@ -288,7 +285,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                     className={`w-full pl-8 pr-7 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors focus:outline-none ${
                       isTechTheme 
                         ? 'bg-black border border-accent/40 text-accent placeholder:text-accent/40 focus:border-accent' 
-                        : 'bg-white/5 border border-white/10 rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent'
+                        : 'bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent'
                     }`}
                   />
                   {searchQuery && (
@@ -307,7 +304,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm font-bold transition shadow-lg shrink-0 whitespace-nowrap ${
                     isTechTheme 
                       ? 'bg-accent text-black hover:bg-accent/80 border border-accent tracking-normal sm:tracking-wider' 
-                      : 'bg-[#D10074] text-white rounded-xl hover:bg-[#D10074]/90 shadow-[#D10074]/20'
+                      : 'bg-accent text-white rounded-xl hover:bg-accent/90 shadow-accent/20'
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -318,7 +315,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
               {/* LÍNEA 2: Filtros (Todas / PERS. / DEF.) + Expandir / Colapsar */}
               <div className="flex items-center justify-between gap-2 w-full min-w-0">
                 {/* Filtros por Origen */}
-                <div className={`flex p-0.5 rounded-xl border ${isTechTheme ? 'border-accent/30 bg-black' : 'border-white/10 bg-white/5'}`}>
+                <div className={`flex p-0.5 rounded-xl border ${isTechTheme ? 'border-accent/30 bg-black' : 'border-glass-border bg-glass'}`}>
                   {(['all', 'custom', 'default'] as const).map((type) => (
                     <button
                       key={type}
@@ -385,7 +382,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         className={`border transition-all duration-200 overflow-hidden ${
                           isTechTheme 
                             ? 'border-accent/30 bg-black/60 rounded-none' 
-                            : 'border-white/10 bg-glass/60 rounded-2xl backdrop-blur-md hover:border-white/20'
+                            : 'border-glass-border bg-glass rounded-2xl hover:border-accent/40'
                         }`}
                       >
                         {/* Cabecera del Acordeón (Categoría Principal) */}
@@ -396,10 +393,10 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                             isExpanded
                               ? isTechTheme
                                 ? 'bg-accent/15 border-b border-accent/30'
-                                : 'bg-white/10 border-b border-white/10'
+                                : 'bg-glass border-b border-glass-border'
                               : isTechTheme
                                 ? 'hover:bg-accent/10'
-                                : 'hover:bg-white/5'
+                                : 'hover:bg-glass'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -425,7 +422,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
 
                         {/* Listado de Subcategorías Desplegado (Texto Completo, Sin Truncar) */}
                         {isExpanded && (
-                          <div className="p-3 space-y-2 bg-black/20 max-h-[380px] overflow-y-auto scrollbar-thin">
+                          <div className="p-3 space-y-2 max-h-[380px] overflow-y-auto scrollbar-thin">
                             {subcats.length === 0 ? (
                               <p className={`text-center text-xs py-4 ${isTechTheme ? 'text-accent/40' : 'text-text-muted'}`}>
                                 {tr('Sin subcategorías en esta sección.')}
@@ -479,7 +476,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                                           onClick={() => handleEdit(cat)} 
                                           title={tr('Editar')}
                                           className={`p-1.5 rounded-lg transition ${
-                                            isTechTheme ? 'text-accent/70 hover:text-accent hover:bg-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-white/10'
+                                            isTechTheme ? 'text-accent/70 hover:text-accent hover:bg-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-glass'
                                           }`}
                                         >
                                           <Edit2 className="w-3.5 h-3.5" />
@@ -524,7 +521,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   className={`w-full px-4 py-3 text-sm focus:outline-none transition-colors ${
                     isTechTheme 
                       ? 'bg-black border border-accent/40 text-accent focus:border-accent font-mono' 
-                      : 'bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-[#D10074]'
+                      : 'bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent'
                   }`}
                   placeholder={tr('Ej. Comida para la mascota, Streaming, Gimnasio')}
                   required
@@ -572,7 +569,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         className={`px-3 py-2 text-left text-xs font-bold transition-all truncate whitespace-nowrap ${
                           activeTab === tab
                             ? (isTechTheme ? 'text-black bg-accent' : 'text-accent bg-accent/10 rounded-lg')
-                            : (isTechTheme ? 'text-accent/60 hover:text-accent hover:bg-accent/5' : 'text-text-muted hover:text-text-primary hover:bg-white/5 rounded-lg')
+                            : (isTechTheme ? 'text-accent/60 hover:text-accent hover:bg-accent/5' : 'text-text-muted hover:text-text-primary hover:bg-glass rounded-lg')
                         }`}
                       >
                         {tab}
@@ -590,7 +587,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         className={`aspect-square flex items-center justify-center text-xl transition-all ${!isTechTheme && 'rounded-xl'} ${
                           icon === i 
                             ? (isTechTheme ? 'bg-accent/30 border-2 border-accent scale-105' : 'bg-accent/20 border-2 border-accent scale-105') 
-                            : (isTechTheme ? 'bg-white/5 hover:bg-accent/10 hover:border hover:border-accent/40' : 'bg-white/5 hover:bg-white/10')
+                            : (isTechTheme ? 'bg-white/5 hover:bg-accent/10 hover:border hover:border-accent/40' : 'bg-glass hover:bg-accent/10')
                         }`}
                       >
                         <CategoryIcon icon={i} label={i} className="w-6 h-6" />
@@ -619,7 +616,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   className={`flex-1 py-3.5 font-bold transition-all disabled:opacity-50 shadow-lg ${
                     isTechTheme
                       ? 'bg-accent text-black hover:bg-accent/80 uppercase tracking-wide'
-                      : 'bg-[#D10074] text-white rounded-xl hover:bg-[#D10074]/90 shadow-[#D10074]/30'
+                      : 'bg-accent text-white rounded-xl hover:bg-accent/90 shadow-accent/30'
                   }`}
                 >
                   {loading ? tr('Guardando...') : (editingId ? tr('Actualizar Categoría') : tr('Guardar Categoría'))}
