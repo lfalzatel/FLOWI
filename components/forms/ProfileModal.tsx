@@ -171,10 +171,22 @@ export function ProfileModal({ onClose }: Props) {
     if (!user) return;
 
     try {
-      await user.delete();
+      // Antes solo se borraba el inicio de sesión (user.delete()) y quedaban el perfil, los amigos,
+      // el buscador y los gastos compartidos: la persona seguía apareciendo. La función del servidor
+      // borra todo, igual que "Datos y privacidad → Eliminar mi cuenta".
+      const { deleteMyAccount, clearLocalData } = await import('@/lib/myData');
+      await deleteMyAccount();
+      clearLocalData(user.uid);
+      const { signOut } = await import('@/lib/auth');
+      await signOut().catch(() => {});
       alert(tr('Cuenta eliminada correctamente'));
       onClose();
+      window.location.href = '/login';
     } catch (error: any) {
+      if (error?.code === 'functions/permission-denied') {
+        alert(tr('La cuenta de administrador no se puede eliminar desde la app.'));
+        return;
+      }
       console.error('Error deleting account:', error);
       if (error.code === 'auth/requires-recent-login') {
         alert(tr('Por seguridad, debes haber iniciado sesión recientemente para realizar esta acción. Por favor, cierra sesión e inicia sesión de nuevo.'));
