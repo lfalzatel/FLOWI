@@ -1,7 +1,7 @@
 // Prueba de la revisión de suscripciones de Google Play del servidor (functions/play.js).
 // Uso: node scripts/test-play-billing.mjs   (sale con código 1 si alguna falla)
 import { createRequire } from 'node:module';
-import { tester } from './lib/load-ts.mjs';
+import { loadTs, tester } from './lib/load-ts.mjs';
 
 const require = createRequire(import.meta.url);
 const P = require('../functions/play.js');
@@ -38,5 +38,14 @@ const a = new Date('2027-01-10'), b = new Date('2026-12-28');
 eq('no acorta un Premium más largo', P.laterOf(a, b), a);
 eq('alarga si Google da más', P.laterOf(b, a), a);
 eq('sin Premium previo', P.laterOf(null, b), b);
+
+// Cambio de plan en la app (lib/playBilling.ts)
+const L = await loadTs('lib/playBilling.ts');
+eq('sin plan: compra', L.playChangeKind(null, 'flowi_premium'), 'buy');
+eq('mismo plan: no se paga dos veces', L.playChangeKind('flowi_premium', 'flowi_premium'), 'same');
+eq('mensual a anual: cambio', L.playChangeKind('flowi_premium_mensual', 'flowi_premium'), 'upgrade');
+eq('anual a mensual: al terminar el año', L.playChangeKind('flowi_premium', 'flowi_premium_mensual'), 'downgrade');
+eq('plan del celular: el más largo', L.ownedPlayPlan([{ itemId: 'otra_cosa', purchaseToken: 'x' }, { itemId: 'flowi_premium_mensual', purchaseToken: 'm' }, { itemId: 'flowi_premium', purchaseToken: 'a' }])?.purchaseToken, 'a');
+eq('sin suscripción', L.ownedPlayPlan([]), null);
 
 done();
