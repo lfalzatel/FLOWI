@@ -1406,16 +1406,16 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
     {/* Modal Selector de Categorías (Centrado y Adaptativo al Tema) */}
     {showCategoryPickerIdx !== null && (
-      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+      <div className={`fixed inset-0 z-[200] flex items-center justify-center p-4 backdrop-blur-md animate-fade-in ${isTechTheme ? 'bg-black/80' : 'bg-black/40'}`}>
         <div 
           className={`w-full max-w-md h-[80vh] max-h-[85vh] p-5 flex flex-col shadow-2xl border ${
             isTechTheme 
               ? 'bg-slate-950 border-accent font-mono text-accent rounded-none' 
-              : 'bg-gray-900 border-white/20 text-white rounded-3xl'
+              : 'bg-card border-glass-border text-text-primary rounded-3xl'
           }`}
         >
           {/* Header Modal */}
-          <div className={`flex items-center justify-between pb-3 mb-3 border-b ${isTechTheme ? 'border-accent/30' : 'border-white/10'}`}>
+          <div className={`flex items-center justify-between pb-3 mb-3 border-b ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}>
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-accent" />
               <h3 className="text-sm font-bold uppercase tracking-wider">{tr('Seleccionar Categoría')}</h3>
@@ -1429,7 +1429,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               className={`p-1.5 transition-colors ${
                 isTechTheme 
                   ? 'rounded-none border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20' 
-                  : 'rounded-xl bg-white/10 text-text-muted hover:bg-white/20 hover:text-white'
+                  : 'rounded-xl bg-glass border border-glass-border text-text-muted hover:text-text-primary'
               }`}
             >
               <X className="w-5 h-5" />
@@ -1448,7 +1448,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               className={`w-full pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-accent ${
                 isTechTheme
                   ? 'rounded-none bg-black border border-accent text-accent font-mono placeholder:text-accent/40'
-                  : 'rounded-xl bg-white/10 border border-white/15 text-white'
+                  : 'rounded-xl bg-glass border border-glass-border text-text-primary placeholder:text-text-muted'
               }`}
             />
           </div>
@@ -1481,7 +1481,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                           : 'bg-accent/25 border-2 border-accent text-accent font-bold shadow-lg'
                         : isTechTheme
                           ? 'bg-black/60 border border-accent/30 hover:bg-accent/10 text-accent/80'
-                          : 'bg-white/5 border border-white/10 hover:bg-white/15 text-text-primary'
+                          : 'bg-glass border border-glass-border hover:border-accent/50 text-text-primary'
                     }`}
                   >
                     <div className={`w-8 h-8 flex items-center justify-center shrink-0 ${
