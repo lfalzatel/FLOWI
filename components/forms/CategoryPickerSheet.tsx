@@ -153,7 +153,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
   const totalResults = searchResults ? searchResults.cats.length + searchResults.merchants.length : 0;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
       <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/20' : 'bg-black/50'}`} onClick={onClose} aria-hidden="true" />
 
       {/* La animación de entrada va en el contenedor para no pisar el transform del arrastre */}
@@ -161,14 +161,14 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
       <div
         role="dialog"
         aria-label={tr('Elegir categoría')}
-        className={`w-full h-[88vh] sm:h-[80vh] flex flex-col overflow-hidden ${surface} border border-glass-border shadow-2xl ${
-          isTechTheme ? 'rounded-none border-accent/50' : 'rounded-t-3xl sm:rounded-3xl'
+        className={`w-full h-[min(82dvh,48rem)] flex flex-col overflow-hidden ${surface} border border-glass-border shadow-2xl ${
+          isTechTheme ? 'rounded-none border-accent/50' : 'rounded-3xl'
         }`}
         style={{ transform: dragOffset ? `translateY(${dragOffset}px)` : undefined, transition: dragOffset ? 'none' : 'transform 0.2s' }}
       >
         {/* Manija + título */}
-        <div onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} className="px-4 pt-2 pb-3 select-none">
-          <div className="w-10 h-1.5 rounded-full bg-text-muted mx-auto mb-3 sm:hidden" />
+        <div onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} className="px-4 pt-4 pb-3 select-none">
+          
           <div className="flex items-center justify-between">
             <h3 className={`font-bold text-lg ${isTechTheme ? 'text-accent uppercase tracking-wide' : 'font-syne text-text-primary'}`}>
               {type === 'gasto' ? tr('Categoría del gasto') : tr('Categoría del ingreso')}

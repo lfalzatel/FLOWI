@@ -20,6 +20,7 @@ import { formatAmountInput, parseAmountInput } from '@/components/goals/GoalForm
 import { formatCurrency } from '@/lib/format';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { DEFAULT_WITHHOLDING, addMonthsKey, days360, dayKey, estimateInterest, investmentStatus, parseDay } from '@/lib/investments';
+import { methodsOf } from '@/lib/accounts';
 
 const BANKS = ['Bancolombia', 'BBVA', 'Davivienda', 'Banco de Bogotá', 'Nu', 'Lulo Bank', 'Banco Popular', 'Itaú'];
 const TERMS: { label: string; months?: number; days?: number }[] = lazyT(() => [
@@ -315,7 +316,7 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
               <BankField value={bank} onClick={() => setBankSheet(true)} />
               {bankSheet && (
                 <BankPickerSheet selected={bank ? [bank] : []} onlyBanks allowCustom extra={BANKS}
-                                 favorites={accounts.filter(a => !a.archived).flatMap(a => a.methods)}
+                                 favorites={accounts.filter(a => !a.archived).flatMap(methodsOf)}
                                  onChange={(v) => setBank((v[0] || '').slice(0, 30))} onClose={() => setBankSheet(false)} />
               )}
             </div>

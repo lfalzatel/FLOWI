@@ -7,7 +7,7 @@ import { X, Trash2 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { Account, AccountKind, Transfer, addAccount, addTransfer, updateAccount, updateTransfer, deleteTransfer } from '@/lib/firestore';
-import { KIND_EMOJI, KIND_LABEL, suggestMethods } from '@/lib/accounts';
+import { KIND_EMOJI, KIND_LABEL, methodsOf, suggestMethods } from '@/lib/accounts';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { BankLogo, BankPickerSheet } from '@/components/accounts/BankPickerSheet';
 import { Plus, ArrowRightLeft } from 'lucide-react';
@@ -112,7 +112,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
   const shownMethods = methodsTouched ? methods : suggestMethods(name, kind);
   // Medios que ya usa otra cuenta (un medio solo puede caer en una cuenta)
   const taken = new Map<string, string>();
-  for (const a of accounts) if (a.id !== account?.id && !a.archived) for (const m of a.methods) taken.set(m, a.name);
+  for (const a of accounts) if (a.id !== account?.id && !a.archived) for (const m of methodsOf(a)) taken.set(m, a.name);
 
   const toggleMethod = (m: string) => {
     setMethodsTouched(true);
