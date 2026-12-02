@@ -22,8 +22,8 @@ export function PlanCard({ isTechTheme }: { isTechTheme: boolean }) {
         </span>
         <span className="block text-[11px] text-text-muted normal-case leading-snug">
           {premium
-            ? (untilText ? tr('Activo hasta el {a}.{b}', { a: untilText, b: playStore ? '' : tr(' Toca para renovar o ver tu plan.') }) : tr('Activo.'))
-            : playStore ? tr('Mira qué incluye cada plan.') : tr('Pásate a Premium desde $4.167 al mes: inversiones, metas y recibos sin límite.')}
+            ? (untilText ? tr('Activo hasta el {a}.{b}', { a: untilText, b: playStore ? tr(' Toca para ver tu plan.') : tr(' Toca para renovar o ver tu plan.') }) : tr('Activo.'))
+            : playStore ? tr('Pásate a Premium: inversiones, metas y recibos sin límite.') : tr('Pásate a Premium desde $4.167 al mes: inversiones, metas y recibos sin límite.')}
         </span>
       </span>
       <ChevronRight className="w-4 h-4 text-amber-400 shrink-0" />

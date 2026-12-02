@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Crown } from 'lucide-react';
 import { LIMIT_EVENT, LIMIT_TEXT, LimitKind, PREMIUM_RECEIPTS_PER_DAY, usePlan } from '@/lib/plans';
-import { usePlayStore } from '@/hooks/usePlayStore';
 import { Button, Sheet } from '@/components/ui';
 
 // Aviso amable cuando se llega a un límite del plan gratis, con el camino a los planes.
@@ -13,7 +12,6 @@ export function LimitPrompter() {
   const [kind, setKind] = useState<LimitKind | null>(null);
   const router = useRouter();
   const { premium } = usePlan();
-  const playStore = usePlayStore();
 
   useEffect(() => {
     const on = (e: Event) => setKind((e as CustomEvent).detail?.kind ?? null);
@@ -40,7 +38,8 @@ export function LimitPrompter() {
             <Button onClick={() => { close(); window.dispatchEvent(new CustomEvent('flowi-dictate')); }}>🎤 {tr('Dictarlo')}</Button>
             <Button variant="secondary" onClick={() => { close(); window.dispatchEvent(new CustomEvent('flowi-open-add')); }}>⌨️ {tr('Escribirlo')}</Button>
           </div>
-          {!premium && !playStore && (
+          {/* En la app de Play también: Planes cobra con Google Play */}
+          {!premium && (
             <button onClick={goPlans} className="mt-3 w-full text-xs text-text-muted hover:text-text-primary">
               {tr('Con Premium lees recibos sin límite')} · <span className="text-accent font-semibold underline">{tr('Ver planes')}</span>
             </button>

@@ -3565,4 +3565,9 @@ export const PT: Record<string, string> = {
   'Tu plan anual ya está pagado. Si prefieres el mensual, cancela la renovación en Play Store y cuando termine tu año te suscribes al mensual.': 'Seu plano anual já está pago. Se preferir o mensal, cancele a renovação na Play Store e assine o mensal quando seu ano terminar.',
   'Mi negocio completo': 'Meu negócio completo',
   'Plan {a}': 'Plano {a}',
+  ' Al guardarlo usas tu último recibo de hoy; si cierras sin guardar, no se cuenta.': ' Ao salvar, você usa seu último recibo de hoje; se fechar sem salvar, não conta.',
+  ' Al guardarlo te queda 1 recibo hoy.': ' Ao salvar, resta 1 recibo hoje.',
+  ' Al guardarlo te quedan {n} recibos hoy.': ' Ao salvar, restam {n} recibos hoje.',
+  ' Toca para ver tu plan.': ' Toque para ver seu plano.',
+  'Pásate a Premium: inversiones, metas y recibos sin límite.': 'Assine o Premium: investimentos, metas e recibos sem limite.',
 };
