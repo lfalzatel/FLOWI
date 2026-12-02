@@ -1477,19 +1477,20 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
     {/* Modal Selector de Categorías (Centrado y Adaptativo al Tema) */}
     {showCategoryPickerIdx !== null && (
-      <div className={`fixed inset-0 z-[200] flex items-center justify-center p-4 backdrop-blur-md animate-fade-in ${isTechTheme ? 'bg-black/80' : 'bg-black/40'}`}>
+      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <ModalBackdrop onClick={() => { setShowCategoryPickerIdx(null); setCategorySearch(''); }} />
         <div 
-          className={`w-full max-w-md h-[80vh] max-h-[85vh] p-5 flex flex-col shadow-2xl border ${
+          className={`w-full max-w-md h-[80vh] max-h-[85vh] p-5 flex flex-col shadow-2xl relative z-10 animate-scale-in overflow-hidden ${
             isTechTheme 
-              ? 'bg-slate-950 border-accent font-mono text-accent rounded-none' 
-              : 'bg-card border-glass-border text-text-primary rounded-3xl'
+              ? 'bg-slate-950 border border-accent font-mono text-accent rounded-none' 
+              : 'glass-dropdown text-text-primary rounded-3xl'
           }`}
         >
           {/* Header Modal */}
           <div className={`flex items-center justify-between pb-3 mb-3 border-b ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}>
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-accent" />
-              <h3 className="text-sm font-bold uppercase tracking-wider">{tr('Seleccionar Categoría')}</h3>
+              <h3 className={`font-bold ${isTechTheme ? 'text-sm uppercase tracking-wider' : 'text-base font-syne text-text-primary'}`}>{tr('Seleccionar Categoría')}</h3>
             </div>
             <button
               type="button"
@@ -1500,7 +1501,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               className={`p-1.5 transition-colors ${
                 isTechTheme 
                   ? 'rounded-none border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20' 
-                  : 'rounded-xl bg-glass border border-glass-border text-text-muted hover:text-text-primary'
+                  : 'rounded-xl text-text-muted hover:text-text-primary'
               }`}
             >
               <X className="w-5 h-5" />
