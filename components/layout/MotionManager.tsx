@@ -71,6 +71,9 @@ export function MotionManager() {
       if (currentMotion() !== 'full' || Date.now() - tap.t > TAP_WINDOW_MS) return;
       if (!el.closest('.fixed.inset-0')) return; // solo ventanas encima de la pantalla, no páginas
       if (/(^|\s)-?translate-/.test(el.className)) return; // ya se posiciona con transform: no tocarlo
+      // Hojas que suben desde abajo (casi toda la pantalla): crecer desde el toque se veía como un
+      // parpadeo (salía pequeña en el medio y luego saltaba). Esas conservan su subida normal.
+      if (el.matches('[data-drag-close]') || el.querySelector(':scope > [data-drag-close]')) return;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
       // Punto de origen relativo a la ventana (limitado a su caja para que no salga volando)
