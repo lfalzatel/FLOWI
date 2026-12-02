@@ -348,15 +348,25 @@ body {
   transition: background 0.2s, border-color 0.2s;
 }
 
+/* Ventanas: vidrio translúcido con un brillo suave del color del tema adentro (como en Glass),
+   en vez de un fondo que se veía sólido */
 [data-theme='light'] .glass-dropdown,
 [data-theme='nova'] .glass-dropdown {
-  background: rgba(255, 255, 255, 0.5) !important;
-  border: 1px solid rgba(255, 255, 255, 0.5) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08) !important;
+  background:
+    radial-gradient(120% 55% at 10% 0%, rgb(var(--accent) / 0.16), transparent 65%),
+    radial-gradient(90% 50% at 100% 100%, rgb(var(--accent) / 0.10), transparent 65%),
+    rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 40px rgba(0, 0, 0, 0.14) !important;
 }
 
 [data-theme='dark'] .glass-dropdown {
-  background: rgba(26, 26, 46, 0.6) !important;
+  background:
+    radial-gradient(120% 55% at 10% 0%, rgb(var(--accent) / 0.14), transparent 65%),
+    radial-gradient(90% 50% at 100% 100%, rgba(120, 100, 255, 0.10), transparent 65%),
+    rgba(26, 26, 46, 0.5) !important;
 }
 
 [data-theme='cyberpunk'] .glass-dropdown {
@@ -598,7 +608,10 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 22px 44px -24px rgba(0, 0, 0, 0.95);
 }
 [data-theme='obsidiana'] .glass-dropdown {
-  background: rgba(14, 15, 19, 0.78) !important;
+  background:
+    radial-gradient(120% 55% at 10% 0%, rgba(64, 132, 255, 0.18), transparent 65%),
+    radial-gradient(90% 50% at 100% 100%, rgba(150, 110, 255, 0.14), transparent 65%),
+    rgba(14, 15, 19, 0.58) !important;
   border-color: rgba(255, 255, 255, 0.10) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 30px 60px -20px rgba(0, 0, 0, 0.9) !important;
 }
