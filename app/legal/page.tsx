@@ -4,6 +4,9 @@ import { ChevronLeft, FileText, ShieldCheck } from 'lucide-react';
 import { FREE_LIMITS, PLANS } from '@/lib/plans';
 import { formatCurrency } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { useAuth } from '@/hooks/useAuth';
+import { Header } from '@/components/layout/Header';
+import { BottomNav } from '@/components/layout/BottomNav';
 import { UI_EN, UPDATED_EN, privacyEn, termsEn } from './content-en';
 import { UI_PT, UPDATED_PT, privacyPt, termsPt } from './content-pt';
 
@@ -183,26 +186,26 @@ const TERMS: Block[] = [
 
 function Section({ id, icon: Icon, title, intro, blocks, updated }: { id: string; icon: typeof ShieldCheck; title: string; intro: string; blocks: Block[]; updated: string }) {
   return (
-    <section id={id} className="scroll-mt-6 rounded-3xl bg-[#0D1527] border border-white/5 p-5 md:p-7 space-y-5">
+    <section id={id} className="scroll-mt-40 glass-card rounded-3xl border border-glass-border p-5 md:p-7 space-y-5">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 flex items-center justify-center shrink-0">
-          <Icon className="w-5 h-5 text-emerald-400" />
+        <div className="w-10 h-10 rounded-2xl bg-accent/15 flex items-center justify-center shrink-0">
+          <Icon className="w-5 h-5 text-accent" />
         </div>
         <div>
-          <h2 className="text-xl md:text-2xl font-bold font-syne">{title}</h2>
-          <p className="text-xs text-white/45">{updated}</p>
+          <h2 className="text-xl md:text-2xl font-bold font-syne text-text-primary">{title}</h2>
+          <p className="text-xs text-text-muted">{updated}</p>
         </div>
       </div>
-      <p className="text-sm text-white/70 leading-relaxed">{intro}</p>
+      <p className="text-sm text-text-secondary leading-relaxed">{intro}</p>
       {blocks.map(b => (
         <div key={b.title} className="space-y-2">
-          <h3 className="font-semibold text-emerald-300">{b.title}</h3>
+          <h3 className="font-semibold text-accent">{b.title}</h3>
           {b.body.map((p, i) => Array.isArray(p) ? (
-            <ul key={i} className="list-disc pl-5 space-y-1 text-sm text-white/65 leading-relaxed marker:text-emerald-400/60">
+            <ul key={i} className="list-disc pl-5 space-y-1 text-sm text-text-secondary leading-relaxed marker:text-accent/60">
               {p.map(li => <li key={li}>{li}</li>)}
             </ul>
           ) : (
-            <p key={i} className="text-sm text-white/65 leading-relaxed">{p}</p>
+            <p key={i} className="text-sm text-text-secondary leading-relaxed">{p}</p>
           ))}
         </div>
       ))}
@@ -216,32 +219,38 @@ export default function LegalPage() {
   const privacy = lang === 'en' ? privacyEn(EMAIL) : lang === 'pt' ? privacyPt(EMAIL) : PRIVACY;
   const terms = lang === 'en' ? termsEn(EMAIL) : lang === 'pt' ? termsPt(EMAIL) : TERMS;
   const updated = lang === 'en' ? UI_EN.updated(UPDATED_EN) : lang === 'pt' ? UI_PT.updated(UPDATED_PT) : `Actualizada el ${UPDATED}`;
+  // Con sesión iniciada se ve como el resto de la app (encabezado y menú de abajo); en la portada, sin ellos
+  const { user } = useAuth();
+  const inApp = !!user;
   const back = () => {
     if (window.history.length > 1) window.history.back();
     else window.location.href = '/';
   };
 
   return (
-    <div className="min-h-screen bg-[#050B14] text-white">
-      <main className="max-w-3xl mx-auto px-4 py-6 md:py-10 space-y-5">
-        <div className="flex items-center gap-2">
+    <div className="relative min-h-screen flex flex-col bg-deep text-text-primary">
+      {inApp && <Header />}
+      <main className={`relative flex-1 max-w-3xl mx-auto w-full px-4 space-y-5 ${inApp ? 'pt-2 pb-32' : 'py-6 md:py-10'}`}>
+        {/* Título con la flecha siempre visible al bajar (antes había que subir hasta arriba para volver) */}
+        <div className={`sticky z-40 -mx-4 px-4 py-2 flex items-center gap-2 backdrop-blur-md ${inApp ? 'top-[var(--header-h,64px)]' : 'top-0'}`}
+             style={{ background: 'color-mix(in srgb, var(--bg-deep) 80%, transparent)' }}>
           <button type="button" onClick={back} aria-label={ui ? ui.back : 'Volver'}
-                  className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center">
+                  className="w-9 h-9 rounded-full bg-glass border border-glass-border text-text-primary flex items-center justify-center">
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold font-syne">{ui ? ui.heading : 'Privacidad y términos'}</h1>
+          <h1 className="text-lg font-bold font-syne text-text-primary">{ui ? ui.heading : 'Privacidad y términos'}</h1>
         </div>
 
         <nav className="grid grid-cols-2 gap-2 text-sm">
-          <a href="#privacidad" className="rounded-2xl bg-white/5 hover:bg-white/10 px-4 py-3 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> {ui ? ui.privacy : 'Política de privacidad'}
+          <a href="#privacidad" className="rounded-2xl bg-glass border border-glass-border text-text-primary px-4 py-3 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-accent" /> {ui ? ui.privacy : 'Política de privacidad'}
           </a>
-          <a href="#terminos" className="rounded-2xl bg-white/5 hover:bg-white/10 px-4 py-3 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-emerald-400" /> {ui ? ui.terms : 'Términos de uso'}
+          <a href="#terminos" className="rounded-2xl bg-glass border border-glass-border text-text-primary px-4 py-3 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-accent" /> {ui ? ui.terms : 'Términos de uso'}
           </a>
         </nav>
 
-        {ui && <p className="text-xs text-white/50 px-1">{ui.note}</p>}
+        {ui && <p className="text-xs text-text-muted px-1">{ui.note}</p>}
 
         <Section id="privacidad" icon={ShieldCheck} title={ui ? ui.privacy : 'Política de privacidad'} updated={updated}
                  intro={ui ? ui.privacyIntro : 'Así cuidamos tus datos personales, según la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia. Al crear tu cuenta en FLOWI autorizas el tratamiento de tus datos para lo que se explica aquí.'}
@@ -251,16 +260,17 @@ export default function LegalPage() {
                  intro={ui ? ui.termsIntro : 'Las reglas para usar FLOWI y su plan Premium. Al usar la app aceptas estos términos.'}
                  blocks={terms} />
 
-        <footer className="text-center text-xs text-white/40 space-y-2 pb-6">
+        <footer className="text-center text-xs text-text-muted space-y-2 pb-6">
           <p>
             {ui ? ui.questions : '¿Preguntas sobre tus datos o tu plan?'}{' '}
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="text-emerald-400/80 hover:text-emerald-300">{ui ? ui.whatsapp : 'Escríbenos por WhatsApp'}</a>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="text-accent hover:opacity-80">{ui ? ui.whatsapp : 'Escríbenos por WhatsApp'}</a>
             {ui ? ui.orEmail : ' o al correo '}
-            <a href={`mailto:${EMAIL}`} className="text-emerald-400/80 hover:text-emerald-300">{EMAIL}</a>
+            <a href={`mailto:${EMAIL}`} className="text-accent hover:opacity-80">{EMAIL}</a>
           </p>
-          <p><Link href="/" className="hover:text-white/70">{ui ? ui.backToApp : 'Volver a FLOWI'}</Link></p>
+          <p><Link href="/" className="hover:text-text-primary">{ui ? ui.backToApp : 'Volver a FLOWI'}</Link></p>
         </footer>
       </main>
+      {inApp && <BottomNav />}
     </div>
   );
 }
