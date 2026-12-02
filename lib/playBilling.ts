@@ -22,9 +22,33 @@ export const PLAY_PRODUCTS: PlayProduct[] = [
 
 export interface PlayPrice { productId: string; title: string; price: string }
 
+export type PlayOwned = { itemId: string; purchaseToken: string };
+
+/**
+ * Qué pasa si la persona escoge `selected` teniendo ya la suscripción `owned` de Play:
+ * - 'buy': no tiene ninguna, compra normal
+ * - 'same': ya tiene ese plan (no se deja pagar dos veces)
+ * - 'upgrade': de mensual a anual: Google reemplaza la suscripción y descuenta lo que queda del mes
+ * - 'downgrade': de anual a mensual: no se cambia ahora (ya pagó el año); se pasa al terminar
+ */
+export function playChangeKind(owned: string | null | undefined, selected: string): 'buy' | 'same' | 'upgrade' | 'downgrade' {
+  const from = PLAY_PRODUCTS.find(p => p.productId === owned);
+  const to = PLAY_PRODUCTS.find(p => p.productId === selected);
+  if (!from || !to) return 'buy';
+  if (from.productId === to.productId) return 'same';
+  return to.months > from.months ? 'upgrade' : 'downgrade';
+}
+
+/** La suscripción de FLOWI que tiene este celular en Google Play (la más larga si hubiera dos). */
+export function ownedPlayPlan(purchases: PlayOwned[]): PlayOwned | null {
+  const ours = purchases.filter(p => PLAY_PRODUCTS.some(x => x.productId === p.itemId));
+  ours.sort((a, b) => (PLAY_PRODUCTS.find(x => x.productId === b.itemId)!.months) - (PLAY_PRODUCTS.find(x => x.productId === a.itemId)!.months));
+  return ours[0] ?? null;
+}
+
 type DigitalGoodsService = {
   getDetails: (ids: string[]) => Promise<{ itemId: string; title: string; price: { currency: string; value: string } }[]>;
-  listPurchases: () => Promise<{ itemId: string; purchaseToken: string }[]>;
+  listPurchases: () => Promise<PlayOwned[]>;
 };
 
 /** El servicio de cobros de Google, o null si esta app no lo tiene (web, PWA o versión vieja de Play). */
@@ -66,9 +90,16 @@ async function verify(productId: string, purchaseToken: string): Promise<{ premi
  * Abre la ventana de pago de Google y, si la persona paga, el servidor confirma la compra y activa
  * Premium. Devuelve la fecha hasta la que queda Premium, o null si la persona cerró el pago.
  */
-export async function buyWithPlay(productId: string, uid: string): Promise<{ premiumUntil: string } | null> {
+export async function buyWithPlay(productId: string, uid: string, replace?: PlayOwned | null): Promise<{ premiumUntil: string } | null> {
+  const data: Record<string, string> = { sku: productId, obfuscatedAccountId: await accountTag(uid) };
+  if (replace) {
+    // Cambio de plan: Google reemplaza la suscripción anterior y le abona el tiempo que no ha usado
+    data.oldSku = replace.itemId;
+    data.purchaseToken = replace.purchaseToken;
+    data.replacementMode = 'withTimeProration';
+  }
   const request = new PaymentRequest(
-    [{ supportedMethods: PLAY_BILLING_METHOD, data: { sku: productId, obfuscatedAccountId: await accountTag(uid) } }],
+    [{ supportedMethods: PLAY_BILLING_METHOD, data }],
     { total: { label: 'Total', amount: { currency: 'USD', value: '0' } } }, // Google muestra el precio real
   );
   let response: PaymentResponse;

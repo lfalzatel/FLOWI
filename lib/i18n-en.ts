@@ -3632,4 +3632,11 @@ export const EN: Record<string, string> = {
   'Tienes desbloqueado': 'Unlocked for you',
   'Ver o cancelar tu suscripción en Play Store': 'View or cancel your subscription in Play Store',
   '¿Quieres cambiar de plan?': 'Want to change your plan?',
+  '¡Listo! Pasaste al plan anual.': 'Done! You switched to the yearly plan.',
+  'Ya tienes este plan': 'You already have this plan',
+  'Disponible al terminar tu plan anual': 'Available when your yearly plan ends',
+  'Cambiar a anual': 'Switch to yearly',
+  'Google reemplaza tu plan mensual por el anual y te abona los días que te quedan del mes. No pagas dos veces.': 'Google replaces your monthly plan with the yearly one and credits the days left in your month. You never pay twice.',
+  'Tu plan anual ya está pagado y sigue hasta el {a}. Si prefieres el mensual, cancela la renovación en Play Store y cuando termine tu año te suscribes al mensual.': 'Your yearly plan is already paid and lasts until {a}. If you prefer monthly, cancel the renewal in Play Store and subscribe to monthly when your year ends.',
+  'Tu plan anual ya está pagado. Si prefieres el mensual, cancela la renovación en Play Store y cuando termine tu año te suscribes al mensual.': 'Your yearly plan is already paid. If you prefer monthly, cancel the renewal in Play Store and subscribe to monthly when your year ends.',
 };
