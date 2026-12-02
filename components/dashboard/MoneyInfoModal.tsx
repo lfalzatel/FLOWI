@@ -10,6 +10,7 @@ import { RealMoneyInfo } from '@/hooks/useRealMoney';
 import { formatCurrency } from '@/lib/format';
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 // Al tocar "Dinero disponible": la plata que hay en cada cuenta y el atajo para ajustarlas
 export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currency = 'COP', onClose }: {
   real: RealMoneyInfo; pendingCommitments: number; monthBalance?: number; currency?: string; onClose: () => void;
@@ -40,7 +41,7 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
 
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
       <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto glass-dropdown p-5 ${isTech ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
            onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3 mb-3">

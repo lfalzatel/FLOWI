@@ -14,6 +14,7 @@ import { investmentValue, kindOf } from '@/lib/investments';
 import { formatCurrency } from '@/lib/format';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 // Montos con separador de miles mientras se escribe ("1.500.000")
 export const formatAmountInput = (value: number | string) => {
@@ -100,7 +101,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
 
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
       <div
         className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}

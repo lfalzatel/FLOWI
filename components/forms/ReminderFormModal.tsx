@@ -20,6 +20,7 @@ import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { askForNotifications } from '@/lib/notifPrompt';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 interface Props {
   onClose: () => void;
@@ -238,7 +239,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
 
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-      <div onClick={onClose} className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} />
+      <ModalBackdrop onClick={onClose} />
 
       <div className={`relative w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden z-10 glass-dropdown animate-fade-in-up ${isTechTheme ? 'border border-accent/50 rounded-none' : 'rounded-3xl'}`}>
         <div className={`shrink-0 flex items-center justify-between px-5 pt-5 pb-3 ${isTechTheme ? 'border-b border-accent/20' : ''}`}>

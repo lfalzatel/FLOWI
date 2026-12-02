@@ -51,6 +51,7 @@ import { useT, currentLocale, tr } from '@/lib/i18n';
 import { SaleCostsEditor, SaleCostDraft, costLabel } from '@/components/forms/SaleCostsEditor';
 import { ExpenseDraft, clearDraft, saveDraft } from '@/lib/drafts';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 interface AddExpenseModalProps {
   onClose: () => void;
@@ -694,7 +695,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
       {createPortal(
         <div className={`fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}
              style={kb ? { bottom: kb } : undefined}>
-          <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={onClose} aria-hidden="true" />
+          <ModalBackdrop onClick={onClose} />
           <div
             // dvh = alto visible real en el celular (sin la barra del navegador). Ocupa casi toda la pantalla,
             // pero nunca sube hasta la cámara o la isla del celular (safe-area-inset-top + un respiro)

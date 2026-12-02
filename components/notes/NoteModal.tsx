@@ -8,6 +8,7 @@ import { addNote, updateNote, deleteNote, Note } from '@/lib/firestore';
 import { speakText } from '@/lib/voiceParser';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 interface Props {
   note: Note | null; // null if creating a new note
@@ -126,7 +127,7 @@ export function NoteModal({ note, onClose, onSuccess }: Props) {
   return (
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200 ${isTechTheme ? 'font-mono' : ''}`}>
       {/* Backdrop */}
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10 backdrop-blur-[2px]' : 'bg-black/40 backdrop-blur-sm'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
 
       {/* Modal */}
       <div 
