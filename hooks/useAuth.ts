@@ -20,6 +20,7 @@ export interface UserProfile {
   budget?: number;
   currency?: string;
   commitmentSkips?: string[]; // compromisos omitidos por mes ("YYYY-MM|clave")
+  reminderAsks?: string[];    // gastos fijos a los que ya se les propuso recordatorio ("c:arriendo")
   closedMonths?: string[];    // meses ya revisados con "Cerrar el mes" (YYYY-MM)
   categoryBudgets?: Record<string, number>; // presupuesto mensual por subcategoría
   servicesOrder?: string[] | null; // orden de las tarjetas de Servicios elegido por la persona

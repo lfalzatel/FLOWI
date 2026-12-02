@@ -3618,4 +3618,10 @@ export const EN: Record<string, string> = {
   'No hay gastos de este mes para escoger.': 'There are no expenses this month to choose from.',
   'Este es el pago': 'This is the payment',
   'Ya lo registré: elegir el gasto': 'Already logged: pick the expense',
+  'Listo: te aviso cada mes el día {d}.': 'Done: I will remind you every month on day {d}.',
+  'Pagas {a} cada mes, cerca del día {d}. ¿Quieres que te lo recuerde?': 'You pay {a} every month, around day {d}. Want me to remind you?',
+  'Sí, recuérdamelo': 'Yes, remind me',
+  'Recordármelo cada mes': 'Remind me every month',
+  'Recordar {a} cada mes': 'Remind {a} every month',
+  'Con la campanita te lo recuerdo cada mes.': 'Tap the bell and I will remind you every month.',
 };

@@ -101,7 +101,7 @@ export async function deleteMyRecords(uid: string, onProgress?: (done: number) =
   }
   // Lo que dependía de esos registros
   await updateDoc(doc(db, 'users', uid), {
-    categoryBudgets: deleteField(), closedMonths: deleteField(), commitmentSkips: deleteField(),
+    categoryBudgets: deleteField(), closedMonths: deleteField(), commitmentSkips: deleteField(), reminderAsks: deleteField(),
     txCount: deleteField(), lastTxDay: deleteField(),
     dataResetAt: serverTimestamp(), // los otros celulares vuelven a leer todo (lib/txSync.ts)
   }).catch(() => {});

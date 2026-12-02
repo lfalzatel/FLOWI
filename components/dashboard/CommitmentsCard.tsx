@@ -1,8 +1,8 @@
 'use client';
 import { currentLocale, tr } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
-import { useState } from 'react';
-import { CalendarClock, CheckCircle2, ChevronDown, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bell, BellPlus, CalendarClock, CheckCircle2, ChevronDown, X } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -11,8 +11,8 @@ import { AddExpenseModal } from '@/components/forms/AddExpenseModal';
 import { MarkPaidDialog } from '@/components/reminders/MarkPaidDialog';
 import { AddDebtModal } from '@/components/forms/AddDebtModal';
 import { formatCurrency } from '@/lib/format';
-import { skipCommitment } from '@/lib/firestore';
-import { Commitment, CommitmentsSummary, commitmentWhen, monthKey, skipEntry } from '@/lib/commitments';
+import { addReminder, answerReminderAsk, skipCommitment } from '@/lib/firestore';
+import { Commitment, CommitmentsSummary, commitmentWhen, monthKey, reminderFromCommitment, reminderSuggestion, skipEntry } from '@/lib/commitments';
 
 const VISIBLE = 4;
 
@@ -29,11 +29,27 @@ interface Props {
 export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid = true }: Props) {
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [expanded, setExpanded] = useState(false);
   const [paying, setPaying] = useState<Commitment | null>(null);
   const [skipping, setSkipping] = useState<string | null>(null);
   const [paidOpen, setPaidOpen] = useState(false); // "Ya pagados" cerrado por defecto
+  // Proponer recordatorio a un gasto fijo que ya se repitió: una sola vez por cada uno y máximo uno al día
+  const [answered, setAnswered] = useState<string[]>([]);
+  const [creating, setCreating] = useState<string | null>(null);
+  const [reminded, setReminded] = useState<string | null>(null);
+  const today = new Date().toLocaleDateString('en-CA');
+  const askStore = user ? `flowi_reminder_ask_${user.uid}` : '';
+  const candidate = showPaid && user
+    ? reminderSuggestion({ paid: summary.paid || [] }, [...(profile?.reminderAsks || []), ...answered])
+    : null;
+  let lastAsk: { day?: string; key?: string } = {};
+  try { lastAsk = askStore ? JSON.parse(localStorage.getItem(askStore) || '{}') : {}; } catch { /* sin almacenamiento */ }
+  const suggestion = candidate && (lastAsk.day !== today || lastAsk.key === candidate.key) ? candidate : null;
+  useEffect(() => {
+    if (!suggestion || !askStore) return;
+    try { localStorage.setItem(askStore, JSON.stringify({ day: today, key: suggestion.key })); } catch { /* sin almacenamiento */ }
+  }, [suggestion?.key, askStore, today]);
 
   const { pending, pendingTotal, paidCount } = summary;
   const paidList = showPaid ? (summary.paid || []) : [];
@@ -43,6 +59,29 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
   const monthRef = summary.month ? new Date(Number(summary.month.slice(0, 4)), Number(summary.month.slice(5, 7)) - 1, 1) : new Date();
   const monthName = monthRef.toLocaleDateString(currentLocale(), { month: 'long' });
   const shown = expanded ? pending : pending.slice(0, VISIBLE);
+
+  // Crea el recordatorio mensual con el nombre, el día y el valor de siempre (sin formulario)
+  async function remind(c: { key: string; title: string; category: string; dueDate: Date; amount: number | null }) {
+    if (!user || creating) return;
+    setCreating(c.key);
+    try {
+      await addReminder({ userId: user.uid, ...reminderFromCommitment(c) });
+      setAnswered(a => [...a, c.key]);
+      setReminded(tr('Listo: te aviso cada mes el día {d}.', { d: c.dueDate.getDate() }));
+      answerReminderAsk(user.uid, c.key).catch(err => console.error('Error saving reminder answer:', err));
+      onRefresh?.();
+    } catch (err) {
+      console.error('Error creating reminder:', err);
+    } finally {
+      setCreating(null);
+    }
+  }
+
+  function noThanks(key: string) {
+    if (!user) return;
+    setAnswered(a => [...a, key]);
+    answerReminderAsk(user.uid, key).catch(err => console.error('Error saving reminder answer:', err));
+  }
 
   async function skip(c: Commitment) {
     if (!user || skipping) return;
@@ -83,6 +122,32 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
           )}
         </div>
 
+        {suggestion && (
+          <div className={`mb-3 p-3 border border-accent/30 bg-accent/10 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+            <div className="flex items-start gap-2.5">
+              <Bell className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+              <p className="text-xs text-text-primary leading-snug">
+                {tr('Pagas {a} cada mes, cerca del día {d}. ¿Quieres que te lo recuerde?', { a: suggestion.title, d: suggestion.dueDate.getDate() })}
+              </p>
+            </div>
+            <div className="flex gap-2 mt-2.5">
+              <button type="button" onClick={() => remind(suggestion)} disabled={!!creating}
+                      className={`flex-1 py-2 text-xs font-bold bg-accent text-white disabled:opacity-50 active:scale-[0.98] transition-transform ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                {creating === suggestion.key ? tr('Guardando...') : tr('Sí, recuérdamelo')}
+              </button>
+              <button type="button" onClick={() => noThanks(suggestion.key)} disabled={!!creating}
+                      className={`flex-1 py-2 text-xs font-semibold border border-glass-border text-text-secondary hover:bg-glass disabled:opacity-50 ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                {tr('No, gracias')}
+              </button>
+            </div>
+          </div>
+        )}
+        {reminded && (
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+            <CheckCircle2 className="w-3.5 h-3.5" /> {reminded}
+          </p>
+        )}
+
         {!pending.length ? (
           <div className="flex items-center gap-2 text-sm text-emerald-400">
             <CheckCircle2 className="w-4 h-4" /> {tr('Todo al día este mes.')}
@@ -107,6 +172,15 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
                       {c.amount ? formatCurrency(c.amount, currency) : tr('Sin valor')}
                     </span>
                   </button>
+                  {!c.reminder && !c.debt && (
+                    <button type="button" onClick={() => remind(c)} disabled={!!creating}
+                            title={tr('Recordármelo cada mes')} aria-label={tr('Recordar {a} cada mes', { a: c.title })}
+                            className="p-2 -mr-1 text-text-muted hover:text-accent disabled:opacity-40 shrink-0">
+                      {creating === c.key
+                        ? <span className="block w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                        : <BellPlus className="w-4 h-4" />}
+                    </button>
+                  )}
                   <button type="button" onClick={() => skip(c)} disabled={skipping === c.key}
                           title={tr('No aplica este mes')} aria-label={`Omitir ${c.title} este mes`}
                           className="p-2 mr-1 text-text-muted hover:text-text-primary disabled:opacity-40 shrink-0">
@@ -164,6 +238,7 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
         {pending.length > 0 && (
           <p className="mt-2 text-[10px] text-text-muted leading-snug">
             {tr('Toca uno para registrarlo como pagado. El valor es el que pusiste en el recordatorio o, si no tiene, lo que pagaste el mes pasado.')}
+            {pending.some(c => !c.reminder && !c.debt) ? ` ${tr('Con la campanita te lo recuerdo cada mes.')}` : ''}
           </p>
         )}
       </div>

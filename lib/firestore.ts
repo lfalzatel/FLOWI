@@ -370,6 +370,10 @@ export async function hideBaseCategory(userId: string, label: string) {
 export async function skipCommitment(userId: string, entry: string) {
   await setDoc(doc(db, 'users', userId), { commitmentSkips: arrayUnion(entry) }, { merge: true });
 }
+// Ya respondió si quiere recordatorio para este gasto fijo ("c:arriendo"): no se vuelve a preguntar
+export async function answerReminderAsk(userId: string, key: string) {
+  await setDoc(doc(db, 'users', userId), { reminderAsks: arrayUnion(key) }, { merge: true });
+}
 // Marca un mes (YYYY-MM) como cerrado, ver lib/monthClose.ts
 export async function closeMonth(userId: string, month: string) {
   await setDoc(doc(db, 'users', userId), { closedMonths: arrayUnion(month) }, { merge: true });
