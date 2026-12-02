@@ -45,7 +45,8 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
   const { lang } = useT();
   const { theme } = useTheme();
   const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
-  const surface = isTech ? 'bg-deep' : 'bg-card';
+  // Vidrio del tema, como las demás ventanas (antes era un fondo sólido)
+  const surface = isTech ? 'bg-deep' : 'glass-dropdown';
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>(selected);
   const searchRef = useRef<HTMLInputElement>(null);
