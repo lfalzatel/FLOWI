@@ -54,7 +54,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
     try {
       const r = await buyWithPlay(selected, user.uid, kind === 'upgrade' ? owned : null);
       if (r) {
-        celebratePremiumPayment(r.premiumUntil ? new Date(r.premiumUntil) : undefined);
+        celebratePremiumPayment(r.premiumUntil ? new Date(r.premiumUntil) : undefined, PLAY_PRODUCTS.find(p => p.productId === selected)?.plan);
         setMessage({ ok: true, text: kind === 'upgrade' ? tr('¡Listo! Pasaste al plan anual.') : tr('¡Listo! Ya tienes FLOWI Premium.') });
         service?.listPurchases().then(list => setOwned(ownedPlayPlan(list))).catch(() => {});
         // Sube a la tarjeta con el plan y lo desbloqueado

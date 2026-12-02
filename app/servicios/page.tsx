@@ -14,6 +14,7 @@ import { triggerDualBurst } from '@/components/dashboard/DualTrajectoryBurst';
 import { triggerPremiumCelebration } from '@/components/plans/PremiumCelebration';
 import { triggerFriendCelebration } from '@/components/friends/FriendCelebration';
 import { speakText } from '@/lib/voiceParser';
+import { useAuth } from '@/hooks/useAuth';
 import { Sparkles, TrendingUp, TrendingDown, RefreshCw, Trash2, Volume2, Crown } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -64,6 +65,8 @@ const SERVICES: ServiceItem[] = [
 export default function ServiciosPage() {
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
   const [showProfileModal, setShowProfileModal] = useState(false);
 
   // Al volver de una tarjeta (Comentarios, Metas…) la página queda donde ibas, no arriba del todo.
@@ -194,18 +197,21 @@ export default function ServiciosPage() {
             <span className="text-[9px] opacity-80">{tr('Celebración')}</span>
           </button>
 
-          <button
-            onClick={() => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); triggerPremiumCelebration(d); }}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20'
-                : 'bg-yellow-400/10 border border-yellow-400/40 text-yellow-600 rounded-2xl hover:bg-yellow-400/20'
-            }`}
-          >
-            <Crown className="w-4 h-4 mb-1" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Premium')}</span>
-            <span className="text-[9px] opacity-80">{tr('Bienvenida')}</span>
-          </button>
+          {/* Solo el administrador: ver la bienvenida a Premium sin pagar */}
+          {isAdmin && (
+            <button
+              onClick={() => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); triggerPremiumCelebration(d, 'anual'); }}
+              className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
+                isTechTheme
+                  ? 'border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20'
+                  : 'bg-yellow-400/10 border border-yellow-400/40 text-yellow-600 rounded-2xl hover:bg-yellow-400/20'
+              }`}
+            >
+              <Crown className="w-4 h-4 mb-1" />
+              <span className="text-[10px] font-extrabold uppercase">{tr('Premium')}</span>
+              <span className="text-[9px] opacity-80">{tr('Bienvenida')}</span>
+            </button>
+          )}
 
           <button
             onClick={() => triggerFriendCelebration({ name: 'Leidy' })}

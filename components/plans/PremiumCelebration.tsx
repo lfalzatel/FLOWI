@@ -3,7 +3,7 @@ import { currentLocale, tr, lazyT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
-import { Crown, Camera, Landmark, Target, Sparkles, Check } from 'lucide-react';
+import { Crown, Camera, Landmark, Target, Sparkles, Check, Store } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/components/ThemeProvider';
 
@@ -14,14 +14,14 @@ const SEEN_KEY = 'flowi_premium_seen_until';
 
 const QUIET_KEY = 'flowi_premium_quiet';
 
-export function triggerPremiumCelebration(until?: Date) {
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: { until: until?.toISOString() } }));
+export function triggerPremiumCelebration(until?: Date, plan?: string | null) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: { until: until?.toISOString(), plan: plan || null } }));
 }
 
 /** Pago recién hecho en esta pantalla: se celebra ya, sin esperar a que cambie el perfil (y sin repetir). */
-export function celebratePremiumPayment(until?: Date) {
+export function celebratePremiumPayment(until?: Date, plan?: string | null) {
   try { if (until) localStorage.setItem(SEEN_KEY, until.toISOString()); } catch { /* sin almacenamiento */ }
-  triggerPremiumCelebration(until);
+  triggerPremiumCelebration(until, plan);
 }
 
 /** Renovación automática (Google la cobra sola cada mes o año): alarga Premium sin celebrar. */
@@ -33,6 +33,7 @@ const PERKS = lazyT(() => ([
   { icon: Camera, text: tr('Recibos con foto sin límite') },
   { icon: Landmark, text: tr('Todas tus inversiones y CDT') },
   { icon: Target, text: tr('Todas las metas de ahorro') },
+  { icon: Store, text: tr('Mi negocio completo') },
   { icon: Sparkles, text: tr('Y lo que vamos sumando') },
 ]));
 
@@ -79,12 +80,12 @@ export function PremiumCelebration() {
   const { profile } = useAuth();
   const { theme } = useTheme();
   const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
-  const [open, setOpen] = useState<{ until: Date | null } | null>(null);
+  const [open, setOpen] = useState<{ until: Date | null; plan: string | null } | null>(null);
 
   useEffect(() => {
     const on = (e: Event) => {
-      const iso = (e as CustomEvent).detail?.until;
-      setOpen({ until: iso ? new Date(iso) : null });
+      const { until: iso, plan } = (e as CustomEvent).detail || {};
+      setOpen({ until: iso ? new Date(iso) : null, plan: plan || null });
       playFanfare();
       goldConfetti();
     };
@@ -106,12 +107,13 @@ export function PremiumCelebration() {
       const before = seen === 'none' ? 0 : seen ? new Date(seen).getTime() : NaN;
       // Las renovaciones automáticas de Google Play no se celebran cada mes
       const quiet = Date.now() - Number(localStorage.getItem(QUIET_KEY) || 0) < 5 * 60_000;
-      if (!quiet && !isNaN(before) && until.getTime() > before + 60_000 && until > new Date()) triggerPremiumCelebration(until);
+      if (!quiet && !isNaN(before) && until.getTime() > before + 60_000 && until > new Date()) triggerPremiumCelebration(until, (profile as any)?.plan);
     } catch { /* sin almacenamiento */ }
   }, [profile]);
 
   if (!open || typeof document === 'undefined') return null;
   const untilText = open.until?.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const planName = open.plan === 'anual' ? tr('Anual') : open.plan === 'mensual' ? tr('Mensual') : null;
 
   return createPortal(
     <div className={`fixed inset-0 z-[100000] flex items-center justify-center p-6 ${isTech ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Ya eres Premium')}>
@@ -135,6 +137,12 @@ export function PremiumCelebration() {
             style={{ backgroundSize: '200% auto', animation: 'pc-up .5s ease-out .35s both, pc-text 3s linear infinite' }}>
           {tr('¡Ya eres Premium!')}
         </h2>
+        {planName && (
+          <span className={`mt-2 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-950 bg-gradient-to-r from-amber-300 to-amber-500 ${isTech ? 'rounded-none' : 'rounded-full'}`}
+                style={{ animation: 'pc-up .5s ease-out .45s both' }}>
+            {tr('Plan {a}', { a: planName })}
+          </span>
+        )}
         <p className="text-sm text-white/80 mt-1" style={{ animation: 'pc-up .5s ease-out .5s both' }}>
           Gracias por apoyar a FLOWI{untilText ? tr(' · activo hasta el {a}', { a: untilText }) : ''}.
         </p>
