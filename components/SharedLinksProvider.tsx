@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { useFriends } from '@/components/FriendsProvider';
 import { addExpense, updateExpense, type Transaction } from '@/lib/firestore';
-import { remainingOf, type SharedInfo, type SharedPerson } from '@/lib/shared';
+import { paymentsToConfirm, remainingOf, withPaymentAccount, withoutPayment, type SharedInfo, type SharedPerson } from '@/lib/shared';
 import { SharedLink, createLink, linkId, mergePayments, payKey, updateLink } from '@/lib/sharedLinks';
 import { SentExpense, answerSentExpense } from '@/lib/sentExpenses';
 
@@ -23,10 +23,16 @@ interface Ctx {
   received: SentExpense[];           // gastos que un amigo te envió (son 100 % tuyos) sin responder
   acceptReceived: (g: SentExpense) => Promise<void>;
   rejectReceived: (g: SentExpense) => Promise<void>;
+  // Abonos que anotó el amigo en su FLOWI: tú dices a qué cuenta llegó (o de cuál salió), o que no ha pasado
+  toConfirm: ToConfirm[];
+  confirmPayment: (c: ToConfirm, accountId: string | null) => Promise<void>;
+  denyPayment: (c: ToConfirm) => Promise<void>;
 }
+export type ToConfirm = ReturnType<typeof paymentsToConfirm<Transaction>>[number];
 const SharedLinksCtx = createContext<Ctx>({
   links: [], incoming: [], deletedForMe: [], accept: async () => {}, reject: async () => {}, linkFor: () => undefined,
   received: [], acceptReceived: async () => {}, rejectReceived: async () => {},
+  toConfirm: [], confirmPayment: async () => {}, denyPayment: async () => {},
 });
 
 const iso = (d: Transaction['date']) => (d instanceof Date ? d : (d as any)?.toDate?.() ?? new Date()).toISOString();
@@ -195,7 +201,8 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
         if (!user) return;
         const person: SharedPerson = {
           name: l.ownerName, amount: l.share, friendUid: l.owner, absorbed: l.absorbed || 0,
-          payments: (l.payments || []).filter(p => !(l.removed || []).includes(payKey(p))).map(p => ({ id: p.id, amount: p.amount, at: p.at, accountId: null })),
+          payments: (l.payments || []).filter(p => !(l.removed || []).includes(payKey(p)))
+            .map(p => ({ id: p.id, amount: p.amount, at: p.at, accountId: null, ...(p.by && p.by !== me ? { toConfirm: true } : {}) })),
         };
         person.settledAt = remainingOf(person) <= 0 ? new Date().toISOString() : null;
         const res = await addExpense({
@@ -217,6 +224,17 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
         await answerSentExpense(g.id, true, res.id);
       },
       rejectReceived: (g) => answerSentExpense(g.id, false),
+      toConfirm: paymentsToConfirm(transactions),
+      confirmPayment: async (c, accountId) => {
+        await updateExpense(c.tx.id!, { shared: withPaymentAccount(c.tx.shared!, c.index, c.paymentIdx, accountId) });
+      },
+      // "No me ha llegado": se quita el abono en los dos lados (el enlace lo recuerda para que no reaparezca)
+      denyPayment: async (c) => {
+        const s = c.tx.shared!;
+        const lid = c.tx.sharedLinkId || (s.paidByMe && c.person.friendUid && c.tx.id ? linkId(c.tx.id, c.person.friendUid) : null);
+        if (lid) await markLinkPaymentRemoved(lid, payKey(c.payment));
+        await updateExpense(c.tx.id!, { shared: withoutPayment(s, c.index, c.paymentIdx) });
+      },
     };
   }, [links, transactions, user, received]);
 

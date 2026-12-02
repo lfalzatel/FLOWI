@@ -49,7 +49,8 @@ export function mergePayments(local: SharedPayment[] = [], link: LinkPayment[] =
     .map(p => ({ id: payKey(p), amount: p.amount, at: p.at, by: me }));
   const toLocal: SharedPayment[] = link
     .filter(p => !localKeys.has(payKey(p)) && !gone.has(payKey(p)))
-    .map(p => ({ id: p.id, amount: p.amount, at: p.at, accountId: null }));
+    // Lo anotó la otra persona: llega por confirmar (tú dices a qué cuenta llegó o de cuál salió)
+    .map(p => ({ id: p.id, amount: p.amount, at: p.at, accountId: null, ...(p.by && me && p.by !== me ? { toConfirm: true } : {}) }));
   const finalLocal = [...local.filter(p => !gone.has(payKey(p))), ...toLocal]
     .sort((a, b) => a.at.localeCompare(b.at));
   const changedLocal = toLocal.length > 0 || finalLocal.length !== local.length;

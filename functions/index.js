@@ -510,8 +510,8 @@ exports.avisarCambioCompartido = onDocumentUpdated({ document: 'fl_shared_links/
   if (added.length) {
     const total = added.reduce((s, p) => s + Number(p.amount || 0), 0);
     await pushTo(after.owner, (lang) => ({
-      title: msg(lang, '💸 {a} te abonó ${b}', { a: firstName(after.friendName, lang), b: Math.round(total).toLocaleString(msgLocale(lang)) }),
-      body: msg(lang, 'De {a}.', { a: String(after.description || msg(lang, 'un gasto compartido')).slice(0, 60) }),
+      title: msg(lang, '💸 {a} dice que te abonó ${b}', { a: firstName(after.friendName, lang), b: Math.round(total).toLocaleString(msgLocale(lang)) }),
+      body: msg(lang, 'De {a}. Confirma a qué cuenta te llegó.', { a: String(after.description || msg(lang, 'un gasto compartido')).slice(0, 60) }),
       url: '/servicios/compartidos',
       tag: `abono-${event.params.id}-${added[0].id}`,
     }));

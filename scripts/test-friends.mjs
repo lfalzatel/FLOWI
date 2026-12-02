@@ -51,4 +51,21 @@ eq('abono viejo sin id usa fecha y monto', L.payKey({ amount: 5, at: '2026-01-01
   eq('abonos en orden de fecha', m.finalLocal.map(x => x.id), ['y', 'x']);
 }
 
+// ── Abonos que anota el amigo: llegan por confirmar ──
+const S = await loadTs('lib/shared.ts');
+{
+  const m = L.mergePayments([], [{ ...p('c', 78250), by: 'claudia' }], [], 'luis');
+  eq('abono del amigo llega por confirmar', m.finalLocal[0].toConfirm, true);
+  const m2 = L.mergePayments([], [{ ...p('d', 100), by: 'luis' }], [], 'luis');
+  eq('el mío (de otro celular) no pide confirmar', m2.finalLocal[0].toConfirm, undefined);
+  const tx = { id: 't1', type: 'gasto', amount: 78250, category: 'Ocio', description: 'Concierto', date: new Date('2026-12-01T12:00:00'),
+    shared: { total: 156500, paidByMe: true, people: [{ name: 'Claudia', amount: 78250, payments: m.finalLocal }] } };
+  eq('por confirmar: cuenta para la deuda', S.remainingOf(tx.shared.people[0]), 0);
+  eq('…pero no mueve plata en las cuentas', S.moneyMoves(tx).map(x => x.amount), [-156500]);
+  eq('lista de abonos por confirmar', S.paymentsToConfirm([tx]).map(x => [x.payment.amount, x.toMe]), [[78250, true]]);
+  const ok = { ...tx, shared: S.withPaymentAccount(tx.shared, 0, 0, 'nequi') };
+  eq('confirmado: entra a la cuenta escogida', S.moneyMoves(ok).map(x => [x.amount, x.accountId ?? null]), [[-156500, null], [78250, 'nequi']]);
+  eq('…y ya no está por confirmar', S.paymentsToConfirm([ok]).length, 0);
+}
+
 done();
