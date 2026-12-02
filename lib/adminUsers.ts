@@ -67,16 +67,49 @@ export function sortAdminUsers(list: AdminUser[]): AdminUser[] {
   return [...list].sort((a, b) => Number(a.isGuest) - Number(b.isGuest) || recent(b).localeCompare(recent(a)));
 }
 
-export async function loadAdminUsers(): Promise<{ users: AdminUser[]; fromAuth: boolean }> {
-  const { getAllUsers } = await import('./firestore');
-  const profilesP = getAllUsers();
-  let accounts: AuthAccount[] | null = null;
-  try {
-    const [{ getFunctions, httpsCallable }, { app }] = await Promise.all([import('firebase/functions'), import('./firebase')]);
-    const fn = httpsCallable<void, { users: AuthAccount[] }>(getFunctions(app, 'us-central1'), 'listarUsuarios');
-    accounts = (await fn()).data.users;
-  } catch (e) {
-    console.warn('No se pudo leer la lista de cuentas; se muestran solo los perfiles.', e);
+type AdminList = { users: AdminUser[]; fromAuth: boolean };
+
+// La función listarUsuarios tarda varios segundos cuando el servidor está "dormido". Para que el
+// modal abra al instante: se guarda la última lista mientras la app está abierta (solo en memoria),
+// se muestran los perfiles apenas llegan y la lista completa reemplaza a la otra cuando responde.
+let cache: AdminList | null = null;
+let inFlight: Promise<AdminList> | null = null;
+
+/** La última lista leída en esta sesión de la app (o null). */
+export function peekAdminUsers(): AdminList | null { return cache; }
+
+/** Empieza a cargar en segundo plano (p. ej. al abrir Configuración) para despertar el servidor. */
+export function prefetchAdminUsers(): void { loadAdminUsers().catch(() => {}); }
+
+let partial: AdminList | null = null;
+const waiting = new Set<(list: AdminList) => void>();
+
+export function loadAdminUsers(onProfiles?: (list: AdminList) => void): Promise<AdminList> {
+  if (onProfiles) {
+    const early = cache || partial;
+    if (early) onProfiles(early); else waiting.add(onProfiles);
   }
-  return { users: sortAdminUsers(mergeAdminUsers(await profilesP, accounts)), fromAuth: !!accounts };
+  if (inFlight) return inFlight;
+  inFlight = (async () => {
+    const { getAllUsers } = await import('./firestore');
+    const profilesP = getAllUsers();
+    // Si los perfiles llegan primero, se muestran ya (sin esperar la función)
+    profilesP.then(p => {
+      partial = { users: sortAdminUsers(mergeAdminUsers(p, null)), fromAuth: false };
+      waiting.forEach(cb => cb(partial!));
+      waiting.clear();
+    }).catch(() => {});
+    let accounts: AuthAccount[] | null = null;
+    try {
+      const [{ getFunctions, httpsCallable }, { app }] = await Promise.all([import('firebase/functions'), import('./firebase')]);
+      const fn = httpsCallable<void, { users: AuthAccount[] }>(getFunctions(app, 'us-central1'), 'listarUsuarios');
+      accounts = (await fn()).data.users;
+    } catch (e) {
+      console.warn('No se pudo leer la lista de cuentas; se muestran solo los perfiles.', e);
+    }
+    const result = { users: sortAdminUsers(mergeAdminUsers(await profilesP, accounts)), fromAuth: !!accounts };
+    if (result.fromAuth || !cache) cache = result;
+    return result;
+  })().finally(() => { inFlight = null; partial = null; waiting.clear(); });
+  return inFlight;
 }

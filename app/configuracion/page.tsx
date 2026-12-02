@@ -87,6 +87,11 @@ export default function ConfigPage() {
   useEffect(() => {
     try { const k = sessionStorage.getItem('flowi_autotour'); if (k) { sessionStorage.removeItem('flowi_autotour'); setAutoTour(k); } } catch { /* sin almacenamiento */ }
   }, []);
+  // Administrador: despierta la lista de usuarios desde que entra a Configuración, así Gestión de usuarios abre rápido
+  const isAdminProfile = profile?.role === 'admin';
+  useEffect(() => {
+    if (isAdminProfile) import('@/lib/adminUsers').then(m => m.prefetchAdminUsers()).catch(() => {});
+  }, [isAdminProfile]);
   const TILES_SCROLL = 'flowi-cfg-tiles-scroll';
   useEffect(() => {
     const keys: CfgKey[] = ['cuenta', 'seguridad', 'notificaciones', 'apariencia', 'sonidos', 'ia', 'finanzas', 'gestion', 'privacidad', 'apoyar'];
