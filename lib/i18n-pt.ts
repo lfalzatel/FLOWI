@@ -3563,4 +3563,6 @@ export const PT: Record<string, string> = {
   'Google reemplaza tu plan mensual por el anual y te abona los días que te quedan del mes. No pagas dos veces.': 'O Google troca seu plano mensal pelo anual e credita os dias que restam do mês. Você não paga duas vezes.',
   'Tu plan anual ya está pagado y sigue hasta el {a}. Si prefieres el mensual, cancela la renovación en Play Store y cuando termine tu año te suscribes al mensual.': 'Seu plano anual já está pago e vai até {a}. Se preferir o mensal, cancele a renovação na Play Store e assine o mensal quando seu ano terminar.',
   'Tu plan anual ya está pagado. Si prefieres el mensual, cancela la renovación en Play Store y cuando termine tu año te suscribes al mensual.': 'Seu plano anual já está pago. Se preferir o mensal, cancele a renovação na Play Store e assine o mensal quando seu ano terminar.',
+  'Mi negocio completo': 'Meu negócio completo',
+  'Plan {a}': 'Plano {a}',
 };
