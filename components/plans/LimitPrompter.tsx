@@ -3,7 +3,7 @@ import { tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Crown } from 'lucide-react';
-import { LIMIT_EVENT, LIMIT_TEXT, LimitKind, PREMIUM_RECEIPTS_PER_DAY, usePlan } from '@/lib/plans';
+import { FREE_LIMITS, LIMIT_EVENT, LIMIT_TEXT, LimitKind, PREMIUM_RECEIPTS_PER_DAY, usePlan } from '@/lib/plans';
 import { Button, Sheet } from '@/components/ui';
 
 // Aviso amable cuando se llega a un límite del plan gratis, con el camino a los planes.
@@ -22,9 +22,15 @@ export function LimitPrompter() {
   if (!kind) return null;
   const close = () => setKind(null);
   const receipts = kind === 'receipts';
+  // Los recibos se renuevan a la medianoche de este celular: cuánto falta ("3 h 20 min")
+  const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+  const mins = Math.max(1, Math.ceil((midnight.getTime() - Date.now()) / 60000));
+  const left = mins >= 60 ? tr('{h} h {m} min', { h: Math.floor(mins / 60), m: mins % 60 }) : tr('{m} min', { m: mins });
   const copy = receipts && premium
-    ? { title: tr('Ya leíste muchos recibos hoy'), text: tr('Por seguridad, hasta {a} recibos al día. Mañana sigues; mientras tanto puedes dictarlo o escribirlo.', { a: PREMIUM_RECEIPTS_PER_DAY }) }
-    : LIMIT_TEXT[kind];
+    ? { title: tr('Ya leíste muchos recibos hoy'), text: tr('Por seguridad, hasta {a} recibos al día. Se renuevan a la medianoche, en {t}; mientras tanto puedes dictarlo o escribirlo.', { a: PREMIUM_RECEIPTS_PER_DAY, t: left }) }
+    : receipts
+      ? { title: tr('Ya usaste tus {a} recibos gratis de hoy 📸', { a: FREE_LIMITS.receiptsPerDay }), text: tr('El plan gratis incluye {a} recibos con foto al día. Se renuevan a la medianoche, en {t}. Mientras tanto, puedes dictar o escribir el gasto: eso no tiene límite.', { a: FREE_LIMITS.receiptsPerDay, t: left }) }
+      : LIMIT_TEXT[kind];
   const goPlans = () => { close(); router.push('/planes'); };
 
   return (
