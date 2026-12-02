@@ -93,6 +93,8 @@ export default function ConfigPage() {
     if (isAdminProfile) import('@/lib/adminUsers').then(m => m.prefetchAdminUsers()).catch(() => {});
   }, [isAdminProfile]);
   const TILES_SCROLL = 'flowi-cfg-tiles-scroll';
+  // Al volver de Privacidad y términos se abre otra vez la sección Datos y privacidad (no los mosaicos)
+  const LEGAL_RETURN = 'flowi-cfg-legal-return';
   useEffect(() => {
     const keys: CfgKey[] = ['cuenta', 'seguridad', 'notificaciones', 'apariencia', 'sonidos', 'ia', 'finanzas', 'gestion', 'privacidad', 'apoyar'];
     // back = viene del botón atrás (cambio de #); al entrar a la página no se recupera una posición vieja
@@ -115,6 +117,9 @@ export default function ConfigPage() {
         setIsThemesModalOpen(true);
         history.replaceState(null, '', window.location.pathname);
       } else {
+        const ret = Number(sessionStorage.getItem(LEGAL_RETURN) || 0);
+        if (ret) sessionStorage.removeItem(LEGAL_RETURN);
+        if (!back && ret && Date.now() - ret < 30 * 60 * 1000) { only('privacidad'); return; }
         setActive(null);
         // De vuelta a los mosaicos: a la posición donde estaba al abrir la sección (no arriba del todo)
         const y = Number(sessionStorage.getItem(TILES_SCROLL) || 0);
@@ -1072,7 +1077,7 @@ export default function ConfigPage() {
 
           {openSections.privacidad && (
             <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-red-500/20 rounded-none bg-deep animate-fade-in' : 'glass-card border-red-500/20 rounded-2xl animate-fade-in'}`}>
-            <button data-tour="set-legal" type="button" onClick={() => router.push('/legal')}
+            <button data-tour="set-legal" type="button" onClick={() => { try { sessionStorage.setItem(LEGAL_RETURN, String(Date.now())); } catch { /* nada */ } router.push('/legal'); }}
                     className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/5 transition-colors ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-emerald-500/20 rounded-none bg-emerald-500/5' : 'rounded-xl bg-emerald-500/10'}`}>
