@@ -11,6 +11,7 @@ import { KIND_EMOJI, KIND_LABEL, methodsOf, suggestMethods } from '@/lib/account
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { BankLogo, BankPickerSheet } from '@/components/accounts/BankPickerSheet';
 import { Plus, ArrowRightLeft } from 'lucide-react';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 // Montos con miles y hasta dos decimales con coma, como en la app del banco ("1.234.567,89")
 export function formatMoneyInput(value: string | number): string {
   let raw = typeof value === 'number' ? value.toFixed(2).replace('.', ',').replace(/,00$/, '') : value;
@@ -54,7 +55,7 @@ export function Shell({ title, onClose, children, footer }: { title: string; onC
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
       <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTech ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
            onClick={(e) => e.stopPropagation()}>
         <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 ${isTech ? 'border-b border-accent/20' : ''}`}>

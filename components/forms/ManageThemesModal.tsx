@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { X, Sun, Moon, Terminal, Layers, Zap, Palette, Check, Sparkles, Star, Flame, Gem } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { PageTourButton } from '@/components/tour/PageTourButton';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 interface Props {
   onClose: () => void;
@@ -81,7 +82,7 @@ export function ManageThemesModal({ onClose }: Props) {
 
   return (
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10 backdrop-blur-[2px]' : 'bg-black/40 backdrop-blur-sm'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
       <div 
         className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}

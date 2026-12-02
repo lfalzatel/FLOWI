@@ -21,6 +21,7 @@ import { KIND_INFO, dayKey } from '@/lib/investments';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { formatCurrency } from '@/lib/format';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 // Ahorro que paga intereses (Nu, Lulo…), acciones y fondos (Trii, tyba…) y pensión voluntaria.
 // Los CDT tienen su propio formulario (InvestmentFormModal).
@@ -253,7 +254,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
 
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
       <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTech ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}>
         <div className={`shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3 ${isTech ? 'border-b border-accent/20' : ''}`}>
           <div>

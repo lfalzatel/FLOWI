@@ -19,6 +19,7 @@ import { useRealMoney } from '@/hooks/useRealMoney';
 import { monthSavings } from '@/lib/investments';
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 interface Props {
   filterType: string;
   filterValue: string;
@@ -293,10 +294,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
       {activeModal && typeof document !== 'undefined' && createPortal(
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono text-sm' : ''}`}>
           {/* Backdrop */}
-          <div 
-            className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/20 backdrop-blur-xs' : 'bg-black/60 backdrop-blur-sm'}`} 
-            onClick={() => setActiveModal(null)} 
-          />
+          <ModalBackdrop onClick={() => setActiveModal(null)} />
 
           <div 
             className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[90vh] overflow-y-auto p-5 sm:p-6 glass-dropdown flex flex-col ${

@@ -6,6 +6,7 @@ import { X, Search, Plus, Settings2, Check } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryOption } from '@/hooks/useCategories';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 import {
   CUSTOM_GROUP, EXPENSE_GROUPS, INCOME_GROUPS, MERCHANTS, MerchantDef, TransactionKind, normalizeText, softHyphenate,
 } from '@/lib/categories';
@@ -154,7 +155,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
 
   return createPortal(
     <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/20' : 'bg-black/50'}`} onClick={onClose} aria-hidden="true" />
+      <ModalBackdrop onClick={onClose} />
 
       {/* La animación de entrada va en el contenedor para no pisar el transform del arrastre */}
       <div data-drag-close className="relative z-10 w-full sm:max-w-lg animate-fade-in-up">

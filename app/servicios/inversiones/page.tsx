@@ -30,6 +30,7 @@ import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
+import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 const nameOf = (inv: Investment) => kindOf(inv) === 'cdt' ? `CDT ${inv.bank}` : inv.note ? `${inv.note}` : inv.bank;
 
 export default function InversionesPage() {
@@ -391,7 +392,7 @@ export default function InversionesPage() {
 
       {closing && typeof document !== 'undefined' && createPortal(
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-          <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={() => setClosing(null)} aria-hidden="true" />
+          <ModalBackdrop onClick={() => setClosing(null)} />
           <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-6 ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}>
             <h2 className={`font-bold text-lg mb-2 ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>CDT {closing.bank} pagado</h2>
             <p className="text-sm text-text-secondary mb-5">
@@ -419,7 +420,7 @@ export default function InversionesPage() {
 
       {moving && typeof document !== 'undefined' && createPortal(
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-          <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/10' : 'bg-black/40'}`} onClick={() => setMoving(null)} aria-hidden="true" />
+          <ModalBackdrop onClick={() => setMoving(null)} />
           <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-6 space-y-4 ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}>
             <h2 className={`font-bold text-lg ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>
               {moving.mode === 'deposito' ? tr('Depositar en') : moving.mode === 'retiro' ? tr('Retirar de') : kindOf(moving.inv) === 'ahorro' ? tr('Ajustar saldo de') : tr('Actualizar valor de')} {nameOf(moving.inv)}
