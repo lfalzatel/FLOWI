@@ -10,7 +10,7 @@ import { X, Shield, User as UserIcon } from 'lucide-react';
 import Image from 'next/image';
 import { useTheme } from '@/components/ThemeProvider';
 import { updateUserProfile } from '@/lib/firestore';
-import { loadAdminUsers, type AdminUser } from '@/lib/adminUsers';
+import { loadAdminUsers, peekAdminUsers, type AdminUser } from '@/lib/adminUsers';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 // Nombre visible de cada sección de Servicios (mismo texto de su tarjeta) para el resumen de uso
@@ -43,9 +43,9 @@ interface Props {
 export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
   const { theme } = useTheme();
   const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [fromAuth, setFromAuth] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState<AdminUser[]>(() => peekAdminUsers()?.users || []);
+  const [fromAuth, setFromAuth] = useState(() => peekAdminUsers()?.fromAuth ?? true);
+  const [loading, setLoading] = useState(() => !peekAdminUsers());
   const [savingId, setSavingId] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   
@@ -64,7 +64,11 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
 
   const loadUsers = async () => {
     try {
-      const { users: data, fromAuth: ok } = await loadAdminUsers();
+      // Se pinta lo que ya haya (perfiles o la lista anterior) y luego se actualiza
+      const { users: data, fromAuth: ok } = await loadAdminUsers(first => {
+        setUsers(first.users);
+        setLoading(false);
+      });
       setUsers(data);
       setFromAuth(ok);
     } catch (error) {
