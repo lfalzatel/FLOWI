@@ -21,6 +21,7 @@ export interface Transaction {
   business?: boolean;        // "Es del negocio" (Modo negocio); si falta, se deduce de la categoría (lib/business.ts)
   items?: ReceiptItem[];     // productos del recibo escaneado (lib/receiptItems.ts)
   receiptId?: string;        // mismo valor en las partes de una compra repartida por categoría
+  commitmentKey?: string | null; // compromiso del mes que paga este gasto ("r:<recordatorio>", "c:<categoría>"; lib/commitments.ts)
   shared?: SharedInfo | null; // gasto compartido: amount es TU parte (lib/shared.ts)
   sharedLinkId?: string | null; // te lo compartió un amigo de FLOWI (fl_shared_links)
   saleId?: string;           // Mi negocio: une una venta (ingreso) con sus costos (gastos: producto, envío…)

@@ -1,0 +1,50 @@
+// Prueba de unir un gasto con su compromiso (lib/commitments.ts y la campana en lib/reminderDue.ts).
+// Uso: node scripts/test-commitment-link.mjs   (sale con código 1 si alguna falla)
+import { loadTs, tester } from './lib/load-ts.mjs';
+
+const C = await loadTs('lib/commitments.ts');
+const R = await loadTs('lib/reminderDue.ts');
+const { eq, done } = tester();
+const now = new Date('2026-12-10T12:00:00');
+let n = 0;
+const g = (amount, when, category, description, extra = {}) => ({ id: `t${n++}`, userId: 'u', type: 'gasto', amount, category, description, date: new Date(when), ...extra });
+const rem = { id: 'santi', userId: 'u', title: 'Pago Santiago', type: 'monthly', dayOfMonth: 5, active: true, kind: 'payment', amount: 500000 };
+
+// Un recibo guardado como gasto normal (categoría Otros) no cubre el recordatorio
+const recibo = g(577500, '2026-12-01T14:32:00', 'Otros', 'Pago mes de Santiago y pago quincena');
+let s = C.getCommitments([recibo], [rem], [], now);
+eq('sin unir sigue pendiente', s.pending.map(c => c.key), ['r:santi']);
+
+// Sugerencias: el recibo se parece al compromiso por el nombre
+const otro = g(30000, '2026-12-03', 'Mercado', 'Tienda');
+eq('gastos sugeridos, el parecido primero', C.expensesForCommitment(s.pending[0], [otro, recibo]).map(t => t.description), ['Pago mes de Santiago y pago quincena', 'Tienda']);
+eq('compromiso sugerido para el recibo', C.rankCommitmentsFor(s.pending, recibo)[0].key, 'r:santi');
+
+// Unido: queda pagado con el valor del gasto y como gasto fijo
+const unido = { ...recibo, ...C.linkFields(s.pending[0]) };
+eq('campos del enlace', C.linkFields(s.pending[0]), { isFixed: true, commitmentKey: 'r:santi' });
+s = C.getCommitments([unido], [rem], [], now);
+eq('unido ya no está pendiente', s.pending.length, 0);
+eq('aparece en ya pagados', s.paid.map(p => [p.key, p.amount, p.how]), [['r:santi', 577500, 'registrado']]);
+eq('ya unido no se vuelve a sugerir', C.expensesForCommitment({ ...rem, key: 'x', title: 'x', category: '', dueDate: now, amount: 1, exactDate: true, daysLeft: 0 }, [unido]).length, 0);
+
+// Un gasto unido a un compromiso no cubre otro de la misma categoría
+const agua = { id: 'agua', userId: 'u', title: 'Agua', type: 'monthly', dayOfMonth: 8, active: true, kind: 'payment', category: 'Agua' };
+const luz = { id: 'luz', userId: 'u', title: 'Luz', type: 'monthly', dayOfMonth: 8, active: true, kind: 'payment', category: 'Agua' };
+s = C.getCommitments([g(80000, '2026-12-07', 'Agua', 'Factura', { isFixed: true, commitmentKey: 'r:luz' })], [agua, luz], [], now);
+eq('solo cubre el suyo', s.pending.map(c => c.key), ['r:agua']);
+
+// Gasto fijo habitual sin recordatorio (sale del mes pasado), unido con su clave
+const nov = g(1200000, '2026-11-02', 'Arriendo', 'Arriendo apto', { isFixed: true });
+s = C.getCommitments([nov], [], [], now);
+eq('arriendo pendiente', s.pending.map(c => c.key), ['c:arriendo']);
+s = C.getCommitments([nov, g(1200000, '2026-12-02', 'Otros', 'Transferencia', { isFixed: true, commitmentKey: 'c:arriendo' })], [], [], now);
+eq('arriendo pagado al unir', s.pending.length, 0);
+
+// La campana: el gasto unido cuenta como pagado aunque sea de otra categoría
+const due = R.getPendingDue({ ...rem, category: 'Hijos', paidDates: ['2026-11-05'] }, new Date('2026-12-04T09:00:00'), [unido]);
+eq('campana: unido no avisa', due, null);
+const due2 = R.getPendingDue({ ...rem, category: 'Hijos', paidDates: ['2026-11-05'] }, new Date('2026-12-04T09:00:00'), [recibo]);
+eq('campana: sin unir sí avisa', !!due2, true);
+
+done();

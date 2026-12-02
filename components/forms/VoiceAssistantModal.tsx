@@ -34,7 +34,10 @@ import { detectUserLocaleAndCurrency } from '@/lib/geoUtils';
 import { parseMultiVoiceTransaction, ParsedVoiceResult, ParsedVoiceItem, ParsedVoiceCommand, speakText, cleanReminderTitle, appSpeechLang, appSpeechLocale } from '@/lib/voiceParser';
 import { englishDescription, englishToParserText, setVoiceEnglish } from '@/lib/voiceEnglish';
 import { portugueseDescription, portugueseToParserText, setVoicePortuguese } from '@/lib/voicePortuguese';
-import { addExpense, addDebt, addNote, addReminder } from '@/lib/firestore';
+import { addExpense, addDebt, addNote, addReminder, markReminderPaid } from '@/lib/firestore';
+import { useCommitments } from '@/hooks/useCommitments';
+import { Commitment, commitmentWhen, linkFields, rankCommitmentsFor } from '@/lib/commitments';
+import { dateKey } from '@/lib/reminderDue';
 import { correctWithAi, getAiKey, improveWithAi, needsAiHelp, readReceiptWithAi } from '@/lib/aiAssist';
 import { formatCurrency } from '@/lib/format';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
@@ -76,6 +79,8 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const mainPay = mainAcc ? (mainAcc.methods?.[0] || mainAcc.name) : undefined;
   const { canAdd } = usePlan();
   const { transactions } = useData();
+  // Compromisos del mes que faltan por pagar: el recibo puede ser el pago de uno de ellos
+  const { pending: pendingCommitments } = useCommitments(transactions);
   // Captura de movimientos del banco (varios a la vez) en vez de un recibo
   const [readKind, setReadKind] = useState<'recibo' | 'movimientos'>('recibo');
   const { allCategories } = useCategories();
@@ -714,6 +719,9 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
             });
           }
         } else {
+          // "Es un gasto fijo" con el compromiso que paga: queda unido y el compromiso pasa a pagado
+          const paysKey = tx.type === 'gasto' && tx.isFixed ? (tx as any)._commitmentKey as string | undefined : undefined;
+          const pays: Commitment | undefined = paysKey ? pendingCommitments.find(c => c.key === paysKey) : undefined;
           await addExpense({
             userId: user.uid,
             amount: tx.amount,
@@ -727,7 +735,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
             ...(tx.merchant ? { merchant: tx.merchant } : {}),
             ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
             ...(tx.type === 'gasto' && tx.items?.length ? { items: tx.items } : {}),
+            ...(pays ? linkFields(pays) : {}),
           });
+          if (pays?.reminder?.id) {
+            await markReminderPaid(pays.reminder.id, dateKey(pays.dueDate)).catch(err => console.error('Error marking reminder as paid:', err));
+          }
         }
       }
 
@@ -1347,6 +1359,55 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                             </div>
                           </div>
                         )}
+                        {res.type === 'gasto' && !(res as any)._split && (() => {
+                          // Gasto fijo: al leer un recibo del banco se puede decir qué compromiso del mes paga
+                          const options = res.isFixed ? rankCommitmentsFor(pendingCommitments, {
+                            amount: res.amount || 0, category: res.category, description: res.description, merchant: res.merchant,
+                            date: res.date ? new Date(`${res.date}T12:00:00`) : new Date(),
+                          }).slice(0, 5) : [];
+                          const chosen = (res as any)._commitmentKey as string | undefined;
+                          return (
+                            <div className={`space-y-1.5 p-2 border normal-case ${res.isFixed ? 'border-orange-400/40 bg-orange-500/5' : 'border-white/10'} ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                              <button type="button" role="switch" aria-checked={!!res.isFixed}
+                                      onClick={() => { handleUpdateItem(idx, 'isFixed', !res.isFixed); if (res.isFixed) handleUpdateItem(idx, '_commitmentKey', undefined); }}
+                                      className="w-full flex items-center justify-between gap-2 text-left">
+                                <span className="min-w-0">
+                                  <span className="block text-[11px] font-bold text-text-primary">📌 {tr('Es un gasto fijo')}</span>
+                                  <span className="block text-[10px] text-text-muted leading-snug">{tr('Arriendo, servicios, cuotas… lo que pagas cada mes.')}</span>
+                                </span>
+                                <span className={`relative w-9 h-5 shrink-0 rounded-full transition-colors ${res.isFixed ? 'bg-orange-400' : 'bg-white/20'}`}>
+                                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${res.isFixed ? 'left-[18px]' : 'left-0.5'}`} />
+                                </span>
+                              </button>
+                              {res.isFixed && options.length > 0 && (
+                                <div className="space-y-1">
+                                  <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">{tr('¿Qué compromiso pagaste?')}</span>
+                                  <div className="space-y-1">
+                                    {options.map(c => {
+                                      const on = chosen === c.key;
+                                      return (
+                                        <button key={c.key} type="button" onClick={() => handleUpdateItem(idx, '_commitmentKey', on ? undefined : c.key)}
+                                                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left border transition-colors ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${on ? 'border-accent bg-accent/15' : 'border-white/10 hover:bg-white/5'}`}>
+                                          <span className={`w-3.5 h-3.5 shrink-0 rounded-full border flex items-center justify-center ${on ? 'border-accent bg-accent' : 'border-white/30'}`}>
+                                            {on && <Check className="w-2.5 h-2.5 text-white" />}
+                                          </span>
+                                          <span className="flex-1 min-w-0">
+                                            <span className={`block text-[11px] font-semibold truncate ${on ? 'text-accent' : 'text-text-primary'}`}>{c.title}</span>
+                                            <span className="block text-[10px] text-text-muted">{commitmentWhen(c)}</span>
+                                          </span>
+                                          {c.amount ? <span className="text-[11px] font-semibold text-text-secondary shrink-0">{formatCurrency(c.amount, profile?.currency || 'COP')}</span> : null}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                  <span className="block text-[10px] text-text-muted leading-snug">
+                                    {chosen ? tr('Al guardar, ese compromiso queda pagado.') : tr('Escoge uno para que quede pagado, o déjalo así si es otro gasto fijo.')}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                         {res.type === 'gasto' && (res.amount || 0) > 0 && user && !user.isAnonymous && (
                           <button type="button" onClick={() => setSendIdx(idx)}
                                   className="flex items-center gap-1.5 text-[11px] font-semibold text-accent normal-case">

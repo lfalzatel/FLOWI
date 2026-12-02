@@ -113,6 +113,12 @@ function isCoveredByExpense(r: Reminder, occurrence: Date, transactions: Transac
   const merchant = r.merchant ? normalize(r.merchant) : '';
   return transactions.some(t => {
     if (t.type !== 'gasto') return false;
+    // Unido a mano a este recordatorio ("Elegir un gasto que ya registré" o al guardar el recibo)
+    if (r.id && t.commitmentKey === `r:${r.id}`) {
+      const at = toDate(t.date)?.getTime() ?? 0;
+      return at >= from && at <= to;
+    }
+    if (t.commitmentKey) return false; // ya paga otro compromiso
     const byMerchant = !!merchant && (normalize(t.merchant || '') === merchant || normalize(t.category || '') === merchant);
     if (merchant && !byMerchant) return false;
     if (!byMerchant && normalize(t.category || '') !== category) return false;
