@@ -937,7 +937,7 @@ export default function ConfigPage() {
             </button>
 
             {/* Idioma: rotulado en los dos idiomas para que se encuentre aunque la app esté en el otro */}
-            <div data-tour="set-idioma" className={`w-full flex items-center justify-between gap-3 p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div data-tour="set-idioma" className={`w-full p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
               <div className="flex items-center gap-3 min-w-0">
                 <div className={`w-8 h-8 shrink-0 flex items-center justify-center ${isTechTheme ? 'border border-sky-500/30 rounded-none bg-sky-500/5' : 'rounded-xl bg-sky-500/10'}`}>
                   <Languages className="w-4 h-4 text-sky-400" />
@@ -947,10 +947,11 @@ export default function ConfigPage() {
                   <p className={`text-[10px] normal-case ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{t('Se guarda en este celular')}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 shrink-0 gap-1">
+              {/* Botones debajo del título (al lado se encimaban con el texto en celulares) */}
+              <div className="grid grid-cols-2 gap-1.5 mt-3">
                 {LANGS.map(code => [code, LANG_NAMES[code]] as const).map(([code, name]) => (
                   <button key={code} type="button" onClick={() => setLang(code)} aria-pressed={lang === code}
-                          className={`px-2.5 py-1.5 text-xs font-semibold border normal-case ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${lang === code ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
+                          className={`py-2 text-xs font-semibold border normal-case ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${lang === code ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
                     {name}
                   </button>
                 ))}
