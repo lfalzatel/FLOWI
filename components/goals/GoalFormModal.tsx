@@ -13,6 +13,7 @@ import { useInvestments } from '@/hooks/useInvestments';
 import { investmentValue, kindOf } from '@/lib/investments';
 import { formatCurrency } from '@/lib/format';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
+import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 
 // Montos con separador de miles mientras se escribe ("1.500.000")
 export const formatAmountInput = (value: number | string) => {
@@ -135,16 +136,16 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
             <div className="grid grid-cols-2 gap-3" data-tour="goal-amounts">
               <div>
                 <label htmlFor="goal-target" className={labelClass}>{tr('Valor de la meta')}</label>
-                <input autoComplete="off" id="goal-target" type="text" inputMode="numeric" placeholder={`${sym} 0`} value={target}
-                       onChange={(e) => setTarget(formatAmountInput(e.target.value))} className={`${inputClass} font-bold`} required />
+                <CalcAmountInput id="goal-target" placeholder={`${sym} 0`} value={target} isTech={isTechTheme} label={tr('Valor de la meta')} required
+                       onType={(raw) => setTarget(formatAmountInput(raw))} onValue={(n) => setTarget(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className={`${inputClass} font-bold`} />
               </div>
               <div>
                 <label htmlFor="goal-saved" className={labelClass}>{tr('Ya tengo ahorrado')}</label>
                 {linkedInv ? (
                   <div className={`${inputClass} text-text-secondary`}>{formatCurrency(Math.round(investmentValue(linkedInv).value), 'COP')}</div>
                 ) : (
-                  <input autoComplete="off" id="goal-saved" type="text" inputMode="numeric" placeholder={`${sym} 0`} value={saved}
-                         onChange={(e) => setSaved(formatAmountInput(e.target.value))} className={inputClass} />
+                  <CalcAmountInput id="goal-saved" placeholder={`${sym} 0`} value={saved} isTech={isTechTheme} label={tr('Ya tengo ahorrado')}
+                         onType={(raw) => setSaved(formatAmountInput(raw))} onValue={(n) => setSaved(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className={inputClass} />
                 )}
               </div>
             </div>

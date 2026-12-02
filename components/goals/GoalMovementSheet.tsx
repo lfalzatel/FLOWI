@@ -9,6 +9,7 @@ import { Goal, addGoalMovement } from '@/lib/firestore';
 import { formatCurrency } from '@/lib/format';
 import { formatAmountInput, parseAmountInput } from './GoalFormModal';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
+import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 
 interface Props {
   goal: Goal;
@@ -94,8 +95,9 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
               </label>
               <div className="relative">
                 <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}><CurrencySign /></span>
-                <input autoComplete="off" id="goal-move-amount" type="text" inputMode="numeric" placeholder="0" autoFocus value={amount}
-                       onChange={(e) => setAmount(formatAmountInput(e.target.value))}
+                <CalcAmountInput id="goal-move-amount" prefix="" placeholder="0" value={amount} isTech={isTechTheme}
+                       label={mode === 'ahorro' ? tr('¿Cuánto apartaste?') : tr('¿Cuánto sacaste?')}
+                       onType={(raw) => setAmount(formatAmountInput(raw))} onValue={(n) => setAmount(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput}
                        className={`w-full bg-glass border py-3 pl-10 pr-4 text-3xl font-bold text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />
               </div>
               {tooMuch && <p className="text-[11px] text-[var(--red)] mt-1.5">{tr('No puedes retirar más de lo que llevas ahorrado.')}</p>}
