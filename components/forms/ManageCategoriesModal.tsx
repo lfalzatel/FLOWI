@@ -294,7 +294,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   {searchQuery && (
                     <button 
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2 p-1 hover:opacity-80 text-text-muted hover:text-white transition"
+                      className="absolute right-2 p-1 hover:opacity-80 text-text-muted hover:text-text-primary transition"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -344,7 +344,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   >
                     {tr('Expandir')}
                   </button>
-                  <span className="text-white/20">|</span>
+                  <span className="text-text-muted/50">|</span>
                   <button 
                     onClick={() => toggleExpandAll(false)}
                     className={`px-1.5 py-0.5 transition ${isTechTheme ? 'text-accent/70 hover:text-accent' : 'text-text-muted hover:text-text-primary'}`}
@@ -514,7 +514,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
           <div className="flex-1 overflow-y-auto p-6 sm:p-8">
             <form onSubmit={handleSubmit} className="max-w-2xl mx-auto space-y-6">
               <div>
-                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-white/70'}`}>
+                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`}>
                   {tr('Nombre de la Categoría')}
                 </label>
                 <input autoComplete="off"
@@ -524,7 +524,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   className={`w-full px-4 py-3 text-sm focus:outline-none transition-colors ${
                     isTechTheme 
                       ? 'bg-black border border-accent/40 text-accent focus:border-accent font-mono' 
-                      : 'bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/20 focus:border-[#D10074]'
+                      : 'bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-[#D10074]'
                   }`}
                   placeholder={tr('Ej. Comida para la mascota, Streaming, Gimnasio')}
                   required
@@ -532,10 +532,10 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
               </div>
 
               <div>
-                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-white/70'}`}>
+                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`}>
                   {tr('Color Representativo')}
                 </label>
-                <div className="flex flex-wrap gap-2.5 p-3 border border-white/10 rounded-2xl bg-black/20">
+                <div className="flex flex-wrap gap-2.5 p-3 border border-glass-border rounded-2xl bg-glass">
                   {COLORS.map(c => (
                     <button
                       key={c}
@@ -545,7 +545,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         !isTechTheme && 'rounded-full'
                       } ${
                         color === c 
-                          ? (isTechTheme ? 'scale-110 ring-2 ring-accent ring-offset-2 ring-offset-black' : 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-[#0A0A0F]') 
+                          ? (isTechTheme ? 'scale-110 ring-2 ring-accent ring-offset-2 ring-offset-black' : 'scale-110 ring-2 ring-text-primary ring-offset-2 ring-offset-transparent') 
                           : 'hover:scale-110 opacity-80 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: c }}
@@ -557,13 +557,13 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
               </div>
 
               <div>
-                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-white/70'}`}>
+                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`}>
                   {tr('Seleccionar Icono')}
                 </label>
                 
-                <div className="flex flex-col sm:flex-row gap-3 h-64 border border-white/10 rounded-2xl overflow-hidden bg-black/30">
+                <div className="flex flex-col sm:flex-row gap-3 h-64 border border-glass-border rounded-2xl overflow-hidden bg-glass">
                   {/* Pestañas de Iconos */}
-                  <div className="w-full sm:w-2/5 flex sm:flex-col gap-1 overflow-x-auto sm:overflow-y-auto p-2 border-b sm:border-b-0 sm:border-r border-white/10 select-none scrollbar-none">
+                  <div className="w-full sm:w-2/5 flex sm:flex-col gap-1 overflow-x-auto sm:overflow-y-auto p-2 border-b sm:border-b-0 sm:border-r border-glass-border select-none scrollbar-none">
                     {Object.keys(CATEGORIZED_ICONS).map((tab) => (
                       <button
                         key={tr(tab)}
@@ -572,7 +572,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         className={`px-3 py-2 text-left text-xs font-bold transition-all truncate whitespace-nowrap ${
                           activeTab === tab
                             ? (isTechTheme ? 'text-black bg-accent' : 'text-accent bg-accent/10 rounded-lg')
-                            : (isTechTheme ? 'text-accent/60 hover:text-accent hover:bg-accent/5' : 'text-white/50 hover:text-white hover:bg-white/5 rounded-lg')
+                            : (isTechTheme ? 'text-accent/60 hover:text-accent hover:bg-accent/5' : 'text-text-muted hover:text-text-primary hover:bg-white/5 rounded-lg')
                         }`}
                       >
                         {tab}
@@ -589,7 +589,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         onClick={() => setIcon(i)}
                         className={`aspect-square flex items-center justify-center text-xl transition-all ${!isTechTheme && 'rounded-xl'} ${
                           icon === i 
-                            ? (isTechTheme ? 'bg-accent/30 border-2 border-accent scale-105' : 'bg-white/20 border-2 border-white scale-105') 
+                            ? (isTechTheme ? 'bg-accent/30 border-2 border-accent scale-105' : 'bg-accent/20 border-2 border-accent scale-105') 
                             : (isTechTheme ? 'bg-white/5 hover:bg-accent/10 hover:border hover:border-accent/40' : 'bg-white/5 hover:bg-white/10')
                         }`}
                       >
@@ -608,7 +608,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                   className={`flex-1 py-3.5 font-bold transition-all ${
                     isTechTheme
                       ? 'border border-white/30 text-white hover:bg-white/10 uppercase tracking-wide'
-                      : 'bg-white/10 text-white rounded-xl hover:bg-white/20'
+                      : 'bg-glass border border-glass-border text-text-primary rounded-xl hover:border-accent/50'
                   }`}
                 >
                   {tr('Cancelar')}

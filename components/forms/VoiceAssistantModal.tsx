@@ -797,7 +797,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/95 backdrop-blur-md p-6 text-center"
+              className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-card backdrop-blur-md p-6 text-center"
             >
               <motion.div
                 initial={{ scale: 0, rotate: -45 }}
@@ -807,8 +807,8 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               >
                 <Check className="w-10 h-10 stroke-[3]" />
               </motion.div>
-              <h3 className="text-2xl font-bold text-white mb-1">{tr('¡Registrado con Éxito! 🎉')}</h3>
-              <p className="text-emerald-400 text-sm font-medium">{tr('Tus datos financieros fueron guardados')}</p>
+              <h3 className="text-2xl font-bold text-text-primary mb-1">{tr('¡Registrado con Éxito! 🎉')}</h3>
+              <p className="text-emerald-500 text-sm font-medium">{tr('Tus datos financieros fueron guardados')}</p>
             </motion.div>
           )}
         </AnimatePresence>
