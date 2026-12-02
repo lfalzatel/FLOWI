@@ -62,6 +62,7 @@ import { BizLinksProvider } from '@/components/BizLinksProvider';
 import { InAppNotificationProvider } from '@/hooks/useInAppNotifications';
 import { ReminderWatcher } from '@/components/reminders/ReminderWatcher';
 import { SmartAlertWatcher } from '@/components/alerts/SmartAlertWatcher';
+import { PlayRenewalWatcher } from '@/components/plans/PlayRenewalWatcher';
 import { AppGestures } from '@/components/layout/AppGestures';
 import { NotificationPrompter } from '@/components/notifications/NotificationPrompter';
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher';
@@ -104,6 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <NavTracker />
               <ReminderWatcher />
               <SmartAlertWatcher />
+              <PlayRenewalWatcher />
               <AppGestures />
               <NotificationPrompter />
               <UpdateWatcher />

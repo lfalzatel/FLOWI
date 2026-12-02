@@ -43,7 +43,11 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
     setMessage(null);
     try {
       const r = await buyWithPlay(selected, user.uid);
-      if (r) setMessage({ ok: true, text: tr('¡Listo! Ya tienes FLOWI Premium.') });
+      if (r) {
+        setMessage({ ok: true, text: tr('¡Listo! Ya tienes FLOWI Premium.') });
+        // Sube a la tarjeta con el plan y lo desbloqueado
+        setTimeout(() => document.getElementById('plan-actual')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600);
+      }
     } catch (e) {
       console.error('Pago Google Play:', e);
       setMessage({ ok: false, text: tr('No se pudo completar el pago con Google Play. Si se hizo el cobro, Premium se activa solo en unos minutos.') });
@@ -68,6 +72,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
   const label = (id: string) => (PLAY_PRODUCTS.find(p => p.productId === id)?.plan === 'anual' ? tr('Anual') : tr('Mensual'));
   return (
     <>
+      {premium && <p className="text-xs font-semibold text-text-secondary text-center">{tr('¿Quieres cambiar de plan?')}</p>}
       <div className="grid grid-cols-2 gap-2" data-tour="plans-options">
         {PLAY_PRODUCTS.map(prod => {
           const price = prices.find(p => p.productId === prod.productId);
