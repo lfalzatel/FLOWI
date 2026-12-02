@@ -12,8 +12,21 @@ import { useTheme } from '@/components/ThemeProvider';
 const EVENT = 'flowi:premium-celebrate';
 const SEEN_KEY = 'flowi_premium_seen_until';
 
+const QUIET_KEY = 'flowi_premium_quiet';
+
 export function triggerPremiumCelebration(until?: Date) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: { until: until?.toISOString() } }));
+}
+
+/** Pago recién hecho en esta pantalla: se celebra ya, sin esperar a que cambie el perfil (y sin repetir). */
+export function celebratePremiumPayment(until?: Date) {
+  try { if (until) localStorage.setItem(SEEN_KEY, until.toISOString()); } catch { /* sin almacenamiento */ }
+  triggerPremiumCelebration(until);
+}
+
+/** Renovación automática (Google la cobra sola cada mes o año): alarga Premium sin celebrar. */
+export function quietPremiumRenewal() {
+  try { localStorage.setItem(QUIET_KEY, String(Date.now())); } catch { /* sin almacenamiento */ }
 }
 
 const PERKS = lazyT(() => ([
@@ -82,13 +95,18 @@ export function PremiumCelebration() {
   // Cuando llega un pago nuevo (premiumUntil crece), se celebra una vez en este dispositivo.
   // La primera vez solo se guarda la fecha, para no celebrar un Premium que ya se tenía.
   useEffect(() => {
+    if (!profile) return;
     const raw = (profile as any)?.premiumUntil;
     const until = raw ? (typeof raw.toDate === 'function' ? raw.toDate() : new Date(raw)) : null;
-    if (!until || isNaN(until.getTime())) return;
     try {
       const seen = localStorage.getItem(SEEN_KEY);
+      // Sin Premium pagado: se anota, para celebrar el primer pago (antes solo se celebraba una renovación)
+      if (!until || isNaN(until.getTime())) { if (!seen) localStorage.setItem(SEEN_KEY, 'none'); return; }
       localStorage.setItem(SEEN_KEY, until.toISOString());
-      if (seen && until.getTime() > new Date(seen).getTime() + 60_000 && until > new Date()) triggerPremiumCelebration(until);
+      const before = seen === 'none' ? 0 : seen ? new Date(seen).getTime() : NaN;
+      // Las renovaciones automáticas de Google Play no se celebran cada mes
+      const quiet = Date.now() - Number(localStorage.getItem(QUIET_KEY) || 0) < 5 * 60_000;
+      if (!quiet && !isNaN(before) && until.getTime() > before + 60_000 && until > new Date()) triggerPremiumCelebration(until);
     } catch { /* sin almacenamiento */ }
   }, [profile]);
 
