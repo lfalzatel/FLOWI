@@ -141,10 +141,24 @@ export function getCommitments(
     else if (m === lastMonth) fixedLastMonth.push(t);
   }
 
-  // 1. Pagos fijos del mes pasado, agrupados por categoría (dos facturas de Claro = un compromiso)
+  // 1. Pagos fijos del mes pasado, agrupados por categoría (dos facturas de Claro = un compromiso).
+  // Excepción: si en la misma categoría hay pagos con nombres distintos (Arriendo apto 101, Arriendo
+  // local, Arriendo finca), cada nombre es su propio compromiso y se paga por separado.
+  const descKey = (t: Transaction) => {
+    const d = normalize(t.description?.trim() || '');
+    return d && d !== normalize(t.category || '') ? d : '';
+  };
+  const namesByCat = new Map<string, Set<string>>();
+  for (const t of fixedLastMonth) {
+    const c = normalize(t.category || 'otros');
+    if (!namesByCat.has(c)) namesByCat.set(c, new Set());
+    namesByCat.get(c)!.add(descKey(t));
+  }
+  const splitCat = (c: string) => (namesByCat.get(c)?.size || 0) > 1;
   const byCategory = new Map<string, Group>();
   for (const t of fixedLastMonth) {
-    const key = normalize(t.category || 'otros');
+    const cat = normalize(t.category || 'otros');
+    const key = splitCat(cat) ? `${cat}|${descKey(t)}` : cat;
     const day = toDate(t.date).getDate();
     const tx = { amount: t.amount, words: tokens(t.description) };
     const g = byCategory.get(key);
@@ -154,7 +168,7 @@ export function getCommitments(
       g.words = Array.from(new Set(g.words.concat(tx.words)));
       g.txs.push(tx);
       if (t.merchant) g.merchants.add(normalize(t.merchant));
-      g.title = t.category; // varios pagos en la categoría: se nombra por la categoría
+      if (!splitCat(cat)) g.title = t.category; // varios pagos en la categoría: se nombra por la categoría
     } else {
       byCategory.set(key, { key, category: t.category, title: t.description?.trim() || t.category, amount: t.amount, day, words: tokens(t.category, t.description), txs: [tx], merchants: new Set(t.merchant ? [normalize(t.merchant)] : []) });
     }
@@ -186,6 +200,26 @@ export function getCommitments(
   };
 
   const usedGroups = new Set<string>();
+  // En una categoría con varios compromisos (tres arriendos), un pago de este mes cubre solo el que
+  // se llama igual (o se le parece por el nombre); si ninguno se parece, el de valor más cercano.
+  const takenTx = new Set<Transaction>();
+  // Palabras que distinguen un compromiso de los otros de su categoría ("hogar" en Claro hogar; "Claro" no)
+  const ownWordsOf = (g: Group) => {
+    const others = groups.filter(o => o !== g && normalize(o.category) === normalize(g.category)).flatMap(o => tokens(o.title));
+    return tokens(g.title).filter(w => !tokens(g.category).includes(w) && !others.some(x => sameWord(w, x)));
+  };
+  const findForSplit = (g: Group): Transaction | undefined => {
+    const cat = normalize(g.category);
+    const pool = fixedThisMonth.filter(t => !takenTx.has(t) && normalize(t.category || '') === cat);
+    const own = ownWordsOf(g);
+    const byName = pool.find(t => normalize(t.description || '') === normalize(g.title))
+      ?? pool.find(t => own.length > 0 && tokens(t.description).some(x => own.some(w => sameWord(w, x))));
+    if (byName) return byName;
+    // Sin nombre que se parezca: solo si hay tantos pagos sin nombre como compromisos sin cubrir
+    const unnamed = pool.filter(t => !descKey(t));
+    if (!unnamed.length) return undefined;
+    return unnamed.sort((a, b) => Math.abs(a.amount - g.amount) - Math.abs(b.amount - g.amount))[0];
+  };
   // 2. Recordatorios de pago con vencimiento este mes
   const dueReminders: { r: Reminder; due: Date; words: string[]; group?: Group }[] = [];
   for (const r of reminders) {
@@ -221,7 +255,12 @@ export function getCommitments(
     const mer = r.merchant ? normalize(r.merchant) : '';
     const group = sameTitle
       ?? (mer ? groups.find(g => g.merchants.has(mer) || normalize(g.category) === mer) : undefined)
-      ?? (!mer && r.category ? groups.find(g => normalize(g.category) === normalize(r.category!)) : undefined)
+      ?? (!mer && r.category ? (() => {
+        const inCat = groups.filter(g => normalize(g.category) === normalize(r.category!) && !dueReminders.some(x => x.group === g));
+        const own = tokens(r.title).filter(w => !tokens(r.category).includes(w));
+        return inCat.find(g => own.some(w => ownWordsOf(g).some(x => sameWord(w, x)))) ?? inCat[0]
+          ?? groups.find(g => normalize(g.category) === normalize(r.category!));
+      })() : undefined)
       ?? (!mer && !r.category ? groups.find(g => matches(undefined, words, g.category, g.words)) : undefined);
     dueReminders.push({ r, due, words, group });
   }
@@ -269,10 +308,14 @@ export function getCommitments(
     const linkedTx = linked.get(key) ?? (group ? linked.get(`c:${group.key}`) : undefined);
     const coveringTx = r.merchant ? fixedThisMonth.find(merchantPaid) : shared
       ? fixedThisMonth.find(t => normalize(t.category) === normalize(group!.category) && tokens(t.description).some(x => ownWords.some(w => sameWord(w, x))))
+      : r.category && group && splitCat(normalize(r.category))
+        // Varios compromisos en la categoría (tres arriendos): solo cubre el pago de su arriendo
+        ? (fixedThisMonth.find(t => !takenTx.has(t) && normalize(t.category || '') === normalize(r.category!) && normalize(t.description || '') === normalize(r.title)) ?? findForSplit(group))
       : r.category
         ? fixedThisMonth.find(t => normalize(t.category) === normalize(r.category!)
             || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(r.title)))
         : findPaidThisMonth(undefined, words) || (group ? findPaidThisMonth(group.category, group.words) : undefined);
+    if (coveringTx) takenTx.add(coveringTx);
     if (linkedTx || marked || coveringTx) {
       addPaid({ key, title: r.title, category: r.category || group?.category || '', dueDate: due }, linkedTx ?? (marked ? undefined : coveringTx), amount);
       continue;
@@ -290,7 +333,9 @@ export function getCommitments(
   for (const g of groups) {
     if (usedGroups.has(g.key)) continue;
     const key = `c:${g.key}`;
-    const paidTx = linked.get(key) ?? findPaidThisMonth(g.category, g.words);
+    const split = splitCat(normalize(g.category));
+    const paidTx = linked.get(key) ?? (split ? findForSplit(g) : findPaidThisMonth(g.category, g.words));
+    if (paidTx) takenTx.add(paidTx);
     if (paidTx) { addPaid({ key, title: g.title, category: g.category, dueDate: dayInMonth(year, month, g.day) }, paidTx, g.amount); continue; }
     if (skipped.includes(skipEntry(thisMonth, key))) continue;
     const due = dayInMonth(year, month, g.day);
