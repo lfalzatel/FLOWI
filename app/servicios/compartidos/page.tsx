@@ -7,7 +7,6 @@ import { ChevronLeft, ChevronDown, Users, Plus, MessageCircle, Check, HandCoins 
 import { SharedPaymentModal } from '@/components/shared/SharedPaymentModal';
 import { IncomingShared } from '@/components/shared/IncomingShared';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { Header } from '@/components/layout/Header';
@@ -24,8 +23,6 @@ import { Sheet } from '@/components/ui';
 // Gastos compartidos: el saldo con cada persona (quién te debe y a quién le debes) a partir de los gastos
 // que marcaste como compartidos. "Ya me pagó" / "Ya le pagué" los salda; "Cobrar" arma el mensaje de WhatsApp.
 export default function CompartidosPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
@@ -78,8 +75,8 @@ export default function CompartidosPage() {
     setAskAccount({ entries, toMe, amount, name });
   };
 
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
-  const btn = isTech ? 'rounded-none' : 'rounded-xl';
+  const box = 'rounded-2xl t-sq';
+  const btn = 'rounded-xl t-sq';
 
   const PersonCard = ({ b }: { b: PersonBalance<Transaction> }) => {
     const isOpen = open === b.key;
@@ -90,7 +87,7 @@ export default function CompartidosPage() {
       <li className={`glass-card overflow-hidden ${box}`}>
         <button type="button" onClick={() => setOpen(isOpen ? null : b.key)} aria-expanded={isOpen}
                 className="w-full flex items-center gap-3 p-3 text-left">
-          <div className={`w-10 h-10 flex items-center justify-center shrink-0 font-bold text-sm ${isTech ? 'rounded-none border border-accent/30 text-accent' : 'rounded-full bg-orange-500/15 text-orange-400'}`}>
+          <div className={`w-10 h-10 flex items-center justify-center shrink-0 font-bold text-sm rounded-full bg-orange-500/15 text-orange-400 t-soft t-acc`}>
             {b.name.charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
@@ -135,7 +132,7 @@ export default function CompartidosPage() {
                   {/* Abonar (o ver los abonos de uno ya saldado) */}
                   <button type="button" onClick={() => setPaying({ tx: e.tx, index: e.index })}
                           aria-label={e.settled ? tr('Ver abonos') : tr('Registrar abono')}
-                          className={`h-7 px-2 flex items-center gap-1 border shrink-0 text-[11px] font-semibold ${isTech ? 'rounded-none' : 'rounded-full'} ${e.settled ? 'border-accent bg-accent/20 text-accent' : 'border-accent/40 text-accent'}`}>
+                          className={`h-7 px-2 flex items-center gap-1 border shrink-0 text-[11px] font-semibold rounded-full t-sq ${e.settled ? 'border-accent bg-accent/20 text-accent' : 'border-accent/40 text-accent'}`}>
                     {e.settled ? <Check className="w-3.5 h-3.5" /> : <><HandCoins className="w-3.5 h-3.5" /> {tr('Abonar')}</>}
                   </button>
                  </div>
@@ -194,13 +191,13 @@ export default function CompartidosPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Gastos compartidos')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Gastos compartidos')}</h1>
             <p className="text-xs text-text-muted">{tr('Quién te debe, a quién le debes y cobra con un mensaje.')}</p>
           </div>
           <PageTourButton id="compartidos" className="ml-auto" />
@@ -217,10 +214,10 @@ export default function CompartidosPage() {
           </div>
         </div>
 
-        <IncomingShared isTech={isTech} />
+        <IncomingShared />
 
         <button type="button" onClick={() => setAdding(true)}
-                className={`w-full py-3 text-sm font-bold inline-flex items-center justify-center gap-2 ${isTech ? 'rounded-none bg-accent/15 border border-accent text-accent uppercase tracking-wider' : 'rounded-xl bg-accent text-white'}`}>
+                className={`w-full py-3 text-sm font-bold inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-white t-cta t-wide`}>
           <Plus className="w-4 h-4" /> {tr('Nuevo gasto compartido')}
         </button>
 
