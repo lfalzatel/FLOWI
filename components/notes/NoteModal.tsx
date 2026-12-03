@@ -3,7 +3,6 @@ import { tr } from '@/lib/i18n';
 import { useState, useEffect, useRef } from 'react';
 import { X, Check, Palette, Trash2, Copy } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 import { addNote, updateNote, deleteNote, Note } from '@/lib/firestore';
 import { speakText } from '@/lib/voiceParser';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
@@ -29,8 +28,6 @@ const PREDEFINED_COLORS = [
 
 export function NoteModal({ note, onClose, onSuccess }: Props) {
   const { user } = useAuth();
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   
   const [title, setTitle] = useState(note?.title || '');
   const [content, setContent] = useState(note?.content || '');
@@ -125,18 +122,18 @@ export function NoteModal({ note, onClose, onSuccess }: Props) {
   };
 
   return (
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200 t-mono`}>
       {/* Backdrop */}
       <ModalBackdrop onClick={onClose} />
 
       {/* Modal */}
       <div 
         className={`w-full max-w-md relative z-10 flex flex-col max-h-[95vh] overflow-hidden animate-fade-in-up glass-dropdown
-                    ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'} 
+                    rounded-3xl t-sq t-dialog 
                     ${color !== 'bg-glass' ? color : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`flex flex-col flex-1 overflow-hidden ${isTechTheme ? 'rounded-none' : 'rounded-3xl'}`}>
+        <div className={`flex flex-col flex-1 overflow-hidden rounded-3xl t-sq`}>
           
           {/* Header */}
           <div className="flex items-center justify-between p-4 pb-2">
@@ -160,7 +157,7 @@ export function NoteModal({ note, onClose, onSuccess }: Props) {
                 </button>
                 {/* Palette Dropdown */}
                 {showPalette && (
-                  <div className={`absolute right-0 top-full mt-2 p-2 flex flex-wrap gap-2 w-48 z-10 glass-dropdown ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+                  <div className={`absolute right-0 top-full mt-2 p-2 flex flex-wrap gap-2 w-48 z-10 glass-dropdown rounded-2xl t-sq`}>
                     {PREDEFINED_COLORS.map(c => (
                       <button 
                         key={c}
@@ -174,7 +171,7 @@ export function NoteModal({ note, onClose, onSuccess }: Props) {
               <button 
                 onClick={handleSave} 
                 disabled={loading}
-                className={`ml-2 px-4 py-1.5 font-bold text-sm ${isTechTheme ? 'bg-accent text-black uppercase rounded-none' : 'bg-text-primary text-deep rounded-full'} hover:opacity-90 disabled:opacity-50`}
+                className={`ml-2 px-4 py-1.5 font-bold text-sm bg-text-primary text-deep rounded-full t-sq t-solid hover:opacity-90 disabled:opacity-50`}
               >
                 {loading ? '...' : note ? tr('Guardar') : tr('Crear')}
               </button>
@@ -189,7 +186,7 @@ export function NoteModal({ note, onClose, onSuccess }: Props) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className={`w-full bg-transparent border-none outline-none text-xl font-bold placeholder-text-muted
-                          ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary font-syne'}`}
+                          t-hi t-mono t-syne`}
             />
             <textarea
               ref={contentRef}
@@ -197,7 +194,7 @@ export function NoteModal({ note, onClose, onSuccess }: Props) {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className={`w-full bg-transparent border-none outline-none resize-none min-h-[200px] text-base placeholder-text-muted
-                          ${isTechTheme ? 'text-white font-mono' : 'text-text-secondary'} leading-relaxed`}
+                          t-bright t-mono leading-relaxed`}
             />
           </div>
         </div>

@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { CalendarCheck, ChevronRight, TrendingDown, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useDebts } from '@/hooks/useDebts';
 import { useDebtTotals } from '@/hooks/useDebtTotals';
 import { formatCurrency } from '@/lib/format';
@@ -19,8 +18,6 @@ type Props =
 
 // Explicación de las tarjetas "Hoy puedes gastar" y "Deudas pendientes" de Inicio
 export function BalanceInfoModal(props: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { onClose } = props;
 
   useEffect(() => {
@@ -32,9 +29,9 @@ export function BalanceInfoModal(props: Props) {
 
   const isToday = props.kind === 'today';
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto p-5 sm:p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50 bg-deep' : 'rounded-3xl'}`}
+      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog t-deep`}
            onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between pb-4 border-b border-glass-border mb-4">
           <div className="flex items-center gap-3">
@@ -42,7 +39,7 @@ export function BalanceInfoModal(props: Props) {
               {isToday ? <CalendarCheck className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
             </div>
             <div>
-              <h3 className={`font-bold ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-lg text-text-primary'}`}>
+              <h3 className={`font-bold text-lg t-title`}>
                 {isToday ? tr('Hoy puedes gastar') : tr('Deudas pendientes')}
               </h3>
               <p className="text-xs text-text-muted">{isToday ? 'Cómo se calcula tu cuota de hoy' : 'Lo que te falta por pagar'}</p>
@@ -54,7 +51,7 @@ export function BalanceInfoModal(props: Props) {
         </div>
 
         {props.kind === 'today'
-          ? <TodayContent today={props.today} currency={props.currency} isTechTheme={isTechTheme} />
+          ? <TodayContent today={props.today} currency={props.currency} />
           : <DebtsContent balance={props.balance} currency={props.currency} onClose={onClose} />}
       </div>
     </div>,
@@ -82,7 +79,7 @@ function Row({ label, hint, value, sign, strong, tone }: { label: string; hint?:
   );
 }
 
-function TodayContent({ today, currency, isTechTheme }: { today: DailyBudget; currency?: string; isTechTheme: boolean }) {
+function TodayContent({ today, currency }: { today: DailyBudget; currency?: string }) {
   const f = (n: number) => formatCurrency(n, currency);
   const over = today.remainingToday < 0;
   const freeNow = today.freeAtStartOfDay - today.spentToday; // ingresos − gastos del mes − compromisos
@@ -98,9 +95,9 @@ function TodayContent({ today, currency, isTechTheme }: { today: DailyBudget; cu
 
   return (
     <div className="space-y-4">
-      <div className={`p-4 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'} ${over ? 'bg-red-500/10 border border-red-500/20' : 'bg-accent/10 border border-accent/20'}`}>
+      <div className={`p-4 rounded-2xl t-sq ${over ? 'bg-red-500/10 border border-red-500/20' : 'bg-accent/10 border border-accent/20'}`}>
         <p className={`text-xs font-bold uppercase tracking-wider ${over ? 'text-red-400' : 'text-accent'}`}>{over ? 'Hoy te pasaste' : 'Te queda para hoy'}</p>
-        <p className={`text-3xl font-bold mt-1 ${over ? 'text-red-400' : 'text-accent'} ${isTechTheme ? '' : 'font-syne'}`}><AnimatedNumber value={Math.abs(today.remainingToday)} format={f} /></p>
+        <p className={`text-3xl font-bold mt-1 ${over ? 'text-red-400' : 'text-accent'} t-syne`}><AnimatedNumber value={Math.abs(today.remainingToday)} format={f} /></p>
         <p className="text-xs text-text-secondary mt-1">
           {over
             ? tr('Tu cuota de hoy era {a} y llevas {b}. Lo que te pasaste se descuenta de los próximos días.', { a: f(today.todayAllowance), b: f(today.spentToday) })
@@ -114,7 +111,7 @@ function TodayContent({ today, currency, isTechTheme }: { today: DailyBudget; cu
       {today.todayItems?.length > 0 && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">{tr('Lo que gastaste hoy')}</p>
-          <div className={`divide-y divide-glass-border border border-glass-border ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+          <div className={`divide-y divide-glass-border border border-glass-border rounded-2xl t-sq`}>
             {today.todayItems.map((it, i) => (
               <div key={i} className="flex items-center gap-2 px-3 py-2">
                 <span className="flex-1 min-w-0">

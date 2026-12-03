@@ -4,7 +4,6 @@ import { tr, lazyT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Volume2, VolumeX, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { startOpenRouterConnect } from '@/lib/aiAssist';
 import { speechText } from '@/lib/speech';
 
@@ -37,8 +36,6 @@ const VOICE_KEY = 'flowi_ai_guide_voice';
 
 
 export function AiConnectGuide({ onClose }: { onClose: () => void }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const [i, setI] = useState(0);
   const [voice, setVoice] = useState(() => { try { return localStorage.getItem(VOICE_KEY) !== 'false'; } catch { return true; } });
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -78,11 +75,11 @@ export function AiConnectGuide({ onClose }: { onClose: () => void }) {
   };
 
   if (typeof document === 'undefined') return null;
-  const btn = isTech ? 'rounded-none font-mono uppercase text-xs tracking-wider' : 'rounded-xl text-sm';
+  const btn = 'rounded-xl text-sm t-sq t-mono t-up t-xs t-wide';
   return createPortal(
-    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-4 t-mono`}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-      <div className={`relative w-full max-w-sm p-5 animate-fade-in-up glass-dropdown ${isTech ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}>
+      <div className={`relative w-full max-w-sm p-5 animate-fade-in-up glass-dropdown rounded-3xl t-sq t-dialog`}>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] uppercase tracking-wider text-text-muted">Paso {i + 1} de {STEPS.length}</span>
           <div className="flex items-center gap-1">
@@ -99,10 +96,10 @@ export function AiConnectGuide({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="text-4xl mb-2" aria-hidden="true">{step.emoji}</div>
-        <h3 className={`text-base font-bold text-text-primary mb-1.5 ${isTech ? 'uppercase tracking-wide' : 'font-syne'}`}>{step.title}</h3>
+        <h3 className={`text-base font-bold text-text-primary mb-1.5 t-wide t-syne t-up`}>{step.title}</h3>
         <p className="text-sm text-text-secondary leading-relaxed">{step.text}</p>
         {step.tip && (
-          <p className={`mt-3 inline-block text-xs font-bold px-2.5 py-1 bg-accent/15 text-accent border border-accent/40 ${isTech ? 'rounded-none' : 'rounded-full'}`}>{step.tip}</p>
+          <p className={`mt-3 inline-block text-xs font-bold px-2.5 py-1 bg-accent/15 text-accent border border-accent/40 rounded-full t-sq`}>{step.tip}</p>
         )}
 
         <div className="flex justify-center gap-1.5 my-4" aria-hidden="true">
@@ -116,12 +113,12 @@ export function AiConnectGuide({ onClose }: { onClose: () => void }) {
           </button>
           {last ? (
             <button type="button" onClick={connect}
-                    className={`py-3 font-bold ${isTech ? 'bg-accent/20 border border-accent text-accent' : `bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`} ${btn}`}>
+                    className={`py-3 font-bold t-cta t-on-accent ${btn}`}>
               {tr('Conectar ahora')}
             </button>
           ) : (
             <button type="button" onClick={() => setI(i + 1)}
-                    className={`py-3 font-bold flex items-center justify-center gap-1 ${isTech ? 'bg-accent/20 border border-accent text-accent' : `bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`} ${btn}`}>
+                    className={`py-3 font-bold flex items-center justify-center gap-1 t-cta t-on-accent ${btn}`}>
               Siguiente <ChevronRight className="w-4 h-4" />
             </button>
           )}

@@ -2,7 +2,6 @@
 import { tr } from '@/lib/i18n';
 import { useRef, useState } from 'react';
 import { Check, Copy, ImagePlus, Loader2, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { DONATION_KEYS } from '@/lib/donations';
@@ -13,8 +12,6 @@ import { Sheet } from '@/components/ui';
 
 // Pagar un plan por transferencia (Bre-B) y enviar el comprobante para que el administrador lo active.
 export function ManualPayModal({ plan: initialPlan, onClose }: { plan: PlanOption['id']; onClose: () => void }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user, profile } = useAuth();
   const [planId, setPlanId] = useState(initialPlan);
   const [image, setImage] = useState<string | null>(null);
@@ -50,7 +47,7 @@ export function ManualPayModal({ plan: initialPlan, onClose }: { plan: PlanOptio
   };
 
   if (typeof document === 'undefined') return null;
-  const btn = isTech ? 'rounded-none uppercase text-xs tracking-wider' : 'rounded-xl text-sm';
+  const btn = 'rounded-xl text-sm t-sq t-up t-xs t-wide';
   return (
     <Sheet variant="dialog" showClose onClose={onClose} z={120} className="max-w-md max-h-[90dvh] overflow-y-auto space-y-4"
            title={<span className="text-base">{tr('Pagar por transferencia')}</span>}
@@ -61,7 +58,7 @@ export function ManualPayModal({ plan: initialPlan, onClose }: { plan: PlanOptio
             <div className="text-4xl">✅</div>
             <p className="text-sm font-bold text-text-primary">{tr('¡Recibimos tu comprobante!')}</p>
             <p className="text-xs text-text-secondary leading-relaxed">{tr('Lo revisamos y activamos tu Premium, normalmente el mismo día. Verás el estado en esta página.')}</p>
-            <button type="button" onClick={onClose} className={`w-full py-3 font-bold bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} ${btn}`}>{tr('Entendido')}</button>
+            <button type="button" onClick={onClose} className={`w-full py-3 font-bold bg-accent t-on-accent ${btn}`}>{tr('Entendido')}</button>
           </div>
         ) : (
           <>
@@ -71,7 +68,7 @@ export function ManualPayModal({ plan: initialPlan, onClose }: { plan: PlanOptio
               <div className="grid grid-cols-3 gap-2">
                 {PLANS.map(p => (
                   <button key={p.id} type="button" onClick={() => setPlanId(p.id)}
-                          className={`p-2 text-center border ${isTech ? 'rounded-none' : 'rounded-xl'} ${p.id === planId ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
+                          className={`p-2 text-center border rounded-xl t-sq ${p.id === planId ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
                     <span className="block text-[10px] text-text-secondary">{p.label}</span>
                     <span className={`block text-sm font-bold ${p.id === planId ? 'text-accent' : 'text-text-primary'}`}>{formatCurrency(p.price, 'COP')}</span>
                   </button>
@@ -85,7 +82,7 @@ export function ManualPayModal({ plan: initialPlan, onClose }: { plan: PlanOptio
               <div className="space-y-1.5">
                 {DONATION_KEYS.flatMap(g => g.keys.map(k => (
                   <button key={k} type="button" onClick={() => copy(k)}
-                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 border border-glass-border bg-glass text-left ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 border border-glass-border bg-glass text-left rounded-xl t-sq`}>
                     <span className="flex items-center gap-2 min-w-0">
                       <CategoryIcon icon={g.icon} label={g.bank} className="w-5 h-5 flex items-center justify-center" />
                       <span className="text-sm text-text-primary truncate">{k}</span>
@@ -107,24 +104,24 @@ export function ManualPayModal({ plan: initialPlan, onClose }: { plan: PlanOptio
               {image ? (
                 <div className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={image} alt={tr('Comprobante')} className={`w-full max-h-64 object-contain bg-black/30 ${isTech ? 'rounded-none' : 'rounded-xl'}`} />
+                  <img src={image} alt={tr('Comprobante')} className={`w-full max-h-64 object-contain bg-black/30 rounded-xl t-sq`} />
                   <button type="button" onClick={() => fileRef.current?.click()} className="absolute top-2 right-2 px-2 py-1 text-[11px] font-semibold bg-black/70 text-white rounded-lg">{tr('Cambiar')}</button>
                 </div>
               ) : (
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={state === 'reading'}
-                        className={`w-full flex flex-col items-center justify-center gap-1 py-6 border-2 border-dashed border-glass-border text-text-secondary hover:border-accent/50 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                        className={`w-full flex flex-col items-center justify-center gap-1 py-6 border-2 border-dashed border-glass-border text-text-secondary hover:border-accent/50 rounded-xl t-sq`}>
                   {state === 'reading' ? <Loader2 className="w-6 h-6 animate-spin" /> : <ImagePlus className="w-6 h-6 text-accent" />}
                   <span className="text-xs">{tr('Toca para elegir la captura')}</span>
                 </button>
               )}
               <input autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={tr('Nota (opcional): desde qué cuenta enviaste')}
-                     className={`mt-2 w-full bg-glass border border-glass-border px-3 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none' : 'rounded-xl'}`} />
+                     className={`mt-2 w-full bg-glass border border-glass-border px-3 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq`} />
             </div>
 
             {state === 'error' && <p className="text-xs text-red-400">{tr('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')}</p>}
 
             <button type="button" onClick={send} disabled={!image || state === 'sending'}
-                    className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${isTech ? 'bg-accent/20 border border-accent text-accent' : `bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`} ${btn}`}>
+                    className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 disabled:opacity-50 t-cta t-on-accent ${btn}`}>
               {state === 'sending' && <Loader2 className="w-4 h-4 animate-spin" />}
               {tr('Enviar comprobante')}
             </button>

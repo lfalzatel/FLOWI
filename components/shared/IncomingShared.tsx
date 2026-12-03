@@ -11,14 +11,14 @@ import { formatCurrency } from '@/lib/format';
 
 // Gastos que un amigo te compartió (para aceptarlos) y avisos de gastos que borró quien pagó.
 // Se usa en la campanita y en Gastos compartidos.
-export function IncomingShared({ isTech, compact = false }: { isTech: boolean; compact?: boolean }) {
+export function IncomingShared({ compact = false }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; compact?: boolean }) {
   const { profile } = useAuth();
   const { incoming, deletedForMe, accept, reject, received, acceptReceived, rejectReceived, toConfirm, confirmPayment, denyPayment } = useSharedLinks();
   const [busy, setBusy] = useState<string | null>(null);
   const fmt = (n: number) => formatCurrency(n, profile?.currency);
   if (!incoming.length && !deletedForMe.length && !received.length && !toConfirm.length) return null;
-  const btn = `px-2.5 py-1 text-[11px] font-semibold border ${isTech ? 'rounded-none' : 'rounded-full'}`;
-  const card = `p-3 border ${isTech ? 'rounded-none' : 'rounded-xl'}`;
+  const btn = `px-2.5 py-1 text-[11px] font-semibold border rounded-full t-sq`;
+  const card = `p-3 border rounded-xl t-sq`;
   const run = async (id: string, fn: () => Promise<unknown>) => {
     setBusy(id);
     try { await fn(); } catch (e) { console.error('No se pudo responder el gasto compartido', e); }
@@ -31,7 +31,7 @@ export function IncomingShared({ isTech, compact = false }: { isTech: boolean; c
       {toConfirm.map(c => {
         const id = `${c.tx.id}-${payKey(c.payment)}`;
         return (
-          <ConfirmPaymentCard key={id} c={c} isTech={isTech} fmt={fmt} busy={busy === id}
+          <ConfirmPaymentCard key={id} c={c} fmt={fmt} busy={busy === id}
                               onConfirm={acc => run(id, () => confirmPayment(c, acc))}
                               onDeny={() => run(id, () => denyPayment(c))} />
         );
@@ -95,8 +95,8 @@ export function IncomingShared({ isTech, compact = false }: { isTech: boolean; c
   );
 }
 
-function ConfirmPaymentCard({ c, isTech, fmt, busy, onConfirm, onDeny }: {
-  c: ToConfirm; isTech: boolean; fmt: (n: number) => string; busy: boolean;
+function ConfirmPaymentCard({ c, fmt, busy, onConfirm, onDeny }: {
+  c: ToConfirm; fmt: (n: number) => string; busy: boolean;
   onConfirm: (accountId: string | null) => void; onDeny: () => void;
 }) {
   const { accounts } = useAccounts();
@@ -108,10 +108,10 @@ function ConfirmPaymentCard({ c, isTech, fmt, busy, onConfirm, onDeny }: {
   const who = c.person.name.split(/\s+/)[0];
   const what = c.tx.description?.trim() || c.tx.category;
   const when = new Date(c.payment.at).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' });
-  const btn = `px-2.5 py-1 text-[11px] font-semibold border ${isTech ? 'rounded-none' : 'rounded-full'}`;
-  const chip = (on: boolean) => `px-2 py-0.5 text-[11px] border ${isTech ? 'rounded-none' : 'rounded-full'} ${on ? 'border-accent bg-accent/15 text-accent font-semibold' : 'border-glass-border text-text-muted'}`;
+  const btn = `px-2.5 py-1 text-[11px] font-semibold border rounded-full t-sq`;
+  const chip = (on: boolean) => `px-2 py-0.5 text-[11px] border rounded-full t-sq ${on ? 'border-accent bg-accent/15 text-accent font-semibold' : 'border-glass-border text-text-muted'}`;
   return (
-    <div className={`p-3 border border-accent/40 bg-accent/5 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+    <div className={`p-3 border border-accent/40 bg-accent/5 rounded-xl t-sq`}>
       <p className="text-sm text-text-primary leading-snug">
         💸 {c.toMe
           ? tr('{p} dice que te abonó {a}', { p: who, a: fmt(c.payment.amount) })
