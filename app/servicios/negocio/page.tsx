@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Crown, Lock, Plus, ShoppingBag, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { Header } from '@/components/layout/Header';
@@ -34,8 +33,6 @@ import { productStats } from '@/lib/bizProducts';
 // Mi negocio: ventas − costos = ganancia del mes, aparte de la plata personal.
 // Gratis: el mes en curso. Premium: otros meses, comparación, desglose y movimientos.
 export default function NegocioPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions, debts } = useData();
@@ -76,35 +73,35 @@ export default function NegocioPage() {
       .map(a => ({ name: a.name, amount: map.get(a.id!) || 0 }));
   }, [accounts, bizTx]);
 
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
+  const card = 'rounded-3xl t-sq glass-card t-flat';
   const isCurrent = month === thisMonth;
   const diff = m.profit - prev.profit;
   const maxCat = m.byCategory[0]?.amount || 1;
-  const btn = `flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-bold border transition-all active:scale-[0.98] ${isTech ? 'rounded-none uppercase text-xs' : 'rounded-2xl'}`;
+  const btn = `flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-bold border transition-all active:scale-[0.98] rounded-2xl t-sq t-up t-xs`;
 
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-3 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-3 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Mi negocio')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Mi negocio')}</h1>
             <p className="text-xs text-text-muted">{tr('Tus ventas aparte de tu plata personal')}</p>
           </div>
           <PageTourButton id="negocio" className="ml-auto" />
         </div>
 
-        <BusinessSwitcher isTech={isTech} card={card} list={biz.list} active={biz.active} premium={premium} select={biz.select} saveList={biz.saveList} />
-        <BusinessTypePicker key={biz.active.id} isTech={isTech} card={card} biz={biz.active} save={biz.saveActive} />
+        <BusinessSwitcher card={card} list={biz.list} active={biz.active} premium={premium} select={biz.select} saveList={biz.saveList} />
+        <BusinessTypePicker key={biz.active.id} card={card} biz={biz.active} save={biz.saveActive} />
 
         {/* Selector de mes (otros meses: Premium) */}
         <div className={`${card} flex items-center justify-between p-2`} data-tour="biz-month">
           <button onClick={() => premium && setMonth(shiftMonth(month, -1))} disabled={!premium} aria-label={tr('Mes anterior')}
                   className="p-2 text-text-secondary hover:text-accent disabled:opacity-30"><ChevronLeft className="w-5 h-5" /></button>
-          <p className={`font-bold capitalize ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{monthNameOf(month)} {month.slice(0, 4)}</p>
+          <p className={`font-bold capitalize t-title`}>{monthNameOf(month)} {month.slice(0, 4)}</p>
           <button onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} aria-label={tr('Mes siguiente')}
                   className="p-2 text-text-secondary hover:text-accent disabled:opacity-30"><ChevronRight className="w-5 h-5" /></button>
         </div>
@@ -118,18 +115,18 @@ export default function NegocioPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-[11px] text-text-muted flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5 text-emerald-500" /> {tr('Vendiste')}</p>
-                  <p className={`text-lg font-bold text-emerald-500 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={m.sales} format={fmt} /></p>
+                  <p className={`text-lg font-bold text-emerald-500 t-syne`}><AnimatedNumber value={m.sales} format={fmt} /></p>
                   <p className="text-[10px] text-text-muted">{m.salesCount} {m.salesCount === 1 ? 'venta' : 'ventas'}</p>
                 </div>
                 <div>
                   <p className="text-[11px] text-text-muted flex items-center gap-1"><TrendingDown className="w-3.5 h-3.5 text-red-400" /> {tr('Costos')}</p>
-                  <p className={`text-lg font-bold text-red-400 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={m.costs} format={fmt} /></p>
+                  <p className={`text-lg font-bold text-red-400 t-syne`}><AnimatedNumber value={m.costs} format={fmt} /></p>
                   <p className="text-[10px] text-text-muted">{m.cogs > 0 ? tr('Incluye {a} de lo que vendiste', { a: fmt(m.cogs) }) : tr('Mercancía, insumos, envíos…')}</p>
                 </div>
               </div>
-              <div className={`pt-3 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+              <div className={`pt-3 border-t t-line`}>
                 <p className="text-[11px] text-text-muted">{tr('Ganancia del mes')}</p>
-                <p className={`text-2xl font-bold ${m.profit >= 0 ? 'text-accent' : 'text-red-400'} ${isTech ? '' : 'font-syne'}`}>
+                <p className={`text-2xl font-bold ${m.profit >= 0 ? 'text-accent' : 'text-red-400'} t-syne`}>
                   {m.profit < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(m.profit)} format={fmt} />
                 </p>
                 {creditTotal > 0 && (
@@ -148,7 +145,7 @@ export default function NegocioPage() {
 
             {hasProducts && (
               <button type="button" onClick={() => setSelling(true)} data-tour="biz-sell"
-                      className={`w-full py-3 text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-black ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+                      className={`w-full py-3 text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-black rounded-2xl t-sq`}>
                 <ShoppingBag className="w-4 h-4" /> {tr('Vender productos')}
               </button>
             )}
@@ -164,7 +161,7 @@ export default function NegocioPage() {
             {/* Lo que dejó cada producto este mes */}
             {byProduct.length > 0 && (
               <section className={`${card} p-5`} data-tour="biz-by-product">
-                <h2 className={`text-sm font-bold mb-1 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Lo que te deja cada producto')}</h2>
+                <h2 className={`text-sm font-bold mb-1 t-title`}>{tr('Lo que te deja cada producto')}</h2>
                 <p className="text-[11px] text-text-muted mb-3">{tr('De lo que vendiste este mes con "Vender productos", con el costo de tu catálogo.')}</p>
                 <ul className="divide-y divide-glass-border">
                   {byProduct.map(pr => (
@@ -183,14 +180,14 @@ export default function NegocioPage() {
               </section>
             )}
 
-            <CustomersOwing isTech={isTech} card={card} fmt={fmt} biz={biz.active} />
+            <CustomersOwing card={card} fmt={fmt} biz={biz.active} />
 
-            <ProductCatalog key={biz.active.id} isTech={isTech} card={card} fmt={fmt} biz={biz.active} saveBiz={biz.saveActive} />
+            <ProductCatalog key={biz.active.id} card={card} fmt={fmt} biz={biz.active} saveBiz={biz.saveActive} />
 
             {/* Lo que dejó cada venta (producto, envío y demás costos que se le pusieron) */}
             {sales.length > 0 && (
               <section className={`${card} p-5`} data-tour="biz-sales">
-                <h2 className={`text-sm font-bold mb-1 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Lo que te dejó cada venta')}</h2>
+                <h2 className={`text-sm font-bold mb-1 t-title`}>{tr('Lo que te dejó cada venta')}</h2>
                 <p className="text-[11px] text-text-muted mb-3">{tr('Al registrar una venta, agrégale el costo del producto y el envío para ver cuánto te quedó.')}</p>
                 <ul className="divide-y divide-glass-border">
                   {sales.map(({ sale, costs, costTotal, profit }) => (
@@ -219,7 +216,7 @@ export default function NegocioPage() {
             {/* La plata del negocio dentro de cada cuenta (el resto del saldo es personal) */}
             {bizByAccount.length > 0 && (
               <section className={`${card} p-5`}>
-                <h2 className={`text-sm font-bold mb-1 flex items-center gap-1.5 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}><Wallet className="w-4 h-4" /> {tr('Plata del negocio en tus cuentas')}</h2>
+                <h2 className={`text-sm font-bold mb-1 flex items-center gap-1.5 t-title`}><Wallet className="w-4 h-4" /> {tr('Plata del negocio en tus cuentas')}</h2>
                 <p className="text-[11px] text-text-muted mb-3">{tr('Ventas menos costos que entraron o salieron por cada cuenta. El resto del saldo es tuyo (sueldo y demás).')}</p>
                 <ul className="space-y-1.5">
                   {bizByAccount.map(a => (
@@ -248,7 +245,7 @@ export default function NegocioPage() {
               <>
                 {m.byCategory.length > 0 && (
                   <section className={`${card} p-5`}>
-                    <h2 className={`text-sm font-bold mb-3 ${isTech ? 'text-accent uppercase' : 'text-text-primary'}`}>{tr('En qué se movió')}</h2>
+                    <h2 className={`text-sm font-bold mb-3 t-hi t-up`}>{tr('En qué se movió')}</h2>
                     <div className="space-y-2.5">
                       {m.byCategory.map(c => (
                         <div key={`${c.type}${c.label}`}>
@@ -266,7 +263,7 @@ export default function NegocioPage() {
                 )}
                 {m.items.length > 0 && (
                   <section>
-                    <h2 className={`text-sm font-bold mb-3 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Movimientos del negocio')}</h2>
+                    <h2 className={`text-sm font-bold mb-3 t-title`}>{tr('Movimientos del negocio')}</h2>
                     <TransactionList transactions={m.items} onEdit={(tx) => setEditing(tx)} animationKey={month} />
                   </section>
                 )}
@@ -276,7 +273,7 @@ export default function NegocioPage() {
                 <div className="flex justify-center"><span className="w-11 h-11 flex items-center justify-center rounded-2xl bg-amber-400/15"><Lock className="w-5 h-5 text-amber-400" /></span></div>
                 <p className="text-sm font-bold text-text-primary">{tr('Más de tu negocio con Premium')}</p>
                 <p className="text-xs text-text-secondary leading-relaxed">{tr('Meses anteriores, comparación con el mes pasado, en qué vendes y gastas más, y la lista de movimientos del negocio.')}</p>
-                <Link href="/planes" className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs' : `rounded-xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                <Link href="/planes" className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold rounded-xl bg-accent t-on-accent t-cta t-xs`}>
                   <Crown className="w-4 h-4" /> {tr('Ver planes')}
                 </Link>
               </section>
@@ -289,7 +286,7 @@ export default function NegocioPage() {
       {adding && (
         <AddExpenseModal onClose={() => setAdding(null)} onSuccess={() => setAdding(null)} initialType={adding} initialBusiness bizId={biz.active.id} />
       )}
-      {selling && <SellSheet isTech={isTech} fmt={fmt} biz={biz.active} onClose={() => setSelling(false)} />}
+      {selling && <SellSheet fmt={fmt} biz={biz.active} onClose={() => setSelling(false)} />}
       {editing && (
         <AddExpenseModal onClose={() => setEditing(null)} onSuccess={() => setEditing(null)} transactionToEdit={editing} />
       )}

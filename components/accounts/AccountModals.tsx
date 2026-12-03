@@ -4,7 +4,6 @@ import { usePlanGate } from '@/lib/plans';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { Account, AccountKind, Transfer, addAccount, addTransfer, updateAccount, updateTransfer, deleteTransfer } from '@/lib/firestore';
 import { KIND_EMOJI, KIND_LABEL, methodsOf, suggestMethods } from '@/lib/accounts';
@@ -37,35 +36,31 @@ import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 // ── Piezas comunes ───────────────────────────────────────────────────────
 export function useStyles() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   return {
-    theme, isTech,
-    label: `${isTech ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`,
-    input: `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`,
-    chip: (active: boolean) => `px-3 py-2 text-xs font-semibold border transition-all active:scale-95 ${isTech ? 'rounded-none' : 'rounded-xl'} ${
+    label: `t-muted text-xs font-medium mb-1.5 block`,
+    input: `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq t-line-30 t-mono`,
+    chip: (active: boolean) => `px-3 py-2 text-xs font-semibold border transition-all active:scale-95 rounded-xl t-sq ${
       active ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'}`,
-    primary: `w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`,
+    primary: `w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white hover:bg-accent/90 t-cta t-widest`,
     hint: 'text-[11px] text-text-muted mt-1.5 leading-snug',
   };
 }
 
 export function Shell({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
-  const { theme, isTech } = useStyles();
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTech ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
            onClick={(e) => e.stopPropagation()}>
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 ${isTech ? 'border-b border-accent/20' : ''}`}>
-          <h2 className={isTech ? 'font-bold text-xl text-accent tracking-wide uppercase' : 'font-syne font-bold text-xl text-text-primary'}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 ${isTech ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}`}>
+        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 t-bb`}>
+          <h2 className={'font-bold text-xl t-wide t-title'}>{title}</h2>
+          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 text-text-secondary hover:text-text-primary t-acc`}>
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-3 pb-5 space-y-5">{children}</div>
-        <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t ${isTech ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>{footer}</div>
+        <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>{footer}</div>
       </div>
     </div>,
     document.body,
@@ -185,7 +180,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
       {!account && (
         <div data-tour="acc-balance">
           <label htmlFor="acc-balance" className={s.label}>{kind === 'credito' ? tr('¿Cuánto debes hoy en la tarjeta?') : initial ? `¿Cuánto tenías en ${name || 'esta cuenta'} antes de este movimiento?` : tr('¿Cuánto tienes hoy en esta cuenta?')}</label>
-          <CalcAmountInput id="acc-balance" placeholder={`${sym} 0`} value={balance} isTech={s.isTech} label={tr('Saldo de hoy')}
+          <CalcAmountInput id="acc-balance" placeholder={`${sym} 0`} value={balance} label={tr('Saldo de hoy')}
                  onType={(raw) => setBalance(formatMoneyInput(raw))} onValue={(n) => setBalance(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${s.input} font-bold`} />
           <p className={s.hint}>{tr('Míralo en la app del banco. Desde hoy, tus gastos e ingresos de esta cuenta lo van moviendo.')}</p>
         </div>
@@ -194,7 +189,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
       {kind === 'credito' && (
         <div>
           <label htmlFor="acc-limit" className={s.label}>{tr('Cupo de la tarjeta (opcional)')}</label>
-          <CalcAmountInput id="acc-limit" placeholder={`${sym} 0`} value={limit} isTech={s.isTech} label={tr('Cupo de la tarjeta (opcional)')}
+          <CalcAmountInput id="acc-limit" placeholder={`${sym} 0`} value={limit} label={tr('Cupo de la tarjeta (opcional)')}
                  onType={(raw) => setLimit(formatMoneyInput(raw))} onValue={(n) => setLimit(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${s.input} font-bold`} />
           <p className={s.hint}>{tr('Con el cupo, FLOWI te muestra cuánto te queda disponible para usar.')}</p>
         </div>
@@ -208,7 +203,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
             <button type="button" onClick={() => setPayMode('fijo')} className={s.chip(payMode === 'fijo')}>{tr('Un pago fijo al mes')}</button>
           </div>
           {payMode === 'fijo' && (
-            <CalcAmountInput placeholder={tr('¿Cuánto pagas al mes? $ 0')} value={payAmount} isTech={s.isTech} label={tr('Pago al mes')}
+            <CalcAmountInput placeholder={tr('¿Cuánto pagas al mes? $ 0')} value={payAmount} label={tr('Pago al mes')}
                    onType={(raw) => setPayAmount(formatMoneyInput(raw))} onValue={(n) => setPayAmount(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${s.input} font-bold`} />
           )}
           <div className="flex items-center gap-2">
@@ -272,7 +267,7 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
 
       {account && onDelete && (
         <button type="button" onClick={() => onDelete(account)}
-                className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 ${s.isTech ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 rounded-xl t-sq t-up`}>
           <Trash2 className="w-4 h-4" /> {tr('Eliminar cuenta')}
         </button>
       )}
@@ -315,7 +310,7 @@ export function AdjustBalanceModal({ account, current, currency = 'COP', onClose
            footer={<button type="button" disabled={saving} onClick={save} className={s.primary}>{saving ? tr('Guardando...') : tr('Guardar saldo')}</button>}>
       <div>
         <label htmlFor="adj" className={s.label}>{credit ? tr('¿Cuánto debes hoy según el banco?') : tr('¿Cuánto dice el banco que tienes hoy?')}</label>
-        <CalcAmountInput id="adj" value={value} isTech={s.isTech} className={`${s.input} font-bold`} label={tr('Saldo según el banco')}
+        <CalcAmountInput id="adj" value={value} className={`${s.input} font-bold`} label={tr('Saldo según el banco')}
                          onType={(raw) => setValue(formatMoneyInput(raw))} onValue={(n) => setValue(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} />
         <p className={s.hint}>
           FLOWI calculaba {formatCurrency(Math.abs(current), currency)}.
@@ -407,7 +402,7 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
     const acc = active.find(a => a.id === value);
     return (
       <button type="button" onClick={() => setChoosing(which)}
-              className={`w-full flex flex-col items-center gap-1.5 px-2 py-3 bg-glass border transition-colors ${s.isTech ? 'rounded-none border-accent/30 hover:border-accent' : 'rounded-2xl border-glass-border hover:border-accent/60'}`}>
+              className={`w-full flex flex-col items-center gap-1.5 px-2 py-3 bg-glass border transition-colors rounded-2xl border-glass-border hover:border-accent/60 t-sq t-line-30`}>
         {acc ? <AccountIcon account={acc} className="w-8 h-8 text-2xl flex items-center justify-center" /> : <span className="w-8 h-8 rounded-full border border-dashed border-glass-border" />}
         <span className={`text-xs font-semibold truncate max-w-full ${acc ? 'text-text-primary' : 'text-text-muted'}`}>{acc ? acc.name : tr('Elegir')}</span>
         {acc && <BalanceTag acc={acc} balance={balances?.[acc.id!]} currency={currency} />}
@@ -425,7 +420,7 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
           : <button type="button" onClick={() => { setFrom(to); setTo(from); }} aria-label={tr('Intercambiar')}
                 className="mb-5 p-2 rounded-full text-accent hover:bg-accent/10"><ArrowRightLeft className="w-5 h-5" /></button>}
         <div><span className={s.label}>{payCard ? tr('Abono a') : tr('Llega a')}</span>{payCard
-          ? <div className={`w-full flex flex-col items-center gap-1.5 px-2 py-3 bg-glass border ${s.isTech ? 'rounded-none border-accent/30' : 'rounded-2xl border-glass-border'}`}>
+          ? <div className={`w-full flex flex-col items-center gap-1.5 px-2 py-3 bg-glass border rounded-2xl border-glass-border t-sq t-line-30`}>
               {toAcc && <AccountIcon account={toAcc} className="w-8 h-8 text-2xl flex items-center justify-center" />}
               <span className="text-xs font-semibold truncate max-w-full text-text-primary">{toAcc?.name}</span>
               {toAcc && <BalanceTag acc={toAcc} balance={balances?.[toAcc.id!]} currency={currency} />}
@@ -434,16 +429,16 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
       </div>
       {choosing && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center">
-          <div className={`absolute inset-0 ${(s.theme === 'light' || s.theme === 'nova') ? 'bg-black/20' : 'bg-black/60'}`} onClick={() => setChoosing(null)} aria-hidden="true" />
-          <div className={`relative w-full max-w-md max-h-[70dvh] overflow-y-auto p-4 border animate-fade-in-up ${s.isTech ? 'bg-deep rounded-none border-accent/50 font-mono' : 'bg-card rounded-t-[28px] sm:rounded-3xl border-glass-border'}`}>
-            <h3 className={`mb-3 px-1 ${s.isTech ? 'font-bold text-accent uppercase' : 'font-syne font-bold text-lg text-text-primary'}`}>{choosing === 'from' ? tr('¿De dónde sale?') : tr('¿A dónde llega?')}</h3>
+          <div className={`absolute inset-0 t-scrim`} onClick={() => setChoosing(null)} aria-hidden="true" />
+          <div className={`relative w-full max-w-md max-h-[70dvh] overflow-y-auto p-4 border animate-fade-in-up bg-card rounded-t-[28px] sm:rounded-3xl border-glass-border t-sq t-deep t-dialog t-mono`}>
+            <h3 className={`mb-3 px-1 font-bold text-lg t-title`}>{choosing === 'from' ? tr('¿De dónde sale?') : tr('¿A dónde llega?')}</h3>
             <div className="space-y-1.5">
               {active.filter(a => a.id !== (choosing === 'from' ? to : from)).map(a => {
                 const on = (choosing === 'from' ? from : to) === a.id;
                 return (
                   <button key={a.id} type="button"
                           onClick={() => { if (choosing === 'from') { setFrom(a.id!); if (a.id === to) setTo(''); } else setTo(a.id!); setChoosing(null); }}
-                          className={`w-full flex items-center gap-3 p-3 border text-left ${s.isTech ? 'rounded-none' : 'rounded-2xl'} ${on ? 'border-accent bg-accent/10' : 'border-glass-border hover:bg-white/5'}`}>
+                          className={`w-full flex items-center gap-3 p-3 border text-left rounded-2xl t-sq ${on ? 'border-accent bg-accent/10' : 'border-glass-border hover:bg-white/5'}`}>
                     <AccountIcon account={a} className="w-7 h-7 text-xl flex items-center justify-center" />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm text-text-primary truncate">{a.name}</span>
@@ -477,7 +472,7 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
           )}
           {showKeys && (
             <div className="mt-2 -mx-3">
-              <AmountKeypad value={amount} isTech={s.isTech} nextLabel="Listo"
+              <AmountKeypad value={amount} nextLabel="Listo"
                             onChange={setAmount} onNext={() => setShowKeys(false)} />
             </div>
           )}
@@ -515,10 +510,10 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
         : <>{tr('No es un gasto ni un ingreso: la plata sigue siendo tuya, solo cambia de lugar')}{toAcc?.kind === 'credito' ? tr(' (pagar la tarjeta baja lo que debes en ella)') : ''}.</>}</p>
       {editing?.id && (confirmDelete
         ? <div className="flex gap-2">
-            <button type="button" onClick={() => setConfirmDelete(false)} className={`flex-1 py-2.5 text-xs font-semibold border border-glass-border text-text-secondary ${s.isTech ? 'rounded-none' : 'rounded-xl'}`}>{tr('No borrar')}</button>
-            <button type="button" onClick={async () => { await deleteTransfer(editing.id!); onClose(); }} className={`flex-1 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/40 bg-red-500/10 ${s.isTech ? 'rounded-none' : 'rounded-xl'}`}>{tr('Sí, borrar')}</button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className={`flex-1 py-2.5 text-xs font-semibold border border-glass-border text-text-secondary rounded-xl t-sq`}>{tr('No borrar')}</button>
+            <button type="button" onClick={async () => { await deleteTransfer(editing.id!); onClose(); }} className={`flex-1 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/40 bg-red-500/10 rounded-xl t-sq`}>{tr('Sí, borrar')}</button>
           </div>
-        : <button type="button" onClick={() => setConfirmDelete(true)} className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 ${s.isTech ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+        : <button type="button" onClick={() => setConfirmDelete(true)} className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 rounded-xl t-sq t-up`}>
             <Trash2 className="w-4 h-4" /> {toAcc?.kind === 'credito' ? tr('Borrar abono') : tr('Borrar transferencia')}
           </button>)}
       {active.length < 2 && <p className="text-xs text-amber-500">{tr('Necesitas al menos dos cuentas para mover plata entre ellas.')}</p>}
