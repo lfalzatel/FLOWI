@@ -83,7 +83,10 @@ autorización del dueño.
     `MotionSetting`, `SettingsHub`, `SendToFriendSheet`.
   - Lote 2 listo: `TaxAmount`, `GoalsSummaryCard`, `ManualPaymentsReview`, `PremiumCelebration`, `servicios/productos`,
     `ChatExtras`, `NextActionCard`, `GuestBanner`. (`BalanceCard` queda aparte: cada tema tiene su degradado.)
-  - Faltan ~100 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 3 listo: `NoteModal`, `AiConnectGuide`, `servicios/recibos`, `BalanceInfoModal`, `ManualPayModal`, `MyDataRows`,
+    `IncomingShared` (clases nuevas `t-solid`, `t-bright`, `t-xs`). `WelcomeTour` usa `useThemeKind()` porque su
+    texto cambia por tema («>_ CAMBIAR_TEMA»); sus colores siguen pendientes.
+  - Faltan ~90 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

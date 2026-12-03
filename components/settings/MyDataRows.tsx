@@ -9,7 +9,7 @@ import { clearLocalData, deleteMyAccount, deleteMyRecords, exportCsv, exportJson
 type Open = 'export' | 'records' | 'account' | null;
 
 // Filas de "Datos y Privacidad": descargar mis datos, borrar lo registrado y eliminar la cuenta
-export function MyDataRows({ isTechTheme }: { isTechTheme: boolean }) {
+export function MyDataRows(_: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTechTheme?: boolean }) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const { user, profile } = useAuth();
   const uid = user?.uid;
   const isAdmin = profile?.role === 'admin';
@@ -29,16 +29,16 @@ export function MyDataRows({ isTechTheme }: { isTechTheme: boolean }) {
     finally { setBusy(false); }
   };
 
-  const mono = isTechTheme ? 'font-mono' : '';
-  const row = (last = false) => `w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-white/5 transition-colors ${last ? '' : `border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}`;
+  const mono = 't-mono';
+  const row = (last = false) => `w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-white/5 transition-colors ${last ? '' : `border-b t-line-15`}`;
   // Clases completas (Tailwind no ve clases armadas por partes)
   const TINT: Record<string, string> = {
-    blue: isTechTheme ? 'border border-blue-500/20 rounded-none bg-blue-500/5' : 'rounded-xl bg-blue-500/10',
-    orange: isTechTheme ? 'border border-orange-500/20 rounded-none bg-orange-500/5' : 'rounded-xl bg-orange-500/10',
-    red: isTechTheme ? 'border border-red-500/20 rounded-none bg-red-500/5' : 'rounded-xl bg-red-500/10',
+    blue: 'rounded-xl t-sq bg-blue-500/10',
+    orange: 'rounded-xl t-sq bg-orange-500/10',
+    red: 'rounded-xl t-sq bg-red-500/10',
   };
   const icon = (c: string) => `w-8 h-8 shrink-0 flex items-center justify-center ${TINT[c]}`;
-  const btn = `w-full py-3 font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`;
+  const btn = `w-full py-3 font-bold flex items-center justify-center gap-2 disabled:opacity-50 rounded-2xl t-sq`;
 
   const word = open === 'records' ? 'BORRAR' : 'ELIMINAR';
   const done = msg?.ok && open !== 'export';
@@ -76,7 +76,7 @@ export function MyDataRows({ isTechTheme }: { isTechTheme: boolean }) {
       {open && uid && createPortal(
         <div className="fixed inset-0 z-[9000] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={close}>
           <div onClick={e => e.stopPropagation()}
-               className={`relative w-full sm:max-w-md bg-deep border border-glass-border p-6 space-y-4 max-h-[90vh] overflow-y-auto ${isTechTheme ? 'rounded-none' : 'rounded-t-3xl sm:rounded-3xl'}`}
+               className={`relative w-full sm:max-w-md bg-deep border border-glass-border p-6 space-y-4 max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl t-sq`}
                style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
             <button type="button" onClick={close} aria-label={tr('Cerrar')} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-glass flex items-center justify-center">
               <X className="w-4 h-4 text-text-muted" />
@@ -123,7 +123,7 @@ export function MyDataRows({ isTechTheme }: { isTechTheme: boolean }) {
                     <label className="block space-y-1">
                       <span className="text-xs text-text-muted">{tr('Para confirmar, escribe')} <b className="text-text-primary">{word}</b></span>
                       <input autoComplete="off" value={typed} onChange={e => setTyped(e.target.value.toUpperCase())} disabled={busy} autoCapitalize="characters"
-                             className={`w-full px-3 py-2.5 bg-glass border border-glass-border text-text-primary text-sm focus:outline-none focus:border-red-400 ${isTechTheme ? 'rounded-none font-mono' : 'rounded-xl'}`} />
+                             className={`w-full px-3 py-2.5 bg-glass border border-glass-border text-text-primary text-sm focus:outline-none focus:border-red-400 rounded-xl t-sq t-mono`} />
                     </label>
                     <button type="button" disabled={busy || typed.trim() !== word}
                             onClick={() => run(async () => {

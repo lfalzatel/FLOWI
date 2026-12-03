@@ -1,12 +1,12 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { usePopupBusy, usePopupHold } from '@/lib/tourGate';
 
 export function WelcomeTour() {
   const { user } = useAuth();
-  const { theme } = useTheme();
+  const { isTech: isTechTheme } = useThemeKind(); // el texto cambia por tema (estilo «terminal»)
   const [show, setShow] = useState(false);
   // Espera a que termine el tutorial (u otra ventana); cuando le toca, toma el turno
   const busy = usePopupBusy();
@@ -17,7 +17,6 @@ export function WelcomeTour() {
     return () => clearTimeout(t);
   }, [show, visible, busy]);
   usePopupHold(visible);
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   useEffect(() => {
     if (typeof window === 'undefined' || !user) return;
@@ -74,13 +73,13 @@ export function WelcomeTour() {
         `}>
           <div className="flex items-start gap-3 mb-3">
             <span className="text-xl">🎨</span>
-            <h4 className={`font-bold text-sm leading-tight ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>
+            <h4 className={`font-bold text-sm leading-tight t-hi t-mono t-up t-wide`}>
               {isTechTheme ? '>_ CAMBIAR_TEMA' : '¡Personaliza tu Flowi!'}
             </h4>
           </div>
           
           <p className={`text-xs leading-relaxed mb-4 ${isTechTheme ? 'font-mono text-accent/80' : 'text-text-secondary'}`}>
-            Toca tu <strong className={isTechTheme ? 'text-accent' : 'text-text-primary'}>foto de perfil</strong> para abrir el menú y cambiar entre el modo Claro, Cyberpunk o KiloCode en cualquier momento.
+            Toca tu <strong className={'t-hi'}>foto de perfil</strong> para abrir el menú y cambiar entre el modo Claro, Cyberpunk o KiloCode en cualquier momento.
           </p>
 
           <button

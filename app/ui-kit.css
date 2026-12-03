@@ -162,3 +162,11 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-syne.t-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
+/* Lote 3:
+     t-solid  → botón de relleno: en Cyber/Kilo, fondo de acento con letra negra en mayúsculas
+     t-bright → texto secundario; en Cyber/Kilo blanco
+     t-xs     → en Cyber/Kilo letra pequeña (los botones van en mayúsculas) */
+.t-bright { color: var(--text-secondary); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-solid { background: rgb(var(--accent)); color: #000; text-transform: uppercase; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-bright { color: #fff; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-xs { font-size: 0.75rem; line-height: 1rem; }
