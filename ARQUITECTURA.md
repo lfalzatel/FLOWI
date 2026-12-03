@@ -120,7 +120,9 @@ autorización del dueño.
   - Lote 17 listo: `AddExpenseModal` (clase nueva `t-bline`). Los calendarios ya toman claro/oscuro de
     `color-scheme` en `globals.css` (antes Carbón y Obsidiana salían claros). Todavía pasa `isTech` a
     `ReceiptItemsList`, `ItemsByCategory` y `SharedExpenseEditor` hasta que se migren.
-  - Faltan ~29 archivos, contando esas tres piezas (los más grandes al final: `configuracion/page`, `AddDebtModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+  - Lote 18 listo: `AddDebtModal`. El verde fijo `#00E5A0` pasó a `text-emerald-400` (acento en Cyber/Kilo).
+    Sigue pasando `isTech` a `DictateButton` hasta que termine la sesión de voz.
+  - Faltan ~28 archivos (el más grande: `configuracion/page`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.

@@ -2,7 +2,7 @@
 import { currentLocale, tr, lazyT } from '@/lib/i18n';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { X, Landmark, HandCoins, Handshake, Camera } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { addDebt, updateDebt, deleteDebt, addExpense, calculateDebtInterest, estimateInstallment, nextDebtPaymentDate, Debt } from '@/lib/firestore';
@@ -86,8 +86,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
   const [aiMsg, setAiMsg] = useState('');
   const readId = useRef(0); // al cancelar la lectura, la respuesta que llegue después se ignora
 
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para DictateButton (lo trabaja la sesión de voz)
 
   const isReadOnly = debtToEdit?.status === 'paid';
   // Deuda existente: lo de todos los días (resumen y abono) arriba; editar los datos, plegado
@@ -381,11 +380,11 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
   if (typeof document === 'undefined') return null;
 
   // Estilos comunes
-  const labelCls = `${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-[11px] font-medium mb-1 block truncate`;
-  const inputCls = `w-full bg-glass border py-2 px-3 text-text-primary placeholder-text-muted focus:outline-none disabled:opacity-75 text-sm ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`;
-  const dateCls = `${inputCls} ${(theme === 'light' || theme === 'nova') && !isTechTheme ? '[color-scheme:light]' : '[color-scheme:dark]'}`;
+  const labelCls = `t-muted text-[11px] font-medium mb-1 block truncate`;
+  const inputCls = `w-full bg-glass border py-2 px-3 text-text-primary placeholder-text-muted focus:outline-none disabled:opacity-75 text-sm focus:border-accent rounded-xl t-sq t-line-30 t-mono`;
+  const dateCls = `${inputCls}`;
   const hint = 'text-[10px] text-text-muted leading-snug mt-1 normal-case';
-  const chip = (on: boolean) => `px-2 py-0.5 text-[10px] font-semibold border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${on ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`;
+  const chip = (on: boolean) => `px-2 py-0.5 text-[10px] font-semibold border rounded-full t-sq ${on ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`;
 
   // Sugerencia de cuota (sistema francés) con lo que falta de capital
   const saldo = Math.max(0, (parseFloat(totalAmount) || 0) - (!debtToEdit && isBank
@@ -436,7 +435,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
   const whoPh = kind === 'banco' ? tr('Ej. Crediágil, Libre inversión') : kind === 'persona' ? tr('Ej. Mi hermana Laura') : tr('Ej. Claudia');
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono t-up`}>
       <ModalBackdrop onClick={onClose} />
       <ConfirmDialog
         isOpen={showConfirmDelete}
@@ -464,14 +463,14 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           : `Esta deuda quedará sin cuenta vinculada${accountId ? tr(' (antes {a})', { a: accName(accountId) || 'otra cuenta' }) : ''}.`}
       />
       <div
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown rounded-3xl t-sq t-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
-        <button onClick={onClose} aria-label={tr('Cerrar')} className={`absolute top-4 right-4 transition-colors ${isTechTheme ? 'text-accent hover:text-accent/70' : 'text-text-secondary hover:text-text-primary'}`}>
+        <button onClick={onClose} aria-label={tr('Cerrar')} className={`absolute top-4 right-4 transition-colors text-text-secondary hover:text-text-primary t-acc`}>
           <X className="w-5 h-5" />
         </button>
 
-        <h2 className={`${isTechTheme ? 'font-bold text-xl text-accent mb-6 tracking-wide border-b border-accent/20 pb-2' : 'font-syne font-bold text-xl text-text-primary mb-4'}`}>
+        <h2 className={`font-bold text-xl mb-4 t-title t-wide t-bb`}>
           {isReadOnly ? tr('Detalles de Deuda') : debtToEdit ? title || tr('Editar Deuda') : tr('Nueva Deuda')}
         </h2>
 
@@ -497,9 +496,9 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                 const on = kind === k.id;
                 return (
                   <button key={k.id} type="button" role="radio" aria-checked={on} onClick={() => pickKind(k.id)}
-                          className={`flex flex-col items-center gap-1 p-2.5 text-center border transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'} ${on
+                          className={`flex flex-col items-center gap-1 p-2.5 text-center border transition-all active:scale-95 rounded-2xl t-sq ${on
                             ? (k.id === 'preste' ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-400' : 'border-accent bg-accent/10 text-accent')
-                            : 'border-glass-border text-text-secondary hover:bg-white/5'}`}>
+                            : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
                     <k.icon className="w-5 h-5" />
                     <span className="text-[11px] font-bold leading-tight">{k.label}</span>
                     <span className="text-[9px] opacity-70 leading-tight normal-case">{k.sub}</span>
@@ -520,7 +519,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           {owedToMe && !debtToEdit && myCredits.length > 0 && (
             <div>
               <button type="button" onClick={() => setShowCopy(v => !v)}
-                      className={`w-full flex items-center justify-between gap-2 py-2.5 px-3 text-sm font-semibold border transition-all ${isTechTheme ? 'rounded-none border-emerald-500/40 text-emerald-400 uppercase text-xs' : 'rounded-xl border-emerald-500/40 text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10'}`}>
+                      className={`w-full flex items-center justify-between gap-2 py-2.5 px-3 text-sm font-semibold border transition-all rounded-xl border-emerald-500/40 text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 t-sq t-up`}>
                 <span className="flex items-center gap-2"><Landmark className="w-4 h-4" /> {tr('Es la misma de uno de mis créditos')}</span>
                 <span className={`transition-transform ${showCopy ? 'rotate-180' : ''}`}>▾</span>
               </button>
@@ -528,7 +527,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                 <div className="mt-2 space-y-1.5">
                   {myCredits.map(d => (
                     <button key={d.id} type="button" onClick={() => copyFrom(d)}
-                            className={`w-full flex items-center justify-between gap-2 p-2.5 text-left border border-glass-border hover:bg-white/5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                            className={`w-full flex items-center justify-between gap-2 p-2.5 text-left border border-glass-border hover:bg-glass rounded-xl t-sq`}>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-text-primary truncate normal-case">{d.title}</span>
                         <span className="block text-[10px] text-text-muted normal-case">
@@ -550,13 +549,13 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
               <input ref={shotsRef} type="file" accept="image/*" multiple className="hidden"
                      onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; readShots(fs); }} />
               {aiState === 'loading' && (
-                <ReadingOverlay isTech={isTechTheme} title={tr('Leyendo el crédito')} label="Leyendo las capturas del banco…"
+                <ReadingOverlay title={tr('Leyendo el crédito')} label="Leyendo las capturas del banco…"
                                 onCancel={() => { readId.current++; setAiState('idle'); }} />
               )}
               {(
                 <button type="button" data-tour="debt-photo"
                         onClick={() => (getAiKey() ? shotsRef.current?.click() : setAiState('no-key'))}
-                        className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] ${isTechTheme ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-accent/40 text-accent bg-accent/5 hover:bg-accent/10'}`}>
+                        className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] rounded-xl border-accent/40 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-up`}>
                   <Camera className="w-4 h-4" /> {tr('Llenar con pantallazos del banco')}
                 </button>
               )}
@@ -585,7 +584,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
             <div className={compact ? 'col-span-2' : ''}>
               <label className={labelCls}>{isBank ? tr('Valor desembolsado') : owedToMe ? tr('¿Cuánto le prestaste?') : tr('¿Cuánto te prestó?')}</label>
               <CalcAmountInput required disabled={isReadOnly} value={totalAmount} label={isBank ? tr('Valor desembolsado') : tr('Monto')}
-                     onType={(raw) => { const v = decimal(raw); if (v !== null) setTotalAmount(v); }} onValue={(n) => setTotalAmount(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0} isTech={isTechTheme}
+                     onType={(raw) => { const v = decimal(raw); if (v !== null) setTotalAmount(v); }} onValue={(n) => setTotalAmount(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0}
                      className={inputCls} placeholder="0" />
             </div>
             {!compact && (
@@ -625,7 +624,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
               <div>
                 <label className={labelCls}>{owedToMe ? tr('Ya te pagó') : tr('Ya le pagaste')}</label>
                 <CalcAmountInput disabled={isReadOnly || !!debtToEdit} value={paidAmount} label={owedToMe ? tr('Ya te pagó') : tr('Ya le pagaste')}
-                       onType={(raw) => { const v = decimal(raw); if (v !== null) setPaidAmount(v); }} onValue={(n) => setPaidAmount(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0} isTech={isTechTheme}
+                       onType={(raw) => { const v = decimal(raw); if (v !== null) setPaidAmount(v); }} onValue={(n) => setPaidAmount(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0}
                        className={inputCls} placeholder="0" />
                 {!!debtToEdit && <p className={hint}>{tr('Los pagos se registran como abonos.')}</p>}
               </div>
@@ -646,14 +645,14 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                   <div>
                     <label className={labelCls}>{tr('Capital vigente')}</label>
                     <CalcAmountInput value={capitalNow} label={tr('Capital vigente')}
-                           onType={(raw) => { const v = decimal(raw); if (v !== null) setCapitalNow(v); }} onValue={(n) => setCapitalNow(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0} isTech={isTechTheme}
+                           onType={(raw) => { const v = decimal(raw); if (v !== null) setCapitalNow(v); }} onValue={(n) => setCapitalNow(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0}
                            className={inputCls} placeholder={totalAmount || tr('Igual al desembolsado')} />
                     <p className={hint}>{tr('Solo si ya le has pagado capital.')}</p>
                   </div>
                 ) : (
                   <div>
                     <label className={labelCls}>{tr('Cuota mensual')}</label>
-                    <CalcAmountInput value={installment} label={tr('Cuota mensual')} onType={(raw) => setInstallment(onlyNum(raw))} onValue={(n) => setInstallment(n ? String(Math.round(n)) : '')} toNum={(v) => Number(v) || 0} isTech={isTechTheme} className={inputCls} placeholder={tr('Opcional')} />
+                    <CalcAmountInput value={installment} label={tr('Cuota mensual')} onType={(raw) => setInstallment(onlyNum(raw))} onValue={(n) => setInstallment(n ? String(Math.round(n)) : '')} toNum={(v) => Number(v) || 0} className={inputCls} placeholder={tr('Opcional')} />
                   </div>
                 )}
               </div>
@@ -663,7 +662,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
               {!debtToEdit && (
                 <div>
                   <label className={labelCls}>{tr('Cuota mensual')}</label>
-                  <CalcAmountInput value={installment} label={tr('Cuota mensual')} onType={(raw) => setInstallment(onlyNum(raw))} onValue={(n) => setInstallment(n ? String(Math.round(n)) : '')} toNum={(v) => Number(v) || 0} isTech={isTechTheme} className={inputCls} placeholder={tr('La que te informó el banco (opcional)')} />
+                  <CalcAmountInput value={installment} label={tr('Cuota mensual')} onType={(raw) => setInstallment(onlyNum(raw))} onValue={(n) => setInstallment(n ? String(Math.round(n)) : '')} toNum={(v) => Number(v) || 0} className={inputCls} placeholder={tr('La que te informó el banco (opcional)')} />
                 </div>
               )}
               {suggested > 0 && String(suggested) !== installment && (
@@ -696,7 +695,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                   + {owedToMe ? tr('Te paga por cuotas') : tr('Le pagas por cuotas')} (opcional)
                 </button>
               ) : (
-                <div className={`p-3 border space-y-2 ${isTechTheme ? 'border-accent/20 rounded-none' : 'border-glass-border rounded-2xl'}`}>
+                <div className={`p-3 border space-y-2 rounded-2xl t-sq t-line`}>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
                       <label className={labelCls}>{tr('Cuotas')}</label>
@@ -708,7 +707,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                     </div>
                     <div>
                       <label className={labelCls}>{tr('Cuota')}</label>
-                      <CalcAmountInput value={installment} label={tr('Cuota')} onType={(raw) => setInstallment(onlyNum(raw))} onValue={(n) => setInstallment(n ? String(Math.round(n)) : '')} toNum={(v) => Number(v) || 0} isTech={isTechTheme} className={inputCls} placeholder={suggested ? String(suggested) : tr('Valor')} />
+                      <CalcAmountInput value={installment} label={tr('Cuota')} onType={(raw) => setInstallment(onlyNum(raw))} onValue={(n) => setInstallment(n ? String(Math.round(n)) : '')} toNum={(v) => Number(v) || 0} className={inputCls} placeholder={suggested ? String(suggested) : tr('Valor')} />
                     </div>
                   </div>
                   <p className="text-[10px] text-text-muted leading-snug normal-case">
@@ -724,7 +723,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           {/* Al editar, la fecha del desembolso queda siempre a la vista (de ella dependen intereses, seguro y la primera cuota) */}
           {compact && (
             <div className="order-2 flex items-center justify-between gap-3">
-              <label htmlFor="debt-date" className={`${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium`}>
+              <label htmlFor="debt-date" className={`t-muted text-xs font-medium`}>
                 {isBank ? tr('Fecha de desembolso') : tr('Fecha del préstamo')}
               </label>
               <input autoComplete="off" id="debt-date" type="date" required value={debtDate} onChange={(e) => setDebtDate(e.target.value)}
@@ -734,14 +733,14 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
 
           {activeAccounts.length > 0 && !isReadOnly && (
             <div className={compact ? 'order-2' : ''}>
-              <label className={`${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`}>
+              <label className={`t-muted text-xs font-medium mb-1.5 block`}>
                 {owedToMe ? tr('¿De qué cuenta salió la plata?') : isBank ? tr('¿En qué cuenta o tarjeta está?') : tr('¿A qué cuenta te llegó la plata?')}
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {[{ id: '', name: tr('Ninguna') }, ...activeAccounts.map(a => ({ id: a.id!, name: a.name }))].map(a => (
                   <button key={a.id || 'none'} type="button"
                           onClick={() => { if (a.id === accountId) return; if (debtToEdit?.id) setPendingAccount(a.id); else setAccountId(a.id); }}
-                          className={`px-3 py-1.5 text-xs font-semibold border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${accountId === a.id ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary'}`}>
+                          className={`px-3 py-1.5 text-xs font-semibold border transition-all rounded-xl t-sq ${accountId === a.id ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary'}`}>
                     {a.name}
                   </button>
                 ))}
@@ -757,7 +756,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
             const row = 'flex justify-between';
             const left = Math.max(0, debtToEdit.totalAmount - debtToEdit.paidAmount);
             return (
-              <div className={`${compact ? 'order-1' : ''} p-4 border ${isTechTheme ? 'bg-deep border-accent/20 rounded-none font-mono text-[11px]' : 'bg-glass border-glass-border rounded-2xl text-xs space-y-1 text-text-secondary'}`}>
+              <div className={`${compact ? 'order-1' : ''} p-4 border bg-glass border-glass-border rounded-2xl text-xs space-y-1 text-text-secondary t-deep t-line t-sq t-mono`}>
                 {hasCharges && (
                   <>
                     <div className={row}><span>{tr('Capital vigente')}</span><span className="text-text-primary">{fmt(c.principalLeft)}</span></div>
@@ -769,8 +768,8 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                     )}
                     <hr className="border-glass-border my-1.5" />
                     <div className="flex justify-between text-sm font-bold">
-                      <span className={isTechTheme ? 'text-accent' : 'text-text-primary font-syne'}>{isReadOnly ? tr('Total pagado') : owedToMe ? tr('Te debe a la fecha') : tr('Deuda a la fecha')}</span>
-                      <span className={isTechTheme ? 'text-accent font-mono' : 'text-[#00E5A0] font-mono'}>{fmt(c.currentTotal)}</span>
+                      <span className={'t-hi t-syne'}>{isReadOnly ? tr('Total pagado') : owedToMe ? tr('Te debe a la fecha') : tr('Deuda a la fecha')}</span>
+                      <span className="text-emerald-400 font-mono t-acc">{fmt(c.currentTotal)}</span>
                     </div>
                   </>
                 )}
@@ -780,8 +779,8 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
                     {debtToEdit.paidAmount > 0 && <div className={row}><span>{tr('Abonado')}</span><span className="text-accent font-semibold">−{fmt(debtToEdit.paidAmount)}</span></div>}
                     <hr className="border-glass-border my-1.5" />
                     <div className="flex justify-between text-sm font-bold">
-                      <span className={isTechTheme ? 'text-accent' : 'text-text-primary font-syne'}>{isReadOnly ? tr('Total pagado') : owedToMe ? tr('Te debe a la fecha') : tr('Deuda a la fecha')}</span>
-                      <span className={isTechTheme ? 'text-accent font-mono' : 'text-[#00E5A0] font-mono'}>{fmt(isReadOnly ? debtToEdit.paidAmount : left)}</span>
+                      <span className={'t-hi t-syne'}>{isReadOnly ? tr('Total pagado') : owedToMe ? tr('Te debe a la fecha') : tr('Deuda a la fecha')}</span>
+                      <span className="text-emerald-400 font-mono t-acc">{fmt(isReadOnly ? debtToEdit.paidAmount : left)}</span>
                     </div>
                   </>
                 )}
@@ -805,24 +804,24 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           })()}
 
           {debtToEdit && !isReadOnly && (
-            <div data-tour="debt-abono" className={`order-2 p-4 border grid grid-cols-2 gap-3 ${isTechTheme ? 'bg-deep border-accent/20 rounded-none' : 'bg-glass border-glass-border rounded-2xl'}`}>
+            <div data-tour="debt-abono" className={`order-2 p-4 border grid grid-cols-2 gap-3 bg-glass border-glass-border rounded-2xl t-deep t-line t-sq`}>
               <div>
-                <label className={`${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`}>{owedToMe ? tr('Abono recibido') : tr('Registrar abono')}</label>
+                <label className={`t-muted text-xs font-medium mb-1.5 block`}>{owedToMe ? tr('Abono recibido') : tr('Registrar abono')}</label>
                 <CalcAmountInput value={abono} label={owedToMe ? tr('Abono recibido') : tr('Abono')}
-                       onType={(raw) => { const v = decimal(raw); if (v !== null) setAbono(v); }} onValue={(n) => setAbono(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0} isTech={isTechTheme}
+                       onType={(raw) => { const v = decimal(raw); if (v !== null) setAbono(v); }} onValue={(n) => setAbono(n ? String(n) : '')} toNum={(v) => parseFloat(v) || 0}
                        className={inputCls} placeholder="0" />
               </div>
               <div>
-                <label className={`${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`}>{tr('Fecha')}</label>
+                <label className={`t-muted text-xs font-medium mb-1.5 block`}>{tr('Fecha')}</label>
                 <input autoComplete="off" type="date" value={abonoDate} onChange={(e) => setAbonoDate(e.target.value)} className={dateCls} />
               </div>
               {abono && activeAccounts.some(a => a.kind !== 'credito') && (
                 <div className="col-span-2">
-                  <label className={`${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`}>{owedToMe ? tr('¿A qué cuenta te llegó?') : tr('¿De qué cuenta salió?')}</label>
+                  <label className={`t-muted text-xs font-medium mb-1.5 block`}>{owedToMe ? tr('¿A qué cuenta te llegó?') : tr('¿De qué cuenta salió?')}</label>
                   <div className="flex flex-wrap gap-1.5">
                     {activeAccounts.filter(a => a.kind !== 'credito').map(a => (
                       <button key={a.id} type="button" onClick={() => setAbonoAccount(a.id!)}
-                              className={`px-3 py-1.5 text-xs font-semibold border ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${abonoAcc === a.id ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary'}`}>
+                              className={`px-3 py-1.5 text-xs font-semibold border rounded-xl t-sq ${abonoAcc === a.id ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary'}`}>
                         {a.name}
                       </button>
                     ))}
@@ -840,15 +839,15 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           </div>
 
           {debtToEdit && debtToEdit.payments && debtToEdit.payments.length > 0 && (
-            <div className={`${compact ? 'order-5' : ''} p-4 border ${isTechTheme ? 'bg-deep border-accent/20 rounded-none' : 'bg-glass border-glass-border rounded-2xl'}`}>
-              <h4 className={`text-xs font-semibold mb-2.5 tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary font-syne'}`}>
+            <div className={`${compact ? 'order-5' : ''} p-4 border bg-glass border-glass-border rounded-2xl t-deep t-line t-sq`}>
+              <h4 className={`text-xs font-semibold mb-2.5 tracking-wider t-hi2 t-syne`}>
                 Historial de abonos ({debtToEdit.payments.length})
               </h4>
               <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
                 {debtToEdit.payments.map((p, idx) => (
                   <div key={p.id || idx} className="flex justify-between items-center text-xs py-1.5 border-b border-glass-border last:border-0">
-                    <span className={isTechTheme ? 'text-white/80' : 'text-text-secondary'}>{formatPaymentDate(p.date)}</span>
-                    <span className={`font-mono font-bold ${isTechTheme ? 'text-accent' : 'text-[#00E5A0]'}`}>+{fmt(p.amount)}</span>
+                    <span className="text-text-secondary">{formatPaymentDate(p.date)}</span>
+                    <span className={`font-mono font-bold text-emerald-400 t-acc`}>+{fmt(p.amount)}</span>
                   </div>
                 ))}
               </div>
@@ -858,18 +857,18 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           <div className={`${compact ? 'order-6' : ''} pt-2 space-y-2`}>
             {isReadOnly ? (
               <button type="button" onClick={onClose}
-                      className={`w-full font-bold py-3.5 hover:opacity-90 active:scale-[0.98] transition-all text-sm ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : `rounded-xl bg-gradient-to-r from-accent to-accent-dim ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                      className={`w-full font-bold py-3.5 hover:opacity-90 active:scale-[0.98] transition-all text-sm rounded-xl bg-gradient-to-r from-accent to-accent-dim t-on-accent t-sq t-tint t-edge t-acc t-up t-widest`}>
                 {tr('Volver / Aceptar')}
               </button>
             ) : (
               <button type="submit" data-tour="debt-save" disabled={loading || aiState === 'loading'}
-                      className={`w-full font-bold py-3.5 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 text-sm ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : `rounded-xl bg-gradient-to-r from-accent to-accent-dim ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                      className={`w-full font-bold py-3.5 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 text-sm rounded-xl bg-gradient-to-r from-accent to-accent-dim t-on-accent t-sq t-tint t-edge t-acc t-up t-widest`}>
                 {loading ? tr('Guardando...') : debtToEdit ? tr('Guardar cambios') : isBank ? tr('Guardar crédito') : owedToMe ? tr('Guardar préstamo') : tr('Guardar deuda')}
               </button>
             )}
             {debtToEdit && (
               <button type="button" onClick={() => setShowConfirmDelete(true)} disabled={loading}
-                      className={`w-full font-bold py-3.5 transition-all active:scale-[0.98] disabled:opacity-50 text-sm ${isTechTheme ? 'rounded-none bg-red-500/10 border border-red-500/50 text-red-400 hover:bg-red-500/20 uppercase tracking-wider' : 'rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500/20'}`}>
+                      className={`w-full font-bold py-3.5 transition-all active:scale-[0.98] disabled:opacity-50 text-sm rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500/20 t-sq t-up t-wide`}>
                 {tr('Eliminar deuda')}
               </button>
             )}
