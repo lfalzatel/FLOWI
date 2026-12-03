@@ -7,7 +7,7 @@ import { PLANS } from '@/lib/plans';
 import { formatCurrency } from '@/lib/format';
 
 // Solo administrador: comprobantes de transferencia por revisar. Aprobar activa Premium.
-export function ManualPaymentsReview({ isTech }: { isTech: boolean }) {
+export function ManualPaymentsReview(_: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean }) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const [list, setList] = useState<ManualPayment[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
@@ -30,10 +30,10 @@ export function ManualPaymentsReview({ isTech }: { isTech: boolean }) {
     }
   };
 
-  const card = isTech ? 'bg-glass border border-amber-400/40 rounded-none' : 'glass-card rounded-3xl border border-amber-400/30';
+  const card = 'glass-card rounded-3xl t-sq border border-amber-400/30';
   return (
     <section className={`${card} p-4 space-y-3`}>
-      <h2 className={`text-sm font-bold ${isTech ? 'text-amber-400 uppercase' : 'text-text-primary font-syne'}`}>
+      <h2 className={`text-sm font-bold t-title`}>
         Comprobantes por revisar {list.length > 0 && <span className="ml-1 px-2 py-0.5 text-[11px] rounded-full bg-amber-400 text-black">{list.length}</span>}
       </h2>
       {msg && <p className="text-xs text-accent">{msg}</p>}
@@ -42,10 +42,10 @@ export function ManualPaymentsReview({ isTech }: { isTech: boolean }) {
       ) : list.map(p => {
         const plan = PLANS.find(x => x.id === p.plan);
         return (
-          <div key={p.id} className={`flex gap-3 p-3 border border-glass-border ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+          <div key={p.id} className={`flex gap-3 p-3 border border-glass-border rounded-2xl t-sq`}>
             <button type="button" onClick={() => setZoom(p.image)} className="shrink-0" aria-label={tr('Ver comprobante')}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.image} alt={tr('Comprobante')} className={`w-16 h-24 object-cover bg-black/30 ${isTech ? 'rounded-none' : 'rounded-lg'}`} />
+              <img src={p.image} alt={tr('Comprobante')} className={`w-16 h-24 object-cover bg-black/30 rounded-lg t-sq`} />
             </button>
             <div className="flex-1 min-w-0 space-y-1">
               <p className="text-sm font-semibold text-text-primary truncate">{p.userName || 'Sin nombre'}</p>
@@ -55,11 +55,11 @@ export function ManualPaymentsReview({ isTech }: { isTech: boolean }) {
               {p.note && <p className="text-[11px] text-text-secondary italic">“{p.note}”</p>}
               <div className="flex gap-2 pt-1">
                 <button type="button" disabled={busy === p.id} onClick={() => review(p, true)}
-                        className={`flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold bg-emerald-500/15 border border-emerald-500/50 text-emerald-400 disabled:opacity-50 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                        className={`flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold bg-emerald-500/15 border border-emerald-500/50 text-emerald-400 disabled:opacity-50 rounded-lg t-sq`}>
                   {busy === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Aprobar
                 </button>
                 <button type="button" disabled={busy === p.id} onClick={() => review(p, false)}
-                        className={`flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold bg-red-500/10 border border-red-500/40 text-red-400 disabled:opacity-50 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                        className={`flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold bg-red-500/10 border border-red-500/40 text-red-400 disabled:opacity-50 rounded-lg t-sq`}>
                   <X className="w-3.5 h-3.5" /> {tr('Rechazar')}
                 </button>
               </div>

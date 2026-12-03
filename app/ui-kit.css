@@ -130,8 +130,7 @@
      t-deep   → en Cyber/Kilo, fondo profundo (en vez de bg-card/bg-glass)
      t-frame  → en Cyber/Kilo, borde fino de acento (fotos, íconos)
      t-cta    → botón principal grande: fondo de acento; en Cyber/Kilo, contorno de acento en mayúsculas */
-.t-cta { background: rgb(var(--accent)); color: #000; }
-[data-theme='light'] .t-cta, [data-theme='nova'] .t-cta { color: #fff; }
+.t-cta { background: rgb(var(--accent)); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-deep { background: var(--bg-deep); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-frame { border: 1px solid rgb(var(--accent) / 0.3); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-cta {
@@ -140,3 +139,26 @@
 }
 /* t-ink → en Cyber/Kilo, letra del color del fondo profundo (sobre un botón de acento) */
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-ink { color: var(--bg-deep); }
+/* Lote 2:
+     t-flat   → tarjeta (glass-card): en Cyber/Kilo, vidrio plano con borde de acento, sin corte diagonal
+     t-dialog → ventana: en Cyber/Kilo, borde de acento al 50 %
+     t-sub    → texto secundario; en Cyber/Kilo acento al 70 %
+     t-hi2    → texto secundario; en Cyber/Kilo color de acento
+   t-cta: el color de la letra lo pone la pantalla (text-white, t-on-accent…), salvo en Cyber/Kilo. */
+.t-sub, .t-hi2 { color: var(--text-secondary); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-sub { color: rgb(var(--accent) / 0.7); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-hi2 { color: rgb(var(--accent)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-flat {
+  background: var(--glass); border: 1px solid rgb(var(--accent) / 0.25); border-radius: 0;
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; clip-path: none;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-dialog { border: 1px solid rgb(var(--accent) / 0.5); }
+.t-line-40 { border-color: var(--glass-border); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-line-40 { border-color: rgb(var(--accent) / 0.4); }
+/* t-widest → en Cyber/Kilo letras muy separadas. t-tint → franja con degradado de acento; en Cyber/Kilo, plana */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-widest { letter-spacing: 0.1em; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-tint { background-image: none; background-color: rgb(var(--accent) / 0.1); border-color: rgb(var(--accent) / 0.4); }
+/* t-syne + t-mono juntas: en Cyber/Kilo gana la monoespaciada */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-syne.t-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}

@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import { Crown, Camera, Landmark, Target, Sparkles, Check, Store } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 
 // Celebración al volverse Premium: corona dorada con rayos, lo que se desbloquea y confeti dorado.
 // Sale sola cuando un pago nuevo extiende el Premium, y se puede probar desde Servicios.
@@ -78,8 +77,6 @@ function goldConfetti() {
 
 export function PremiumCelebration() {
   const { profile } = useAuth();
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const [open, setOpen] = useState<{ until: Date | null; plan: string | null } | null>(null);
 
   useEffect(() => {
@@ -116,7 +113,7 @@ export function PremiumCelebration() {
   const planName = open.plan === 'anual' ? tr('Anual') : open.plan === 'mensual' ? tr('Mensual') : null;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100000] flex items-center justify-center p-6 ${isTech ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Ya eres Premium')}>
+    <div className={`fixed inset-0 z-[100000] flex items-center justify-center p-6 t-mono`} role="dialog" aria-modal="true" aria-label={tr('Ya eres Premium')}>
       <div className="absolute inset-0 bg-black/80 backdrop-blur-md" style={{ animation: 'pc-fade .4s ease-out' }} onClick={() => setOpen(null)} aria-hidden="true" />
       <div className="relative w-full max-w-sm flex flex-col items-center text-center">
         {/* Corona con rayos girando y un halo que respira */}
@@ -124,7 +121,7 @@ export function PremiumCelebration() {
           <div className="absolute inset-0 rounded-full opacity-70"
                style={{ background: 'repeating-conic-gradient(from 0deg, rgba(251,191,36,.45) 0deg 8deg, transparent 8deg 24deg)', animation: 'pc-spin 9s linear infinite', maskImage: 'radial-gradient(circle, black 30%, transparent 70%)', WebkitMaskImage: 'radial-gradient(circle, black 30%, transparent 70%)' }} />
           <div className="absolute w-28 h-28 rounded-full bg-amber-400/30 blur-2xl" style={{ animation: 'pc-breathe 2.2s ease-in-out infinite' }} />
-          <div className={`relative w-24 h-24 flex items-center justify-center bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 shadow-[0_0_40px_rgba(251,191,36,.6)] ${isTech ? 'rounded-none' : 'rounded-3xl'}`}
+          <div className={`relative w-24 h-24 flex items-center justify-center bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 shadow-[0_0_40px_rgba(251,191,36,.6)] rounded-3xl t-sq`}
                style={{ animation: 'pc-pop .7s cubic-bezier(.2,1.6,.4,1) both' }}>
             <Crown className="w-12 h-12 text-amber-950" strokeWidth={2.2} />
             <span className="absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -133,12 +130,12 @@ export function PremiumCelebration() {
           </div>
         </div>
 
-        <h2 className={`text-3xl font-extrabold bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent ${isTech ? 'uppercase tracking-wider' : 'font-syne'}`}
+        <h2 className={`text-3xl font-extrabold bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent t-syne t-up t-wide`}
             style={{ backgroundSize: '200% auto', animation: 'pc-up .5s ease-out .35s both, pc-text 3s linear infinite' }}>
           {tr('¡Ya eres Premium!')}
         </h2>
         {planName && (
-          <span className={`mt-2 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-950 bg-gradient-to-r from-amber-300 to-amber-500 ${isTech ? 'rounded-none' : 'rounded-full'}`}
+          <span className={`mt-2 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-950 bg-gradient-to-r from-amber-300 to-amber-500 rounded-full t-sq`}
                 style={{ animation: 'pc-up .5s ease-out .45s both' }}>
             {tr('Plan {a}', { a: planName })}
           </span>
@@ -149,7 +146,7 @@ export function PremiumCelebration() {
 
         <ul className="mt-5 w-full space-y-2">
           {PERKS.map((p, i) => (
-            <li key={p.text} className={`flex items-center gap-3 px-4 py-2.5 bg-white/5 border border-amber-400/25 text-left ${isTech ? 'rounded-none' : 'rounded-2xl'}`}
+            <li key={p.text} className={`flex items-center gap-3 px-4 py-2.5 bg-white/5 border border-amber-400/25 text-left rounded-2xl t-sq`}
                 style={{ animation: `pc-up .45s ease-out ${0.7 + i * 0.15}s both` }}>
               <p.icon className="w-4 h-4 text-amber-400 shrink-0" />
               <span className="flex-1 text-sm text-white">{p.text}</span>
@@ -159,7 +156,7 @@ export function PremiumCelebration() {
         </ul>
 
         <button type="button" onClick={() => setOpen(null)}
-                className={`mt-6 w-full py-3.5 font-bold text-amber-950 bg-gradient-to-r from-amber-300 to-amber-500 shadow-lg shadow-amber-500/30 active:scale-[0.98] transition-transform ${isTech ? 'rounded-none uppercase tracking-widest' : 'rounded-xl'}`}
+                className={`mt-6 w-full py-3.5 font-bold text-amber-950 bg-gradient-to-r from-amber-300 to-amber-500 shadow-lg shadow-amber-500/30 active:scale-[0.98] transition-transform rounded-xl t-sq t-widest t-up`}
                 style={{ animation: `pc-up .45s ease-out ${0.7 + PERKS.length * 0.15}s both` }}>
           {tr('¡A disfrutarlo!')}
         </button>

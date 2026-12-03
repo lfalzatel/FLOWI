@@ -14,8 +14,8 @@ const fmtInput = (n: number) => (n ? n.toLocaleString(currentLocale(), { maximum
 const parseInput = (v: string) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : Math.round(n); };
 
 /** Campo de plata con la calculadora de FLOWI. Guarda un momento después de dejar de escribir. */
-export function MoneyCalc({ value, onSave, label, isTech, className, autoOpen = false, onDone }: {
-  value: number; onSave: (n: number) => void; label: string; isTech: boolean; className: string; autoOpen?: boolean; onDone?: () => void;
+export function MoneyCalc({ value, onSave, label, className, autoOpen = false, onDone }: {
+  value: number; onSave: (n: number) => void; label: string; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; className: string; autoOpen?: boolean; onDone?: () => void;
 }) {
   const [text, setText] = useState(fmtInput(value));
   const ref = useRef<CalcAmountHandle>(null);
@@ -31,7 +31,7 @@ export function MoneyCalc({ value, onSave, label, isTech, className, autoOpen = 
   // "Listo" en la calculadora o Enter: guarda ya y avisa que terminó
   const finish = () => { clearTimeout(timer.current); if (last.current !== value) onSave(last.current); onDone?.(); };
   return (
-    <CalcAmountInput ref={ref} value={text} isTech={isTech} className={className} label={label}
+    <CalcAmountInput ref={ref} value={text} className={className} label={label}
                      onType={raw => { setText(raw); later(parseInput(raw)); }}
                      onValue={n => { setText(fmtInput(n)); later(Math.round(n)); }}
                      onNext={onDone ? finish : undefined}
@@ -41,9 +41,9 @@ export function MoneyCalc({ value, onSave, label, isTech, className, autoOpen = 
 }
 
 /** Valor que calcula FLOWI. El lápiz avisa que es calculado y, si se confirma, deja escribir otro. */
-export function CalcValue({ label, note, value, auto, edited, onSave, onReset, isTech, input, emphasis = false, sign = '' }: {
+export function CalcValue({ label, note, value, auto, edited, onSave, onReset, input, emphasis = false, sign = '' }: {
   label: string; note?: string; value: number; auto: number; edited: boolean;
-  onSave: (n: number) => void; onReset: () => void; isTech: boolean; input: string; emphasis?: boolean; sign?: string;
+  onSave: (n: number) => void; onReset: () => void; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; input: string; emphasis?: boolean; sign?: string;
 }) {
   const [ask, setAsk] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -68,7 +68,7 @@ export function CalcValue({ label, note, value, auto, edited, onSave, onReset, i
       {editing && (
         <div className="mt-1.5 flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <MoneyCalc value={value} isTech={isTech} className={input} label={label} autoOpen
+            <MoneyCalc value={value} className={input} label={label} autoOpen
                        onSave={n => onSave(n)} onDone={() => setEditing(false)} />
           </div>
           <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-xs font-semibold text-accent border border-accent/40 rounded-lg">{tr('Listo')}</button>

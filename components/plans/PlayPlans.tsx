@@ -110,7 +110,7 @@ export function PlayPlans({ premium, onNeedAccount }: {
         })}
       </div>
       <button type="button" data-tour="plans-pay" onClick={buy} disabled={paying || kind === 'same' || kind === 'downgrade'}
-              className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 rounded-2xl t-cta`}>
+              className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 rounded-2xl t-cta t-on-accent`}>
         {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
         {buttonText}
       </button>
