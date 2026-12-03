@@ -12,7 +12,6 @@ import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { AdjustBalanceModal } from '@/components/accounts/AccountModals';
 import { AccountState, accountStates } from '@/lib/accounts';
 import { getLocalDateString } from '@/lib/dateUtils';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useGoals } from '@/hooks/useGoals';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -35,8 +34,6 @@ interface Props {
 
 // Invitación en Inicio durante los primeros días del mes: "Cierra octubre"
 export function MonthCloseCard({ month, transactions, pendingCommitments, pendingCount, currency = 'COP' }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const label = monthLabel(month);
@@ -47,13 +44,13 @@ export function MonthCloseCard({ month, transactions, pendingCommitments, pendin
 
   return (
     <>
-      <div data-tour="next-action" className={`flex items-center gap-2 ${isTechTheme ? 'bg-accent/10 border border-accent/40 rounded-none' : 'rounded-3xl bg-gradient-to-r from-accent/15 to-accent/5 border border-accent/25'}`}>
+      <div data-tour="next-action" className={`flex items-center gap-2 rounded-3xl bg-gradient-to-r from-accent/15 to-accent/5 border border-accent/25 t-sq t-tint`}>
         <button type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 flex items-center gap-3 p-4 text-left">
           <div className="w-10 h-10 rounded-2xl bg-accent/20 flex items-center justify-center shrink-0">
             <CalendarCheck2 className="w-5 h-5 text-accent" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className={`text-sm font-bold ${isTechTheme ? 'text-accent uppercase font-mono' : 'font-syne text-text-primary'}`}>
+            <p className={`text-sm font-bold t-title t-mono`}>
               {tr('Cierra {a}', { a: label })}
             </p>
             <p className="text-xs text-text-secondary">{tr('Revisa cómo te fue y empieza el mes en orden (2 minutos)')}</p>
@@ -77,8 +74,6 @@ export function MonthCloseCard({ month, transactions, pendingCommitments, pendin
 function MonthCloseModal({ review, transactions, pendingCommitments, pendingCount, currency, onClose }: {
   review: MonthReview; transactions: Transaction[]; pendingCommitments: number; pendingCount: number; currency: string; onClose: () => void;
 }) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const { goals } = useGoals();
   const activeGoals = goals.filter(g => !isGoalDone(g));
@@ -135,34 +130,34 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
   if (typeof document === 'undefined') return null;
 
   const diffPrev = review.prevGastos ? (review.gastos - review.prevGastos) / review.prevGastos : null;
-  const primary = `w-full py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs tracking-wider' : 'rounded-xl bg-accent text-white hover:bg-accent/90 text-sm'}`;
-  const secondary = `w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] ${isTechTheme ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-glass-border text-text-primary hover:bg-glass'}`;
+  const primary = `w-full py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white hover:bg-accent/90 text-sm t-cta t-xs t-wide`;
+  const secondary = `w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] rounded-xl border-glass-border text-text-primary hover:bg-glass t-sq t-line-40 t-acc t-up t-xs`;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto p-5 sm:p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50 bg-deep' : 'rounded-3xl'}`}
+      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog t-deep`}
            onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">{tr('Paso {n} de 3', { n: step + 1 })}</p>
-            <h3 className={`font-bold ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-lg text-text-primary'}`}>
+            <h3 className={`font-bold text-lg t-title`}>
               {step === 0 ? tr('Así te fue en {a}', { a: review.label }) : step === 1 ? (surplus ? tr('Lo que te sobró') : tr('Para el próximo mes')) : tr('Listo para {a}', { a: nextLabel })}
             </h3>
           </div>
           <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-1 text-text-muted hover:text-text-primary"><X className="w-5 h-5" /></button>
         </div>
         <div className="flex gap-1.5 mb-5">
-          {[0, 1, 2].map(i => <div key={i} className={`h-1 flex-1 ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${i <= step ? 'bg-accent' : 'bg-white/10'}`} />)}
+          {[0, 1, 2].map(i => <div key={i} className={`h-1 flex-1 rounded-full t-sq ${i <= step ? 'bg-accent' : 'bg-white/10'}`} />)}
         </div>
 
         {step === 0 && (
           <div className="space-y-4">
-            <div className={`p-4 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'} ${surplus ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-red-500/10 border border-red-500/20'}`}>
+            <div className={`p-4 rounded-2xl t-sq ${surplus ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-red-500/10 border border-red-500/20'}`}>
               <p className={`text-xs font-bold uppercase tracking-wider ${surplus ? 'text-emerald-400' : 'text-red-400'}`}>
                 {review.ingresos === 0 ? tr('Sin ingresos registrados') : surplus ? tr('Te sobró') : tr('Te faltó')}
               </p>
-              <p className={`text-3xl font-bold mt-1 ${surplus ? 'text-emerald-400' : 'text-red-400'} ${isTechTheme ? '' : 'font-syne'}`}>{f(Math.abs(review.result))}</p>
+              <p className={`text-3xl font-bold mt-1 ${surplus ? 'text-emerald-400' : 'text-red-400'} t-syne`}>{f(Math.abs(review.result))}</p>
               <p className="text-xs text-text-secondary mt-1">
                 Entraron {f(review.ingresos)} y gastaste {f(review.gastos)}.
               </p>
@@ -221,7 +216,7 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
                 <div className="space-y-1.5">
                   {activeGoals.map(g => (
                     <button key={g.id} type="button" onClick={() => setGoalId(g.id!)}
-                            className={`w-full flex items-center gap-3 p-3 text-left border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${goalId === g.id ? 'border-accent bg-accent/10' : 'border-glass-border bg-white/5'}`}>
+                            className={`w-full flex items-center gap-3 p-3 text-left border transition-all rounded-xl t-sq ${goalId === g.id ? 'border-accent bg-accent/10' : 'border-glass-border bg-white/5'}`}>
                       <span className="text-xl">{g.emoji}</span>
                       <span className="flex-1 min-w-0 text-sm font-medium text-text-primary truncate">{g.name}</span>
                       <span className="text-[11px] text-text-muted shrink-0">faltan {f(Math.max(0, g.targetAmount - g.savedAmount))}</span>
@@ -230,9 +225,9 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
                 </div>
                 <label className="block">
                   <span className="text-xs text-text-muted">{tr('¿Cuánto apartas?')}</span>
-                  <div className={`mt-1 flex items-center gap-2 px-3 py-2.5 border border-glass-border bg-white/5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                  <div className={`mt-1 flex items-center gap-2 px-3 py-2.5 border border-glass-border bg-white/5 rounded-xl t-sq`}>
                     <span className="text-accent font-bold"><CurrencySign /></span>
-                    <CalcAmountInput prefix="" value={amount} isTech={isTechTheme} label={tr('¿Cuánto apartas?')}
+                    <CalcAmountInput prefix="" value={amount} label={tr('¿Cuánto apartas?')}
                            onType={(raw) => setAmount(formatAmountInput(raw))} onValue={(n) => setAmount(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className="flex-1 min-w-0 bg-transparent outline-none text-text-primary font-bold" />
                   </div>
                 </label>
@@ -275,7 +270,7 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
             <p className="text-sm text-text-secondary leading-relaxed">
               Recuerda registrar tus ingresos de {nextLabel} apenas te lleguen, así los cálculos salen bien desde el principio.
             </p>
-            <ReconcileAccounts transactions={transactions} currency={currency} isTech={isTechTheme} />
+            <ReconcileAccounts transactions={transactions} currency={currency} />
             {error && <p className="text-xs text-[var(--red)]">{error}</p>}
             <button type="button" onClick={finish} disabled={saving} className={primary}>
               {saving ? tr('Cerrando...') : tr('Cerrar {a}', { a: review.label })}
@@ -291,7 +286,7 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
 // Cuadre de cuentas al cerrar el mes (solo si la persona usa cuentas): por cada una, el saldo que calcula
 // FLOWI; si coincide con el banco, "Está igual"; si no, se ajusta al del banco. Así el mes nuevo arranca
 // de saldos confirmados y lo que se registre tarde del mes pasado ya no descuadra (ver countBefore).
-function ReconcileAccounts({ transactions, currency, isTech }: { transactions: Transaction[]; currency: string; isTech: boolean }) {
+function ReconcileAccounts({ transactions, currency }: { transactions: Transaction[]; currency: string; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean }) {
   const { accounts, transfers } = useAccounts();
   const { investments } = useInvestments();
   const { debts } = useDebts();
@@ -306,10 +301,10 @@ function ReconcileAccounts({ transactions, currency, isTech }: { transactions: T
   };
   const f = (n: number) => formatCurrency(n, currency);
   const pending = states.filter(st => !doneToday(st)).length;
-  const small = `px-2.5 py-1.5 text-[11px] font-semibold border transition-all active:scale-95 disabled:opacity-50 ${isTech ? 'rounded-none' : 'rounded-lg'}`;
+  const small = `px-2.5 py-1.5 text-[11px] font-semibold border transition-all active:scale-95 disabled:opacity-50 rounded-lg t-sq`;
 
   return (
-    <div className={`p-3 border border-glass-border bg-glass space-y-2 ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+    <div className={`p-3 border border-glass-border bg-glass space-y-2 rounded-2xl t-sq`}>
       <div>
         <p className="text-sm font-semibold text-text-primary">{tr('Cuadra tus cuentas')}</p>
         <p className="text-[11px] text-text-muted leading-snug">

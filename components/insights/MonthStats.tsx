@@ -17,8 +17,8 @@ const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 
 export function useStatsLook(isTech: boolean) {
   return {
-    card: isTech ? 'glass-card' : 'glass-card rounded-3xl',
-    title: `flex items-center gap-2 text-sm font-bold ${isTech ? 'text-accent uppercase' : 'text-text-primary'}`,
+    card: 'glass-card rounded-3xl t-sq',
+    title: `flex items-center gap-2 text-sm font-bold t-hi t-up`,
     select: `text-[10px] font-bold px-1.5 py-1 outline-none ${isTech ? 'bg-[#051114] text-accent font-mono border border-accent/30 uppercase' : 'bg-card border border-glass-border rounded-lg text-text-secondary'}`,
   };
 }
@@ -72,7 +72,7 @@ export function WeeklyMap({ transactions, month, isTech, fmt }: { transactions: 
         {w.days.map(d => (
           <div key={d.day} className="flex flex-col items-center gap-1.5">
             <span className="text-[10px] font-semibold uppercase text-text-muted">{d.day}</span>
-            <div className={`w-full aspect-square flex items-center justify-center transition-all duration-300 ${isTech ? 'rounded-none' : 'rounded-lg'} ${color(d.total)}`}
+            <div className={`w-full aspect-square flex items-center justify-center transition-all duration-300 rounded-lg t-sq ${color(d.total)}`}
                  title={`${d.date.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(d.total)}`}>
               {d.total > 0 && <span className="text-[9px] font-bold">{d.total >= 1000 ? `${Math.round(d.total / 1000)}k` : d.total}</span>}
             </div>
@@ -143,13 +143,13 @@ export function MonthStats({ transactions, month, resolve, isTech, fmt, activeDa
       <section className={`${look.card} p-5 grid grid-cols-2 gap-4`}>
         <div>
           <h2 className={look.title}><Flame className="w-4 h-4 text-orange-500" /> {tr('Racha')}</h2>
-          <p className={`mt-1 text-2xl font-black text-text-primary ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={streak} format={(n: number) => String(Math.round(n))} /> 🔥</p>
+          <p className={`mt-1 text-2xl font-black text-text-primary t-syne`}><AnimatedNumber value={streak} format={(n: number) => String(Math.round(n))} /> 🔥</p>
           <p className="text-[10px] text-text-muted leading-snug">{tr('Días seguidos con algo registrado')}</p>
         </div>
         {(activeDays ?? 0) > 0 && (
           <div>
             <h2 className={look.title}>{tr('📅 Días con FLOWI')}</h2>
-            <p className={`mt-1 text-2xl font-black text-text-primary ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={activeDays || 0} format={(n: number) => String(Math.round(n))} /></p>
+            <p className={`mt-1 text-2xl font-black text-text-primary t-syne`}><AnimatedNumber value={activeDays || 0} format={(n: number) => String(Math.round(n))} /></p>
             <p className="text-[10px] text-text-muted leading-snug">
               {firstActiveDay ? `Desde el ${new Date(firstActiveDay + 'T12:00:00').toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}` : tr('Cada día que abres la app')}
             </p>
@@ -181,7 +181,7 @@ export function MonthStats({ transactions, month, resolve, isTech, fmt, activeDa
                 </Pie>
                 <RechartsTooltip formatter={(v: number) => (order === 'amount' ? fmt(v) : `${v} veces`)} contentStyle={tooltipStyle} />
                 <Legend verticalAlign="bottom" height={36} iconType="circle"
-                        formatter={(value) => <span className={`text-xs ${isTech ? 'font-mono text-accent' : 'text-text-secondary'}`}>{value}</span>} />
+                        formatter={(value) => <span className={`text-xs t-hi2 t-mono`}>{value}</span>} />
               </RechartsPieChart>
             </ResponsiveContainer>
           </div>
