@@ -6,7 +6,10 @@ import { getISOWeekString, getLocalDateString } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/format';
 import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { X, Shield, User as UserIcon } from 'lucide-react';
+import { X, Shield, User as UserIcon, ChevronLeft, UserPlus, MessageCircle, Check, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { useFriends } from '@/components/FriendsProvider';
+import { getPublicProfile, sendFriendRequest } from '@/lib/friends';
 import Image from 'next/image';
 import { useTheme } from '@/components/ThemeProvider';
 import { updateUserProfile } from '@/lib/firestore';
@@ -38,6 +41,51 @@ const SERVICE_LABEL: Record<string, string> = {
 interface Props {
   onClose: () => void;
   currentUserEmail?: string;
+}
+
+/** Agregar como amigo o abrir el chat con una persona de la lista (para el administrador). */
+function FriendActions({ uid, isTech }: { uid: string; isTech: boolean }) {
+  const { me, friends, outgoing, incoming } = useFriends();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!me || uid === me.uid) return null;
+  const isFriend = friends.some(f => f.uid === uid);
+  const sent = outgoing.some(r => r.to === uid && r.status === 'pending');
+  const theyAsked = incoming.some(r => r.from === uid && r.status === 'pending');
+  const btn = `flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border transition active:scale-95 disabled:opacity-60 ${isTech ? 'rounded-none font-mono uppercase' : 'rounded-xl'}`;
+  const add = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const other = await getPublicProfile(uid);
+      if (!other) { setMsg(tr('Esta persona todavía no tiene perfil de amigos.')); return; }
+      const r = await sendFriendRequest(me, other);
+      setMsg(r === 'accepted' ? tr('¡Ahora son amigos!') : tr('Solicitud enviada.'));
+    } catch {
+      setMsg(tr('No se pudo enviar la solicitud. Intenta de nuevo.'));
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-1.5">
+      <div className="flex gap-2">
+        {isFriend ? (
+          <span className={`${btn} border-accent/40 text-accent bg-accent/10`}><Check className="w-4 h-4" />{tr('Amigos')}</span>
+        ) : sent ? (
+          <span className={`${btn} border-glass-border text-text-muted`}><Check className="w-4 h-4" />{tr('Solicitud enviada')}</span>
+        ) : (
+          <button type="button" onClick={add} disabled={busy} className={`${btn} border-accent/40 text-accent hover:bg-accent/10`}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+            {theyAsked ? tr('Aceptar amistad') : tr('Agregar amigo')}
+          </button>
+        )}
+        {isFriend && (
+          <Link href={`/amigos/chat?u=${uid}`} className={`${btn} border-glass-border text-text-primary bg-glass`}>
+            <MessageCircle className="w-4 h-4" />{tr('Chat')}
+          </Link>
+        )}
+      </div>
+      {msg && <p className="text-[11px] text-text-muted text-center normal-case">{msg}</p>}
+    </div>
+  );
 }
 
 export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
@@ -170,18 +218,16 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
         className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <button 
-          onClick={() => {
-            if (selectedUser) {
-              setSelectedUser(null);
-            } else {
-              onClose();
-            }
-          }} 
-          className={`absolute top-4 right-4 transition-colors ${isTechTheme ? 'text-accent hover:text-accent/70' : 'text-text-secondary hover:text-text-primary'}`}
-        >
-          <X className="w-5 h-5" />
-        </button>
+        {/* Cerrar (o volver a la lista) siempre a la vista: antes se iba con el scroll */}
+        <div className="sticky top-0 z-20 h-0 flex justify-end">
+          <button
+            onClick={() => { if (selectedUser) setSelectedUser(null); else onClose(); }}
+            aria-label={selectedUser ? tr('Volver a la lista') : tr('Cerrar')}
+            className={`-mt-2 -mr-2 w-9 h-9 flex items-center justify-center border backdrop-blur-md transition-colors ${isTechTheme ? 'rounded-none border-accent/40 bg-black/80 text-accent' : 'rounded-full border-glass-border bg-glass text-text-secondary hover:text-text-primary'}`}
+          >
+            {selectedUser ? <ChevronLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
+          </button>
+        </div>
 
         {!selectedUser ? (
           <>
@@ -308,10 +354,6 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                 <div className="space-y-3">
                   {/* Encabezado compacto: volver, foto, nombre y datos en una fila */}
                   <div className="flex items-center gap-3">
-                    <button onClick={() => setSelectedUser(null)} aria-label={tr('Volver a la lista')}
-                            className={`shrink-0 w-8 h-8 flex items-center justify-center ${isTechTheme ? 'bg-accent/10 border border-accent/30 rounded-none text-accent' : 'bg-glass rounded-xl text-text-secondary hover:text-white'}`}>
-                      {'<'}
-                    </button>
                     <div className={`relative w-12 h-12 shrink-0 overflow-hidden flex items-center justify-center font-bold ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-full'} ${!selectedUser.photoURL ? avatarColorClass : ''}`}>
                       {selectedUser.photoURL ? <Image src={selectedUser.photoURL} alt={displayName} fill className="object-cover" /> : <span>{initials}</span>}
                     </div>
@@ -321,6 +363,8 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                       {selectedUser.phone && <p className="text-[10px] text-text-muted">{selectedUser.phone}</p>}
                     </div>
                   </div>
+
+                  {!selectedUser.isGuest && !selectedUser.noProfile && <FriendActions uid={selectedUser.id} isTech={isTechTheme} />}
 
                   {/* Rol con botones (sin la lista blanca del sistema) */}
                   <div className={`${box} flex items-center justify-between gap-2`}>
