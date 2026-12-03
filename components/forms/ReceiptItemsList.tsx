@@ -123,19 +123,19 @@ export function ReceiptItemsList({
     const meta = catMeta.get(cat);
     return (
       <button type="button" onClick={onClick} disabled={!onClick} title={title || cat}
-              className={`shrink-0 w-[5.25rem] flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold border border-white/15 bg-white/5 text-text-secondary ${onClick ? 'active:scale-95 hover:border-accent/50' : ''} ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+              className={`shrink-0 w-[5.25rem] flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold border border-glass-border bg-glass text-text-secondary ${onClick ? 'active:scale-95 hover:border-accent/50' : ''} ${isTech ? 'rounded-none' : 'rounded-full'}`}>
         <CategoryIcon icon={meta?.icon || cat} label={cat} className="w-3 h-3 shrink-0 flex items-center justify-center text-[10px]" />
         <span className="truncate">{shortCategory(cat)}</span>
       </button>
     );
   };
 
-  const field = `w-full px-2 py-1.5 text-xs bg-black/40 border border-white/20 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none font-mono' : 'rounded-lg'}`;
+  const field = `w-full px-2 py-1.5 text-xs bg-glass border border-glass-border text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none font-mono' : 'rounded-lg'}`;
   const lbl = 'text-[9px] font-bold text-text-muted uppercase block mb-0.5';
   const showChips = !!categories;
 
   return (
-    <div className={`border border-white/10 bg-black/20 normal-case ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+    <div className={`border border-glass-border bg-glass normal-case ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
               className="w-full flex items-center gap-2 px-3 py-2 text-left">
         <ReceiptText className="w-4 h-4 text-accent shrink-0" />
@@ -156,7 +156,7 @@ export function ReceiptItemsList({
               Toca un producto para corregirlo{showChips ? ', o su categoría para cambiarla' : ''}.
             </p>
           )}
-          <ul className="divide-y divide-white/5 max-h-72 overflow-y-auto overflow-x-hidden overscroll-contain">
+          <ul className="divide-y divide-glass-border max-h-72 overflow-y-auto overflow-x-hidden overscroll-contain">
             {items.map((it, k) => (
               <li key={k} className="py-1.5">
                 {editing === k && editable ? (
@@ -277,7 +277,7 @@ export function ReceiptItemsList({
           )}
 
           {items.length > 0 && (
-            <div className="pt-1.5 mt-1.5 border-t border-white/10 text-xs space-y-1.5">
+            <div className="pt-1.5 mt-1.5 border-t border-glass-border text-xs space-y-1.5">
               <div className="flex justify-between">
                 <span className="text-text-muted">{autoSum ? tr('Total (se suma solo)') : tr('Suma de productos')}</span>
                 <span className="font-bold tabular-nums text-text-primary">{money(sum)}</span>
@@ -286,7 +286,7 @@ export function ReceiptItemsList({
                 <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
                   <span className="text-[11px] text-text-secondary normal-case">{tr('Usar la suma de los productos como total')}</span>
                   <button type="button" role="switch" aria-checked={autoSum} onClick={() => onAutoSum(!autoSum)}
-                          className={`relative w-10 h-6 shrink-0 transition-colors ${isTech ? 'rounded-none' : 'rounded-full'} ${autoSum ? 'bg-accent' : 'bg-white/15'}`}>
+                          className={`relative w-10 h-6 shrink-0 transition-colors ${isTech ? 'rounded-none' : 'rounded-full'} ${autoSum ? 'bg-accent' : 'bg-glass-strong'}`}>
                     <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white shadow transition-transform ${isTech ? 'rounded-none' : 'rounded-full'} ${autoSum ? 'translate-x-4' : ''}`} />
                   </button>
                 </label>
