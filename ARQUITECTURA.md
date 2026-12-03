@@ -113,8 +113,10 @@ autorización del dueño.
     `theme`/`isTech`).
   - Lote 13 listo: `amigos/chat` (se quitó el hook `useIsTech`) y `ManageCategoriesModal`.
   - Lote 14 listo: `BudgetProjection` (tarjetas, franja de aviso y las tres ventanas de detalle).
-  - Faltan ~29 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
-    `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+  - Lote 15 listo: `ProfileCapsule` (menú del perfil y ventana «Instalar aplicación»; clase nueva `t-noimg` para
+    quitar el degradado en Cyber/Kilo). Usa `useThemeKind()` solo para sus textos tech («>_ OTRAS_CUENTAS»…).
+  - Faltan ~28 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `AddExpenseModal`,
+    `AddDebtModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.
