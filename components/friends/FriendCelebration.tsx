@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 import { Avatar } from '@/components/friends/Avatar';
 import { speakText } from '@/lib/voiceParser';
 
@@ -51,8 +50,6 @@ function sparks() {
 
 export function FriendCelebration() {
   const { user, profile } = useAuth();
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const [friend, setFriend] = useState<{ name: string; photo?: string | null } | null>(null);
   const [met, setMet] = useState(false);
 
@@ -79,7 +76,7 @@ export function FriendCelebration() {
   const first = friend.name.split(/\s+/)[0];
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100000] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in-up ${isTech ? 'font-mono' : ''}`}
+    <div className={`fixed inset-0 z-[100000] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in-up t-mono`}
          onClick={() => setFriend(null)} role="dialog" aria-label={tr('Ahora eres amigo de {a}', { a: first })}>
       <div className="flex flex-col items-center gap-5 px-6 text-center">
         <div className="relative flex items-center justify-center h-28 w-72">
@@ -93,7 +90,7 @@ export function FriendCelebration() {
           <span className={`absolute text-4xl transition-all duration-300 ${met ? 'scale-125 opacity-100' : 'scale-0 opacity-0'}`} style={{ transitionDelay: met ? '80ms' : '0ms' }}>🤝</span>
         </div>
         <div className={`transition-all duration-500 ${met ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
-          <p className={`text-2xl font-bold ${isTech ? 'text-accent uppercase tracking-wider' : 'text-white font-syne'}`}>{tr('¡Ahora son amigos!')}</p>
+          <p className={`text-2xl font-bold text-white t-syne t-acc t-up t-wide`}>{tr('¡Ahora son amigos!')}</p>
           <p className="text-sm text-white/80 mt-1">{tr('Tú y {a} ya pueden compartir gastos en FLOWI.', { a: first })}</p>
         </div>
       </div>

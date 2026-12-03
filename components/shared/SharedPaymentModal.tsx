@@ -110,7 +110,7 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
            ) : (
              <button type="button" onClick={onClose} className={s.primary}>{tr('Listo')}</button>
            )}>
-      <div className={`p-3 border text-sm ${s.isTech ? 'rounded-none border-accent/30' : 'rounded-xl border-glass-border'}`}>
+      <div className={`p-3 border text-sm rounded-xl border-glass-border t-sq t-line-30`}>
         <p className="text-text-primary font-semibold truncate">{what}</p>
         {/* Detalles del gasto: cuándo, cuánto costó todo, con qué se pagó y con quién se compartió */}
         {(() => {
@@ -156,7 +156,7 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
               ))}
             </div>
             <div className="mt-2 -mx-3">
-              <AmountKeypad value={amount} isTech={s.isTech} decimals={cents} nextLabel="Listo"
+              <AmountKeypad value={amount} decimals={cents} nextLabel="Listo"
                             onChange={setAmount} onNext={() => {}} />
             </div>
           </div>
@@ -204,7 +204,7 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
                 {/* Cuenta del abono: se puede cambiar; si lo anotó el amigo, escogerla lo confirma */}
                 <select value={x.toConfirm ? '' : x.accountId || ''} disabled={busy} aria-label={tr('Cuenta del abono')}
                         onChange={e => setPaymentAccount(j, e.target.value || null)}
-                        className={`flex-1 min-w-0 bg-transparent border px-1 py-0.5 text-[11px] ${s.isTech ? 'rounded-none' : 'rounded-md'} ${x.toConfirm ? 'border-amber-400/60 text-amber-400' : 'border-glass-border text-text-secondary'}`}>
+                        className={`flex-1 min-w-0 bg-transparent border px-1 py-0.5 text-[11px] rounded-md t-sq ${x.toConfirm ? 'border-amber-400/60 text-amber-400' : 'border-glass-border text-text-secondary'}`}>
                   {x.toConfirm ? <option value="">{tr('Por confirmar')}</option> : <option value="">{tr('Cuenta del gasto')}</option>}
                   {active.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
@@ -231,7 +231,7 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
       )}
 
       {toMe && pending > 0 && (confirmAbsorb ? (
-        <div className={`p-3 border border-amber-400/50 bg-amber-400/10 space-y-2 ${s.isTech ? 'rounded-none' : 'rounded-xl'}`}>
+        <div className={`p-3 border border-amber-400/50 bg-amber-400/10 space-y-2 rounded-xl t-sq`}>
           <p className="text-xs text-amber-300">
             Los {fmt(pending)} que no te pagó {first} pasan a ser gasto tuyo en {tx.category}, y {first} queda a paz y salvo.
           </p>

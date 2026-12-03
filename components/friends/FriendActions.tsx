@@ -7,7 +7,7 @@ import { useFriends } from '@/components/FriendsProvider';
 import { getPublicProfile, sendFriendRequest } from '@/lib/friends';
 
 /** Agregar como amigo o abrir el chat con una persona (Gestión de usuarios y Ranking). */
-export function FriendActions({ uid, isTech, compact }: { uid: string; isTech: boolean; /** Un solo botón pequeño (filas del ranking) */ compact?: boolean }) {
+export function FriendActions({ uid, compact }: { uid: string; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; /** Un solo botón pequeño (filas del ranking) */ compact?: boolean }) {
   const { me, friends, outgoing, incoming } = useFriends();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -15,7 +15,7 @@ export function FriendActions({ uid, isTech, compact }: { uid: string; isTech: b
   const isFriend = friends.some(f => f.uid === uid);
   const sent = outgoing.some(r => r.to === uid && r.status === 'pending');
   const theyAsked = incoming.some(r => r.from === uid && r.status === 'pending');
-  const btn = `flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border transition active:scale-95 disabled:opacity-60 ${isTech ? 'rounded-none font-mono uppercase' : 'rounded-xl'}`;
+  const btn = `flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border transition active:scale-95 disabled:opacity-60 rounded-xl t-sq t-mono t-up`;
   const add = async () => {
     setBusy(true); setMsg(null);
     try {
@@ -28,7 +28,7 @@ export function FriendActions({ uid, isTech, compact }: { uid: string; isTech: b
     } finally { setBusy(false); }
   };
   if (compact) {
-    const ico = `w-9 h-9 shrink-0 flex items-center justify-center border transition active:scale-95 disabled:opacity-60 ${isTech ? 'rounded-none' : 'rounded-xl'}`;
+    const ico = `w-9 h-9 shrink-0 flex items-center justify-center border transition active:scale-95 disabled:opacity-60 rounded-xl t-sq`;
     if (isFriend) return <Link href={`/amigos/chat?u=${uid}`} aria-label={tr('Chat')} className={`${ico} border-accent/40 text-accent bg-accent/10`}><MessageCircle className="w-4 h-4" /></Link>;
     if (sent || msg) return <span aria-label={tr('Solicitud enviada')} className={`${ico} border-glass-border text-text-muted`}><Check className="w-4 h-4" /></span>;
     return <button type="button" onClick={add} disabled={busy} aria-label={theyAsked ? tr('Aceptar amistad') : tr('Agregar amigo')} className={`${ico} border-glass-border text-text-secondary hover:text-accent hover:border-accent/40`}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}</button>;

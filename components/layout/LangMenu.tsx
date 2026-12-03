@@ -12,7 +12,7 @@ const EDGE = 12;      // margen mínimo con los bordes de la pantalla
 // El desplegable copia el del perfil (ProfileCapsule): mismo fondo glass-dropdown, borde, sombra, radio,
 // filas y capa de fondo que cierra al tocar fuera. Va en un portal con posición fija, centrado bajo el
 // botón y ajustado para no salirse de la pantalla en celulares.
-export function LangMenu({ isTech }: { isTech: boolean }) {
+export function LangMenu(_props: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean } = {}) {
   const { lang, setLang } = useT();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -50,7 +50,7 @@ export function LangMenu({ isTech }: { isTech: boolean }) {
         onClick={() => setOpen(o => !o)}
         className={`relative w-9 h-9 bg-glass border border-glass-border flex items-center justify-center
                    hover:bg-glass-hover transition-colors text-[11px] font-bold tracking-wide text-text-secondary
-                   rounded-xl ${isTech ? 'font-mono' : ''}`}
+                   rounded-xl t-mono`}
         title="Idioma · Language · Idioma"
         aria-label="Idioma · Language · Idioma"
         aria-haspopup="menu"
@@ -65,7 +65,7 @@ export function LangMenu({ isTech }: { isTech: boolean }) {
           <div role="menu"
                className={`fixed z-[71] shadow-2xl shadow-black/10 animate-slide-down origin-top
                           overflow-y-auto glass-dropdown p-1.5
-                          ${isTech ? 'rounded-none border border-accent/50' : 'rounded-2xl border border-glass-border/50'}`}
+                          rounded-2xl border border-glass-border/50 t-sq t-dialog`}
                style={{ top: pos.top, left: pos.left, width: pos.width }}>
             {LANGS.map(code => {
               const active = lang === code;
@@ -76,10 +76,10 @@ export function LangMenu({ isTech }: { isTech: boolean }) {
                                    ${active ? 'text-text-primary bg-glass' : 'text-text-secondary hover:text-text-primary hover:bg-glass'}`}>
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[10px] font-bold transition-colors
-                                    ${isTech ? 'font-mono' : ''} ${active ? 'bg-accent/25 text-accent' : 'bg-glass-strong'}`}>
+                                    t-mono ${active ? 'bg-accent/25 text-accent' : 'bg-glass-strong'}`}>
                       {LANG_SHORT[code]}
                     </div>
-                    <span className={`text-sm whitespace-nowrap truncate ${isTech ? 'font-mono text-accent uppercase tracking-wide' : active ? 'font-semibold' : ''}`}>
+                    <span className={`text-sm whitespace-nowrap truncate ${active ? 'font-semibold' : ''} t-mono t-acc t-up t-wide`}>
                       {LANG_NAMES[code]}
                     </span>
                   </div>
