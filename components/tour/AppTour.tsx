@@ -7,7 +7,6 @@ import { ShareIllustration } from './ShareIllustration';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Compass, Volume2, VolumeX, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { usePopupHold } from '@/lib/tourGate';
 import { speechText } from '@/lib/speech';
 
@@ -54,20 +53,18 @@ export function readTourVoicePref(): boolean {
 
 // Ofrecimiento la primera vez que se entra a Inicio
 export function TourOffer({ onStart, onSkip }: { onStart: (voice: boolean) => void; onSkip: () => void }) {
-  const { theme } = useTheme();
   usePopupHold(); // nada más se abre mientras se ofrece el recorrido
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   if (typeof document === 'undefined') return null;
-  const primary = `w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs tracking-wider' : 'rounded-xl bg-accent text-white hover:bg-accent/90 text-sm'}`;
-  const secondary = `w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] ${isTechTheme ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-glass-border text-text-primary hover:bg-glass'}`;
+  const primary = `w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] rounded-xl bg-accent text-white hover:bg-accent/90 text-sm t-cta t-xs t-wide`;
+  const secondary = `w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] rounded-xl border-glass-border text-text-primary hover:bg-glass t-sq t-line-40 t-acc t-up t-xs`;
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-      <div className={`absolute inset-0 ${(theme === 'light' || theme === 'nova') ? 'bg-black/20' : 'bg-black/60'} backdrop-blur-sm`} onClick={onSkip} aria-hidden="true" />
-      <div className={`w-full max-w-sm relative z-10 animate-fade-in-up p-6 glass-dropdown text-center ${isTechTheme ? 'rounded-none border border-accent/50 bg-deep' : 'rounded-3xl'}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
+      <div className={`absolute inset-0 t-scrim backdrop-blur-sm`} onClick={onSkip} aria-hidden="true" />
+      <div className={`w-full max-w-sm relative z-10 animate-fade-in-up p-6 glass-dropdown text-center rounded-3xl t-sq t-dialog t-deep`}>
         <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-accent/15 flex items-center justify-center">
           <Compass className="w-7 h-7 text-accent" />
         </div>
-        <h2 className={`font-bold text-lg ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{tr('¿Te muestro cómo usar FLOWI?')}</h2>
+        <h2 className={`font-bold text-lg t-title`}>{tr('¿Te muestro cómo usar FLOWI?')}</h2>
         <p className="text-sm text-text-secondary mt-1 mb-5">{tr('Un recorrido corto: cómo registrar, escanear recibos con IA, compartir desde tu banco, conectar tus cuentas y leer tu inicio.')}</p>
         <div className="space-y-2">
           <button type="button" onClick={() => onStart(true)} className={primary}><Volume2 className="w-4 h-4" /> {tr('Sí, con voz')}</button>
@@ -83,10 +80,7 @@ export function TourOffer({ onStart, onSkip }: { onStart: (voice: boolean) => vo
 export function AppTour({ voice: initialVoice, demo = false, steps: source = HOME_TOUR, markDone = true, onClose }: {
   voice: boolean; demo?: boolean; steps?: Step[]; markDone?: boolean; onClose: () => void;
 }) {
-  const { theme } = useTheme();
   usePopupHold(); // ni avisos ni otras ventanas encima del recorrido
-  const isLight = theme === 'light' || theme === 'nova';
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   // Solo los pasos cuya parte está en pantalla; se calcula después de pintar, cuando Inicio
   // ya muestra los datos de ejemplo
   const [steps, setSteps] = useState<Step[] | null>(null);
@@ -275,15 +269,15 @@ export function AppTour({ voice: initialVoice, demo = false, steps: source = HOM
   const total = steps.length;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[200] ${isTechTheme ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Recorrido por FLOWI')}>
+    <div className={`fixed inset-0 z-[200] t-mono`} role="dialog" aria-modal="true" aria-label={tr('Recorrido por FLOWI')}>
       {/* Tapa la pantalla de abajo (el hueco del resaltado es solo visual). Tocar fuera del cuadro cierra
           el recorrido, para que nunca quede la app bloqueada (se ignora el toque que lo abrió) */}
       <div className="absolute inset-0" onClick={(e) => { e.stopPropagation(); if (Date.now() - openedAt.current > 700) finish(); }} />
       {rect ? (
-        <div className={`absolute pointer-events-none transition-all duration-300 ring-2 ring-accent ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}
-             style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: `0 0 0 9999px rgba(0,0,0,${isLight ? 0.5 : 0.72})` }} />
+        <div className={`absolute pointer-events-none transition-all duration-300 ring-2 ring-accent rounded-2xl t-sq`}
+             style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: `0 0 0 9999px rgb(0 0 0 / var(--scrim-strong))` }} />
       ) : (
-        <div className={`absolute inset-0 ${isLight ? 'bg-black/50' : 'bg-black/70'} pointer-events-none`} />
+        <div className={`absolute inset-0 t-scrim-strong pointer-events-none`} />
       )}
 
       {demo && (
@@ -292,9 +286,9 @@ export function AppTour({ voice: initialVoice, demo = false, steps: source = HOM
         </div>
       )}
 
-      <div ref={cardRef} className={`absolute glass-dropdown tour-card p-4 shadow-2xl animate-fade-in-up ${isTechTheme ? 'rounded-none border border-accent/50 bg-deep' : 'rounded-2xl'}`} style={cardStyle}>
+      <div ref={cardRef} className={`absolute glass-dropdown tour-card p-4 shadow-2xl animate-fade-in-up rounded-2xl t-sq t-dialog t-deep`} style={cardStyle}>
         <div className="flex items-start justify-between gap-2 mb-1.5">
-          <h3 className={`font-bold ${isTechTheme ? 'text-accent uppercase text-sm' : 'font-syne text-text-primary'}`}>{step.title}</h3>
+          <h3 className={`font-bold t-title`}>{step.title}</h3>
           <div className="flex items-center gap-1 -mr-1 -mt-1 shrink-0">
             {canSpeak && (
               <button type="button" onClick={toggleVoice} aria-label={voice ? tr('Silenciar la voz') : tr('Activar la voz')} title={voice ? tr('Silenciar') : tr('Escuchar')}
@@ -311,7 +305,7 @@ export function AppTour({ voice: initialVoice, demo = false, steps: source = HOM
         <p className="text-sm text-text-secondary leading-relaxed">{step.text}</p>
         {step.cta && (
           <Link href={step.cta.href} onClick={finish}
-                className={`mt-3 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold border ${isTechTheme ? 'rounded-none border-accent text-accent uppercase' : 'rounded-xl border-accent/50 text-accent bg-accent/10 hover:bg-accent/20'}`}>
+                className={`mt-3 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold border rounded-xl border-accent/50 text-accent bg-accent/10 hover:bg-accent/20 t-sq t-edge t-up`}>
             {step.cta.label} <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         )}
@@ -321,11 +315,11 @@ export function AppTour({ voice: initialVoice, demo = false, steps: source = HOM
             {index === 0 ? (
               <button type="button" onClick={finish} className="px-3 py-2 text-xs font-semibold text-text-muted hover:text-text-primary">{tr('Omitir')}</button>
             ) : (
-              <button type="button" onClick={() => go(-1)} className={`flex items-center gap-1 px-3 py-2 text-xs font-semibold border ${isTechTheme ? 'rounded-none border-accent/40 text-accent' : 'rounded-xl border-glass-border text-text-primary'}`}>
+              <button type="button" onClick={() => go(-1)} className={`flex items-center gap-1 px-3 py-2 text-xs font-semibold border rounded-xl t-sq t-hi t-line-40`}>
                 <ChevronLeft className="w-3.5 h-3.5" /> {tr('Atrás')}
               </button>
             )}
-            <button type="button" onClick={() => go(1)} className={`flex items-center gap-1 px-4 py-2 text-xs font-bold ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase' : `rounded-xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+            <button type="button" onClick={() => go(1)} className={`flex items-center gap-1 px-4 py-2 text-xs font-bold rounded-xl bg-accent t-on-accent t-cta t-xs`}>
               {isLast ? tr('Terminar') : tr('Siguiente')} {!isLast && <ChevronRight className="w-3.5 h-3.5" />}
             </button>
           </div>

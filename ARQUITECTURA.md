@@ -105,7 +105,11 @@ autorización del dueño.
   - Lote 10 listo: `MonthCloseCard`, `CategoryBudgets`, `GoalFormModal`, `GoalMovementSheet`. `MonthStats` (y su
     `WeeklyMap`) quedó a medias: las gráficas (recharts) reciben colores como valores, no clases; hay que leerlos de
     las variables CSS del tema (`getComputedStyle`) antes de quitarle `isTech`.
-  - Faltan ~41 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 11 listo: `ManageSoundModal`, `AppTour`, `BottomNav`, `gastos`, `servicios/metas`, `servicios/recordatorios`
+    (clases nuevas `t-scrim-strong` con la variable `--scrim-strong`, `t-blk`/`t-blk1`, `t-press`, `t-lbar`). El buscador
+    de `gastos` ya usa los colores del tema (`bg-glass`, `text-text-primary`) en vez de blanco/negro fijos. `gastos` y
+    `recordatorios` usan `useThemeKind()` solo para sus textos tech («SEARCH_QUERY >», «>_ TÍTULO»).
+  - Faltan ~35 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
