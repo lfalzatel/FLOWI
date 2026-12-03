@@ -182,14 +182,13 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
       <ModalBackdrop onClick={onClose} />
       <div 
-        ref={scrollBoxRef}
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Encabezado fijo (no se va con el scroll): flecha para volver (a Configuración o a la lista),
-            título y, en la lista, el buscador */}
-        <div className={`sticky top-0 z-20 px-4 pt-4 pb-3 space-y-3 border-b backdrop-blur-2xl backdrop-saturate-150 ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}
-             style={{ background: 'linear-gradient(180deg, rgb(var(--accent) / 0.14), rgb(var(--accent) / 0.05)), color-mix(in srgb, var(--glass) 55%, transparent)' }}>
+        {/* Encabezado fijo (solo se desplaza la lista de abajo): flecha para volver (a Configuración o a la
+            lista), título y, en la lista, el buscador. Sin fondo propio: es el mismo vidrio de la ventana,
+            separado por una línea, como en Mis Categorías */}
+        <div className={`shrink-0 px-4 pt-4 pb-3 space-y-3 border-b ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -225,7 +224,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
           )}
         </div>
 
-        <div className="px-6 pb-6 pt-4">
+        <div ref={scrollBoxRef} className="flex-1 min-h-0 overflow-y-auto px-6 pb-6 pt-4">
         {!selectedUser ? (
           <>
 
