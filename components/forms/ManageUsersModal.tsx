@@ -6,10 +6,8 @@ import { getISOWeekString, getLocalDateString } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/format';
 import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { X, Shield, User as UserIcon, ChevronLeft, UserPlus, MessageCircle, Check, Loader2 } from 'lucide-react';
-import Link from 'next/link';
-import { useFriends } from '@/components/FriendsProvider';
-import { getPublicProfile, sendFriendRequest } from '@/lib/friends';
+import { X, Shield, User as UserIcon, ChevronLeft } from 'lucide-react';
+import { FriendActions } from '@/components/friends/FriendActions';
 import Image from 'next/image';
 import { useTheme } from '@/components/ThemeProvider';
 import { updateUserProfile } from '@/lib/firestore';
@@ -41,51 +39,6 @@ const SERVICE_LABEL: Record<string, string> = {
 interface Props {
   onClose: () => void;
   currentUserEmail?: string;
-}
-
-/** Agregar como amigo o abrir el chat con una persona de la lista (para el administrador). */
-function FriendActions({ uid, isTech }: { uid: string; isTech: boolean }) {
-  const { me, friends, outgoing, incoming } = useFriends();
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  if (!me || uid === me.uid) return null;
-  const isFriend = friends.some(f => f.uid === uid);
-  const sent = outgoing.some(r => r.to === uid && r.status === 'pending');
-  const theyAsked = incoming.some(r => r.from === uid && r.status === 'pending');
-  const btn = `flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border transition active:scale-95 disabled:opacity-60 ${isTech ? 'rounded-none font-mono uppercase' : 'rounded-xl'}`;
-  const add = async () => {
-    setBusy(true); setMsg(null);
-    try {
-      const other = await getPublicProfile(uid);
-      if (!other) { setMsg(tr('Esta persona todavía no tiene perfil de amigos.')); return; }
-      const r = await sendFriendRequest(me, other);
-      setMsg(r === 'accepted' ? tr('¡Ahora son amigos!') : tr('Solicitud enviada.'));
-    } catch {
-      setMsg(tr('No se pudo enviar la solicitud. Intenta de nuevo.'));
-    } finally { setBusy(false); }
-  };
-  return (
-    <div className="space-y-1.5">
-      <div className="flex gap-2">
-        {isFriend ? (
-          <span className={`${btn} border-accent/40 text-accent bg-accent/10`}><Check className="w-4 h-4" />{tr('Amigos')}</span>
-        ) : sent ? (
-          <span className={`${btn} border-glass-border text-text-muted`}><Check className="w-4 h-4" />{tr('Solicitud enviada')}</span>
-        ) : (
-          <button type="button" onClick={add} disabled={busy} className={`${btn} border-accent/40 text-accent hover:bg-accent/10`}>
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
-            {theyAsked ? tr('Aceptar amistad') : tr('Agregar amigo')}
-          </button>
-        )}
-        {isFriend && (
-          <Link href={`/amigos/chat?u=${uid}`} className={`${btn} border-glass-border text-text-primary bg-glass`}>
-            <MessageCircle className="w-4 h-4" />{tr('Chat')}
-          </Link>
-        )}
-      </div>
-      {msg && <p className="text-[11px] text-text-muted text-center normal-case">{msg}</p>}
-    </div>
-  );
 }
 
 export function ManageUsersModal({ onClose, currentUserEmail }: Props) {

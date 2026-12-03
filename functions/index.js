@@ -674,6 +674,9 @@ exports.eliminarMiCuenta = onCall({ region: 'us-central1', timeoutSeconds: 300 }
     await batch.commit();
     removed += blocks.size;
   }
+  // Su lugar en el ranking de cada mes
+  const ranks = await db.collection('fl_rank').where('uid', '==', uid).get();
+  for (const d of ranks.docs) { await d.ref.delete(); removed += 1; }
   await db.collection('fl_profiles').doc(uid).delete().catch(() => {});
   await db.collection('fl_directory').doc(uid).delete().catch(() => {});
   for (;;) {
@@ -764,3 +767,8 @@ exports.usarMudanza = onCall({ region: 'us-central1' }, async (req) => {
   logger.info('Mudanza', { uid: move.uid });
   return { token, prefs: move.prefs || {} };
 });
+
+// Ranking del mes (días con registros) y premio de una semana de Premium a los 3 primeros (ranking.js)
+const ranking = require('./ranking').setup({ admin, db, onDocumentCreated, onSchedule, logger, pushTo, msg });
+exports.contarDiaRanking = ranking.contarDiaRanking;
+exports.premiarRanking = ranking.premiarRanking;

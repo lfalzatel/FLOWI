@@ -70,6 +70,7 @@ import { LimitPrompter } from '@/components/plans/LimitPrompter';
 import { HistoryLockModal } from '@/components/plans/HistoryLockModal';
 import { PremiumCelebration } from '@/components/plans/PremiumCelebration';
 import { FriendCelebration } from '@/components/friends/FriendCelebration';
+import { RankAwardCelebration } from '@/components/ranking/RankAwardCelebration';
 import { UsageTracker } from '@/components/layout/UsageTracker';
 import { InAppToastStack } from '@/components/layout/InAppToastStack';
 import { AppLock } from '@/components/security/AppLock';
@@ -113,6 +114,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <HistoryLockModal />
               <PremiumCelebration />
               <FriendCelebration />
+              <RankAwardCelebration />
               <UsageTracker />
               <AppLock />
               <BootSplash />
