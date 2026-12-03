@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getISOWeekString, formatFilterText, navigateFilter, getLocalDateString, getLocalMonthString } from '@/lib/dateUtils';
 import { Transaction } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
-import { useTheme } from '@/components/ThemeProvider';
 import { usePlan } from '@/lib/plans';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
@@ -27,8 +26,6 @@ interface Props {
 export function DateFilter({ filterType, filterValue, onChangeType, onChangeValue, transactions = [], inline = false, tight = false, hideAll = false }: Props) {
   const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date());
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   // Plan gratis: los años anteriores se ven con Premium (lib/historyGate.ts). Si se intenta ir a un
   // período bloqueado, sale el aviso (con descarga gratis en Excel) y el filtro no cambia.
@@ -163,15 +160,15 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
         stuck
           // Fondo casi sólido del tema: "bg-deep/80" no funciona con colores por variable y quedaba transparente
           // (se veían la leyenda de la gráfica y las cifras detrás de las pestañas)
-          ? `gap-1.5 py-2 bg-[color-mix(in_srgb,var(--bg-deep)_94%,transparent)] backdrop-blur-xl shadow-lg shadow-black/10 border-b ${isTechTheme ? 'border-accent/20' : 'border-glass-border'}`
+          ? `gap-1.5 py-2 bg-[color-mix(in_srgb,var(--bg-deep)_94%,transparent)] backdrop-blur-xl shadow-lg shadow-black/10 border-b t-line`
           : 'gap-1.5 md:gap-3 py-0 border-b border-transparent'
       }`}
     >
       {/* Pestañas superiores */}
       <div 
-        className={`relative flex items-center p-1 w-full max-w-sm mx-auto ${inline ? '' : 'md:mx-0'} shadow-2xl shadow-black/10 bg-glass backdrop-blur-3xl border border-glass-border ${isTechTheme ? 'rounded-none border-accent/30' : 'rounded-[28px]'}`}
+        className={`relative flex items-center p-1 w-full max-w-sm mx-auto ${inline ? '' : 'md:mx-0'} shadow-2xl shadow-black/10 bg-glass backdrop-blur-3xl border border-glass-border rounded-[28px] t-sq t-line-30`}
       >
-        <div className={`absolute inset-0 pointer-events-none overflow-hidden ${isTechTheme ? 'rounded-none' : 'rounded-[28px]'}`}>
+        <div className={`absolute inset-0 pointer-events-none overflow-hidden rounded-[28px] t-sq`}>
           <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
         </div>
@@ -187,9 +184,9 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
                   handleTypeChange(type);
                 }
               }}
-              className={`flex-1 py-1.5 md:py-2 text-[11px] font-bold tracking-wide transition-all ${isTechTheme ? 'font-mono uppercase rounded-none tracking-widest' : 'rounded-[24px]'} ${
+              className={`flex-1 py-1.5 md:py-2 text-[11px] font-bold tracking-wide transition-all rounded-[24px] t-sq t-widest t-mono t-up ${
                 filterType === type 
-                  ? `bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} shadow-md ${isTechTheme ? 'border border-accent' : ''}` 
+                  ? 'bg-accent t-on-accent shadow-md t-edge' 
                   : 'text-accent hover:opacity-80'
               }`}
             >
@@ -201,15 +198,15 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
 
       {/* Navegador inferior (oculto si es Todo) */}
       {filterType !== 'all' && (
-        <div className={`flex items-center justify-between px-4 bg-card w-full max-w-sm mx-auto border border-glass-border shadow-sm transition-all ${stuck ? 'py-1.5' : `py-1.5 ${inline ? 'mt-1.5' : 'md:mt-0 md:py-2'}`} ${inline ? '' : 'md:mx-0 md:max-w-xs'} ${isTechTheme ? 'rounded-none border-accent/30' : 'rounded-full'}`}>
+        <div className={`flex items-center justify-between px-4 bg-card w-full max-w-sm mx-auto border border-glass-border shadow-sm transition-all ${stuck ? 'py-1.5' : `py-1.5 ${inline ? 'mt-1.5' : 'md:mt-0 md:py-2'}`} ${inline ? '' : 'md:mx-0 md:max-w-xs'} rounded-full t-sq t-line-30`}>
           <button 
             onClick={handlePrev}
-            className={`p-1 hover:bg-glass-hover active:scale-95 transition-all text-text-secondary ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}
+            className={`p-1 hover:bg-glass-hover active:scale-95 transition-all text-text-secondary rounded-full t-sq`}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           
-          <span className={`font-semibold text-[13px] text-accent ${isTechTheme ? 'font-mono uppercase tracking-widest' : ''}`}>
+          <span className={`font-semibold text-[13px] text-accent t-widest t-mono t-up`}>
             {formatFilterText(filterType, filterValue)}
           </span>
 
@@ -224,11 +221,7 @@ export function DateFilter({ filterType, filterValue, onChangeType, onChangeValu
 
       {/* Heatmap Calendar Modal */}
       {showCalendar && (
-        <div className={`absolute top-[100%] left-0 right-0 z-50 mt-2 p-5 shadow-2xl border animate-fade-in-up ${inline ? '' : 'md:mx-auto md:max-w-sm'} ${
-          isTechTheme 
-            ? 'bg-deep rounded-none border-accent/40 shadow-[0_10px_50px_rgba(0,0,0,0.8)]' 
-            : 'bg-deep rounded-3xl border-glass-border shadow-black/20'
-        }`}>
+        <div className={`absolute top-[100%] left-0 right-0 z-50 mt-2 p-5 shadow-2xl border animate-fade-in-up ${inline ? '' : 'md:mx-auto md:max-w-sm'} bg-deep rounded-3xl t-sq border-glass-border t-line-40 shadow-black/20`}>
           <div className="flex items-center justify-between mb-4">
             <button onClick={handleCalendarPrevMonth} className="p-2 rounded-full hover:bg-glass-hover text-text-primary">
               <ChevronLeft className="w-5 h-5" />

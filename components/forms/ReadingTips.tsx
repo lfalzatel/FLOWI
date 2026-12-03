@@ -39,17 +39,17 @@ const TIPS: { title: string; text: string }[] = lazyT(() => ([
  * Pantalla limpia mientras se leen capturas: tapa el formulario con solo el título, la barra y las
  * tarjetas; al terminar desaparece y queda el formulario ya lleno.
  */
-export function ReadingOverlay({ isTech, title, label, onCancel }: { isTech: boolean; title: string; label: string; onCancel?: () => void }) {
+export function ReadingOverlay({ title, label, onCancel }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; title: string; label: string; onCancel?: () => void }) {
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className={`fixed inset-0 z-[150] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`fixed inset-0 z-[150] flex items-center justify-center p-4 t-mono`} role="dialog" aria-modal="true" aria-label={title}>
       <ReadingBackdrop />
-      <div className={`relative w-full max-w-md p-6 glass-dropdown animate-fade-in-up flex flex-col items-center text-center ${isTech ? 'rounded-none border border-accent uppercase' : 'rounded-3xl shadow-2xl'}`}>
+      <div className={`relative w-full max-w-md p-6 glass-dropdown animate-fade-in-up flex flex-col items-center text-center rounded-3xl shadow-2xl t-sq t-edge t-up`}>
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-5 h-5 text-accent animate-pulse" />
-          <h2 className={`font-bold text-lg ${isTech ? 'text-accent' : 'text-text-primary font-syne'}`}>{title}</h2>
+          <h2 className={`font-bold text-lg t-hi t-syne`}>{title}</h2>
         </div>
-        <ReadingTips isTech={isTech} label={label} />
+        <ReadingTips label={label} />
         {onCancel && (
           <button type="button" onClick={onCancel} className="mt-1 text-xs text-text-muted hover:text-text-primary underline normal-case">
             {tr('Cancelar y llenarlo a mano')}
@@ -61,7 +61,7 @@ export function ReadingOverlay({ isTech, title, label, onCancel }: { isTech: boo
   );
 }
 
-export function ReadingTips({ isTech, label = 'Leyendo el recibo…' }: { isTech: boolean; label?: string }) {
+export function ReadingTips({ label = 'Leyendo el recibo…' }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; label?: string }) {
   const [i, setI] = useState(() => Math.floor(Math.random() * TIPS.length));
   const [dir, setDir] = useState<1 | -1>(1);
   // Avance estimado: la IA no dice cuánto lleva, así que se estima con lo que se demoraron las
@@ -98,7 +98,7 @@ export function ReadingTips({ isTech, label = 'Leyendo el recibo…' }: { isTech
   const tip = TIPS[i];
   const pct = Math.min(95, Math.round(95 * (1 - Math.exp(-2.3 * elapsed / expected.current))));
   const slow = elapsed > expected.current * 2.5 ? ' ' + tr('Está tardando más de lo normal…') : elapsed > expected.current * 1.3 ? ' ' + tr('Ya casi…') : '';
-  const arrow = `shrink-0 w-8 h-8 flex items-center justify-center text-text-secondary hover:text-accent hover:bg-accent/10 transition-colors ${isTech ? 'rounded-none' : 'rounded-full'}`;
+  const arrow = `shrink-0 w-8 h-8 flex items-center justify-center text-text-secondary hover:text-accent hover:bg-accent/10 transition-colors rounded-full t-sq`;
   return (
     <div className="w-full space-y-3 my-2" role="status" aria-live="polite">
       <div className="space-y-1.5">
@@ -107,15 +107,15 @@ export function ReadingTips({ isTech, label = 'Leyendo el recibo…' }: { isTech
           <span className="text-[11px] font-bold text-accent tabular-nums shrink-0">≈ {pct} %</span>
         </div>
         {/* La barra crece con el avance y por dentro sigue pasando un brillo: avanza y sigue trabajando */}
-        <div className={`h-2 w-full overflow-hidden bg-glass ${isTech ? 'rounded-none' : 'rounded-full'}`}>
-          <div className={`relative h-full overflow-hidden bg-gradient-to-r from-accent-dim to-accent ${isTech ? '' : 'rounded-full'}`}
+        <div className={`h-2 w-full overflow-hidden bg-glass rounded-full t-sq`}>
+          <div className={`relative h-full overflow-hidden bg-gradient-to-r from-accent-dim to-accent rounded-full t-sq`}
                style={{ width: `${Math.max(6, pct)}%`, transition: 'width .4s ease-out' }}>
             <div className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/60 to-transparent"
                  style={{ animation: 'flowi-reading 1.3s ease-in-out infinite' }} />
           </div>
         </div>
       </div>
-      <div className={`flex items-center gap-1 p-2 border border-accent/20 bg-accent/5 ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+      <div className={`flex items-center gap-1 p-2 border border-accent/20 bg-accent/5 rounded-2xl t-sq`}>
         <button type="button" onClick={() => go(-1)} aria-label={tr('Consejo anterior')} className={arrow}>
           <ChevronLeft className="w-5 h-5" />
         </button>

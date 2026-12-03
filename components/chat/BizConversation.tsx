@@ -6,7 +6,6 @@ import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestor
 import { ChevronLeft, ImagePlus, Loader2, Send, Store, Trash2, X } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 import { useBizLinks } from '@/components/BizLinksProvider';
 import { Header } from '@/components/layout/Header';
 import { BizChatBase, BizMessage, bizChatTitle, deleteBizMessage, markBizChatRead, sendBizMessage } from '@/lib/bizChat';
@@ -15,8 +14,6 @@ import { compressImage, isChatImage } from '@/lib/chatImage';
 // Conversación con un negocio (o, para el dueño, con un cliente de su negocio). Distinta del chat de
 // amigos: otra colección, otro nombre y el ícono 🏪. Se puede enviar texto y fotos (comprimidas).
 export function BizConversation({ chatId, debtId }: { chatId: string; debtId?: string | null }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const me = user?.uid || '';
   const { chats, forDebt, links } = useBizLinks();
@@ -58,7 +55,7 @@ export function BizConversation({ chatId, debtId }: { chatId: string; debtId?: s
     finally { setBusy(false); }
   };
   const title = base ? bizChatTitle(base, me) : tr('Chat del negocio');
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
   const fmtTime = (m: BizMessage) => {
     const t = m.createdAt?.toMillis?.();
     return t ? new Date(t).toLocaleString(currentLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
@@ -68,14 +65,14 @@ export function BizConversation({ chatId, debtId }: { chatId: string; debtId?: s
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-40 space-y-3 ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-40 space-y-3 t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/amigos/chat" aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/amigos/chat" aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <span className="w-10 h-10 shrink-0 rounded-full bg-amber-400/15 flex items-center justify-center"><Store className="w-5 h-5 text-amber-400" /></span>
           <div className="min-w-0">
-            <p className={`text-base font-bold truncate ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{title}</p>
+            <p className={`text-base font-bold truncate t-title`}>{title}</p>
             <p className="text-[11px] text-amber-400">{tr('Chat del negocio · aparte de tus chats personales')}</p>
           </div>
         </div>
@@ -89,10 +86,10 @@ export function BizConversation({ chatId, debtId }: { chatId: string; debtId?: s
               const mine = m.from === me;
               return (
                 <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`group max-w-[80%] px-3 py-2 ${isTech ? 'rounded-none' : 'rounded-2xl'} ${mine ? 'bg-accent/20 border border-accent/30' : 'bg-glass border border-glass-border'}`}>
+                  <div className={`group max-w-[80%] px-3 py-2 rounded-2xl t-sq ${mine ? 'bg-accent/20 border border-accent/30' : 'bg-glass border border-glass-border'}`}>
                     {isChatImage(m.image) && (
                       <button type="button" onClick={() => setZoom(m.image!)} className="block mb-1">
-                        <img src={m.image} alt={tr('Foto')} className={`max-h-64 w-auto ${isTech ? 'rounded-none' : 'rounded-xl'}`} />
+                        <img src={m.image} alt={tr('Foto')} className={`max-h-64 w-auto rounded-xl t-sq`} />
                       </button>
                     )}
                     {m.text && <p className="text-sm text-text-primary whitespace-pre-wrap break-words">{m.text}</p>}
@@ -126,12 +123,12 @@ export function BizConversation({ chatId, debtId }: { chatId: string; debtId?: s
             <div className="flex items-end gap-2">
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
               <button type="button" aria-label={tr('Enviar foto')} onClick={() => fileRef.current?.click()}
-                      className={`p-2.5 border border-glass-border text-accent shrink-0 ${isTech ? 'rounded-none' : 'rounded-full'}`}><ImagePlus className="w-5 h-5" /></button>
+                      className={`p-2.5 border border-glass-border text-accent shrink-0 rounded-full t-sq`}><ImagePlus className="w-5 h-5" /></button>
               <textarea value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={1000} placeholder={tr('Escribe un mensaje')}
                         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-                        className={`flex-1 min-w-0 resize-none bg-glass border border-glass-border px-3 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none' : 'rounded-2xl'}`} />
+                        className={`flex-1 min-w-0 resize-none bg-glass border border-glass-border px-3 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-2xl t-sq`} />
               <button type="button" aria-label={tr('Enviar')} onClick={send} disabled={busy || (!text.trim() && !photo)}
-                      className={`p-2.5 bg-accent text-black shrink-0 disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                      className={`p-2.5 bg-accent text-black shrink-0 disabled:opacity-40 rounded-full t-sq`}>
                 {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
               </button>
             </div>

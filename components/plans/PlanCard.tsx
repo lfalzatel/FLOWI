@@ -6,14 +6,14 @@ import { ChevronRight, Crown } from 'lucide-react';
 import { usePlan } from '@/lib/plans';
 
 // "Tu plan" con acceso a Planes (Configuración y Apoyar a FLOWI)
-export function PlanCard({ isTechTheme }: { isTechTheme: boolean }) {
+export function PlanCard(_props: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTechTheme?: boolean } = {}) {
   const { premium, until } = usePlan();
   const playStore = usePlayStore();
   const untilText = until ? until.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : null;
   return (
     <Link href="/planes"
-          className={`flex items-center gap-3 p-4 border transition-colors hover:border-amber-400/60 ${isTechTheme ? 'rounded-none border-amber-400/30 bg-amber-400/5 font-mono' : 'rounded-2xl border-amber-400/30 bg-amber-400/5'}`}>
-      <span className={`w-10 h-10 shrink-0 flex items-center justify-center bg-amber-400/15 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+          className={`flex items-center gap-3 p-4 border transition-colors hover:border-amber-400/60 rounded-2xl t-sq t-mono border-amber-400/30 bg-amber-400/5`}>
+      <span className={`w-10 h-10 shrink-0 flex items-center justify-center bg-amber-400/15 rounded-xl t-sq`}>
         <Crown className="w-5 h-5 text-amber-400" />
       </span>
       <span className="flex-1 min-w-0 text-left">

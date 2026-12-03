@@ -89,7 +89,9 @@ autorización del dueño.
   - Lote 4 listo: `AccountPicker`, `ChatTourDemo`, `ReportsAdmin` y toda la carpeta `components/business/`
     (`BusinessSwitcher`, `BusinessTypePicker`, `CustomersOwing`, `OwedToBusinesses`, `ProductCatalog`, `SellSheet`).
     Las cajas de texto en Cyber/Kilo usan `t-line-30 t-sq t-mono`.
-  - Faltan ~80 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 5 listo: `DateFilter`, `BizConversation`, `ReadingTips`, `SupportProject`, `PlanCard`, `TaxPrepSection`,
+    `ExpenseChart`, `MonthSummaryCard`, `PowerAnimation` (clases nuevas `t-acc`, `t-edge`, `t-bb`, `t-bold`).
+  - Faltan ~70 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

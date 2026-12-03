@@ -9,7 +9,6 @@ import { Transaction, isFixedExpenseCategory } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { getDateFromISOWeek } from '@/lib/dateUtils';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 import { formatCompactCOP, formatFullCOP, niceCeil } from '@/lib/chartFormat';
 
 interface Props {
@@ -168,8 +167,6 @@ const ClippedLabel = (props: any) => {
 
 export function ExpenseChart({ transactions, filterType = 'all', filterValue = '', type = 'all' }: Props) {
   const { profile } = useAuth();
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   const [view, setView] = useState<View>('acumulado');
   useEffect(() => {
@@ -281,7 +278,7 @@ export function ExpenseChart({ transactions, filterType = 'all', filterValue = '
       type="button"
       onClick={() => changeView(option)}
       aria-pressed={view === option}
-      className={`px-2.5 py-1 text-[10px] font-semibold transition-colors ${isTechTheme ? 'rounded-none' : 'rounded-md'} ${
+      className={`px-2.5 py-1 text-[10px] font-semibold transition-colors rounded-md t-sq ${
         view === option ? 'bg-accent/15 text-accent' : 'text-text-muted hover:text-text-primary'
       }`}
     >
@@ -294,7 +291,7 @@ export function ExpenseChart({ transactions, filterType = 'all', filterValue = '
       <div className="flex items-start justify-between gap-3 mb-3">
         <h3 className="font-syne font-bold text-sm text-text-primary">{titleMap[filterType] || tr('Resumen')}</h3>
         {!isHistory && (
-          <div className={`flex p-0.5 border border-glass-border ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`}>
+          <div className={`flex p-0.5 border border-glass-border rounded-lg t-sq`}>
             {toggleButton('acumulado', tr('Acumulado'))}
             {toggleButton('detalle', detailLabel)}
           </div>
