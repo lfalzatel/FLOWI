@@ -14,7 +14,7 @@ import { useData } from '@/components/DataProvider';
 
 // Vender productos del catálogo: se eligen los productos y cuántos, y se guarda UNA venta (ingreso del
 // negocio) con sus productos, precio y costo. La ganancia sale sola.
-export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt: (n: number) => string; onClose: () => void; biz: Business }) {
+export function SellSheet({ fmt, onClose, biz }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; fmt: (n: number) => string; onClose: () => void; biz: Business }) {
   const { user } = useAuth();
   const { accounts } = useAccounts();
   const products: BizProduct[] = biz.products;
@@ -75,8 +75,8 @@ export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt:
     } catch { setErr(tr('No se pudo guardar. Revisa tu conexión.')); setSaving(false); }
   };
 
-  const chip = isTech ? 'rounded-none' : 'rounded-full';
-  const input = `bg-glass border py-1 px-2 text-xs text-text-primary focus:outline-none w-24 text-right ${isTech ? 'border-accent/30 rounded-none font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const chip = 'rounded-full t-sq';
+  const input = `bg-glass border py-1 px-2 text-xs text-text-primary focus:outline-none w-24 text-right border-glass-border rounded-lg focus:border-accent t-line-30 t-sq t-mono`;
 
   return (
     <Sheet title={tr('Vender productos')} subtitle={tr('Elige qué vendiste y cuántos')} onClose={onClose} showClose>
@@ -144,7 +144,7 @@ export function SellSheet({ isTech, fmt, onClose, biz }: { isTech: boolean; fmt:
         </div>
       </div>
 
-      <div className={`mt-3 p-3 border ${isTech ? 'rounded-none border-accent/30' : 'rounded-xl border-glass-border'} space-y-1 text-sm`}>
+      <div className={`mt-3 p-3 border rounded-xl t-sq t-line-30 space-y-1 text-sm`}>
         <div className="flex justify-between"><span className="text-text-muted">{tr('Vendes')}</span><b className="text-emerald-500 tabular-nums">{fmt(total)}</b></div>
         <div className="flex justify-between"><span className="text-text-muted">{tr('Te costó')}</span><span className="text-red-400 tabular-nums">{fmt(cost)}</span></div>
         <div className="flex justify-between border-t border-glass-border pt-1">

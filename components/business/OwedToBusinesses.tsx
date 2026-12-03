@@ -8,7 +8,7 @@ import { linkLeft, proposeAbono, updateBizLink, type BizLink } from '@/lib/bizLi
 
 // Deudas › Lo que le debes a negocios: fiados que un negocio de FLOWI te vinculó. Los aceptas (o dices que
 // no son tuyos) y propones abonos; el negocio los aprueba y entonces se anotan solos en tus gastos.
-export function OwedToBusinesses({ isTech, fmt }: { isTech: boolean; fmt: (n: number) => string }) {
+export function OwedToBusinesses({ fmt }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; fmt: (n: number) => string }) {
   const { owedByMe } = useBizLinks();
   const [open, setOpen] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
@@ -17,9 +17,9 @@ export function OwedToBusinesses({ isTech, fmt }: { isTech: boolean; fmt: (n: nu
 
   const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')) || 0;
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-2xl';
-  const btn = `px-3 py-1.5 text-xs font-semibold ${isTech ? 'rounded-none' : 'rounded-lg'}`;
-  const input = `bg-glass border py-1.5 px-2 text-sm text-text-primary focus:outline-none w-28 text-right ${isTech ? 'border-accent/30 rounded-none font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const card = 'rounded-2xl t-sq glass-card t-flat';
+  const btn = `px-3 py-1.5 text-xs font-semibold rounded-lg t-sq`;
+  const input = `bg-glass border py-1.5 px-2 text-sm text-text-primary focus:outline-none w-28 text-right border-glass-border rounded-lg focus:border-accent t-line-30 t-sq t-mono`;
 
   const item = (l: BizLink) => {
     const left = linkLeft(l);
@@ -77,7 +77,7 @@ export function OwedToBusinesses({ isTech, fmt }: { isTech: boolean; fmt: (n: nu
 
   return (
     <section className="space-y-2" data-tour="owed-biz">
-      <h2 className={`text-sm font-bold ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Lo que le debes a negocios')}</h2>
+      <h2 className={`text-sm font-bold t-title`}>{tr('Lo que le debes a negocios')}</h2>
       <ul className="space-y-2">{owedByMe.map(item)}</ul>
     </section>
   );

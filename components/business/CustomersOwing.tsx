@@ -15,7 +15,7 @@ import { CreditDebt, debtLeft, registerAbono, reminderLink, waPhone } from '@/li
 
 // Mi negocio › Clientes que me deben: ventas fiadas de este negocio, cuánto falta, abonos y recordatorio
 // por WhatsApp. Agrupa por cliente (puede tener varios fiados).
-export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; card: string; fmt: (n: number) => string; biz: Business }) {
+export function CustomersOwing({ card, fmt, biz }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string; fmt: (n: number) => string; biz: Business }) {
   const { user } = useAuth();
   const { debts } = useData();
   const { accounts } = useAccounts();
@@ -78,8 +78,8 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
     setBusy(true);
     try { await setProposal(l, pid, { state: 'rejected' }); } finally { setBusy(false); }
   };
-  const chip = isTech ? 'rounded-none' : 'rounded-full';
-  const input = `bg-glass border py-1.5 px-2 text-sm text-text-primary focus:outline-none w-28 text-right ${isTech ? 'border-accent/30 rounded-none font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const chip = 'rounded-full t-sq';
+  const input = `bg-glass border py-1.5 px-2 text-sm text-text-primary focus:outline-none w-28 text-right border-glass-border rounded-lg focus:border-accent t-line-30 t-sq t-mono`;
   const when = (v: any) => { const d = v?.toDate ? v.toDate() : new Date(v); return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
 
   const row = (d: CreditDebt) => {
@@ -114,10 +114,10 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
                 </p>
               )}
               {waiting.map(p => (
-                <div key={p.id} className={`mt-1.5 p-2 border border-amber-400/40 bg-amber-400/5 flex items-center gap-2 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                <div key={p.id} className={`mt-1.5 p-2 border border-amber-400/40 bg-amber-400/5 flex items-center gap-2 rounded-lg t-sq`}>
                   <p className="flex-1 text-xs text-text-primary">{tr('Dice que te abonó {a}', { a: fmt(p.amount) })}</p>
-                  <button type="button" disabled={busy} onClick={() => approve(d, p.id, p.amount)} className={`px-2.5 py-1 text-[11px] font-bold bg-accent text-black ${isTech ? 'rounded-none' : 'rounded-md'}`}>{tr('Aprobar')}</button>
-                  <button type="button" disabled={busy} onClick={() => reject(d, p.id)} className={`px-2.5 py-1 text-[11px] font-semibold border border-glass-border text-text-secondary ${isTech ? 'rounded-none' : 'rounded-md'}`}>{tr('Rechazar')}</button>
+                  <button type="button" disabled={busy} onClick={() => approve(d, p.id, p.amount)} className={`px-2.5 py-1 text-[11px] font-bold bg-accent text-black rounded-md t-sq`}>{tr('Aprobar')}</button>
+                  <button type="button" disabled={busy} onClick={() => reject(d, p.id)} className={`px-2.5 py-1 text-[11px] font-semibold border border-glass-border text-text-secondary rounded-md t-sq`}>{tr('Rechazar')}</button>
                 </div>
               ))}
             </>
@@ -131,14 +131,14 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
                   <input value={handle} onChange={e => { setHandle(e.target.value); setFound(null); }} placeholder={tr('@usuario de FLOWI del cliente')} autoCapitalize="none"
                          className={`${input} !w-full !text-left`} aria-label={tr('@usuario de FLOWI del cliente')} />
                   <button type="button" onClick={search} disabled={searching || handle.trim().length < 3}
-                          className={`px-3 py-1.5 text-xs font-semibold border border-accent/50 text-accent disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                          className={`px-3 py-1.5 text-xs font-semibold border border-accent/50 text-accent disabled:opacity-40 rounded-lg t-sq`}>
                     {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : tr('Buscar')}
                   </button>
                 </div>
                 {found === 'none' && <p className="text-[11px] text-text-muted">{tr('No hay nadie con ese @usuario. Pídeselo: está en Amigos de su FLOWI.')}</p>}
                 {found && found !== 'none' && (
                   <button type="button" disabled={busy} onClick={() => link(d, found)}
-                          className={`w-full flex items-center gap-2 p-2 border border-accent/50 text-left ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                          className={`w-full flex items-center gap-2 p-2 border border-accent/50 text-left rounded-lg t-sq`}>
                     <Link2 className="w-4 h-4 text-accent shrink-0" />
                     <span className="flex-1 text-xs text-text-primary">{tr('Vincular con {a} (@{b}): verá este fiado en su FLOWI', { a: found.name, b: found.username })}</span>
                   </button>
@@ -157,9 +157,9 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
                 <div className="flex items-center gap-2">
                   <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="numeric" placeholder="0" aria-label={tr('Valor del abono')} className={input} />
                   <button type="button" disabled={busy || !num(amount)} onClick={() => abonar(d)}
-                          className={`px-3 py-1.5 text-xs font-bold bg-accent text-black disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>{tr('Abonar')}</button>
+                          className={`px-3 py-1.5 text-xs font-bold bg-accent text-black disabled:opacity-40 rounded-lg t-sq`}>{tr('Abonar')}</button>
                   <button type="button" disabled={busy} onClick={() => abonar(d, true)}
-                          className={`px-3 py-1.5 text-xs font-semibold border border-accent/50 text-accent ${isTech ? 'rounded-none' : 'rounded-lg'}`}>{tr('Pagó todo')}</button>
+                          className={`px-3 py-1.5 text-xs font-semibold border border-accent/50 text-accent rounded-lg t-sq`}>{tr('Pagó todo')}</button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {[{ id: 'efectivo', name: tr('Efectivo') }, ...live.map(a => ({ id: a.id!, name: a.name }))].map(o => (
@@ -168,7 +168,7 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
                   ))}
                 </div>
                 <a href={reminderLink(d, biz.name, fmt)} target="_blank" rel="noopener noreferrer"
-                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-emerald-500/50 text-emerald-500 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-emerald-500/50 text-emerald-500 rounded-lg t-sq`}>
                   <MessageCircle className="w-3.5 h-3.5" /> {waPhone(d.customerPhone) ? tr('Recordarle por WhatsApp') : tr('Enviar recordatorio por WhatsApp')}
                 </a>
               </>
@@ -183,7 +183,7 @@ export function CustomersOwing({ isTech, card, fmt, biz }: { isTech: boolean; ca
     <section className={`${card} p-5`} data-tour="biz-customers">
       <div className="flex items-center gap-2 mb-1">
         <Users className="w-4 h-4 text-amber-400" />
-        <h2 className={`text-sm font-bold flex-1 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Clientes que me deben')}</h2>
+        <h2 className={`text-sm font-bold flex-1 t-title`}>{tr('Clientes que me deben')}</h2>
         {proposalsWaiting > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-bold">{tr('{a} abonos por aprobar', { a: proposalsWaiting })}</span>}
         {totalOwed > 0 && <b className="text-sm text-amber-400 tabular-nums">{fmt(totalOwed)}</b>}
       </div>
