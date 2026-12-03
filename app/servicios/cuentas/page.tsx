@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronDown, Plus, Wallet, ArrowLeftRight, Pencil, Scale, Info, Landmark, CreditCard, HandCoins } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useExpenses } from '@/hooks/useExpenses';
@@ -28,8 +27,6 @@ import { defaultCurrency, formatCurrency } from '@/lib/format';
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 export default function CuentasPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { accounts, transfers, loading, error } = useAccounts();
@@ -101,9 +98,9 @@ export default function CuentasPage() {
   const bizMap = useMemo(() => businessMoneyByAccount(accounts, transactions), [accounts, transactions]);
   const worth = useMemo(() => netWorth(states, investments, debts), [states, investments, debts]);
 
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
-  const btn = `flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold active:scale-95 transition-all ${isTech ? 'rounded-none border border-accent text-accent bg-accent/10 uppercase text-xs' : `rounded-2xl bg-gradient-to-br from-accent to-accent-dim ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} shadow-lg shadow-accent/20`}`;
-  const ghost = `flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border transition-all active:scale-95 ${isTech ? 'rounded-none border-accent/40 text-accent' : 'rounded-xl border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'}`;
+  const card = 'rounded-3xl t-sq glass-card t-flat';
+  const btn = `flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold active:scale-95 transition-all rounded-2xl bg-gradient-to-br from-accent to-accent-dim t-on-accent shadow-lg shadow-accent/20 t-sq t-tint t-edge t-acc t-up t-xs`;
+  const ghost = `flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border transition-all active:scale-95 rounded-xl border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass t-sq t-line-40 t-acc`;
 
   const rows: { label: string; value: number; sign: 1 | -1; href?: string; icon: any; tone: 'pos' | 'save' | 'debt' }[] = [
     { label: tr('En tus cuentas'), value: worth.accounts, sign: 1, icon: Wallet, tone: 'pos' },
@@ -116,13 +113,13 @@ export default function CuentasPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         {/* El título se ve completo (si no cabe, baja a una segunda línea); los botones a la derecha */}
         <div className="flex items-center gap-2">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 shrink-0 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 shrink-0 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
-          <h1 className={`flex-1 min-w-0 text-xl sm:text-2xl font-bold leading-tight break-words ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Cuentas y patrimonio')}</h1>
+          <h1 className={`flex-1 min-w-0 text-xl sm:text-2xl font-bold leading-tight break-words t-title t-wide`}>{tr('Cuentas y patrimonio')}</h1>
           <PageTourButton id="cuentas" compact />
           {states.length > 0 && <button onClick={() => { setEditing(null); setShowForm(true); }} className={`${btn} shrink-0`}><Plus className="w-4 h-4" /> {tr('Cuenta')}</button>}
         </div>
@@ -136,15 +133,15 @@ export default function CuentasPage() {
         {/* Patrimonio neto */}
         <section className={`${card} p-5`} data-tour="acc-networth">
           <div className="flex items-center justify-between mb-3">
-            <span className={`text-xs font-medium ${isTech ? 'text-accent/70 uppercase tracking-wide' : 'text-text-secondary'}`}>{tr('Tu patrimonio neto')}</span>
+            <span className={`text-xs font-medium t-sub t-wide t-up`}>{tr('Tu patrimonio neto')}</span>
             <button onClick={() => setShowHelp(v => !v)} aria-label={tr('¿Qué es el patrimonio neto?')} className="p-1 text-text-muted hover:text-text-primary"><Info className="w-4 h-4" /></button>
           </div>
-          <p className={`font-bold text-[clamp(26px,9vw,38px)] leading-none ${worth.total >= 0 ? 'text-money-pos' : 'text-money-neg'} ${isTech ? '' : 'font-syne'}`}>
+          <p className={`font-bold text-[clamp(26px,9vw,38px)] leading-none ${worth.total >= 0 ? 'text-money-pos' : 'text-money-neg'} t-syne`}>
             {worth.total < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(worth.total)} format={fmt} />
           </p>
           <p className="text-xs text-text-muted mt-1">{tr('Tienes {a} · debes {b}', { a: fmt(worth.assets), b: fmt(worth.liabilities) })}</p>
 
-          <div className={`mt-4 pt-3 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'} space-y-1`}>
+          <div className={`mt-4 pt-3 border-t t-line space-y-1`}>
             {rows.filter(r => r.value > 0 || r.label === 'En tus cuentas').map(r => {
               const content = (
                 <>
@@ -160,7 +157,7 @@ export default function CuentasPage() {
           </div>
 
           {showHelp && (
-            <p className={`mt-3 pt-3 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'} text-xs text-text-secondary leading-relaxed`}>
+            <p className={`mt-3 pt-3 border-t t-line text-xs text-text-secondary leading-relaxed`}>
               Es todo lo que tienes menos todo lo que debes: la plata en tus cuentas, tus CDT (con lo que llevan ganado) y lo que te deben,
               menos lo que debes en tarjetas y préstamos (con los intereses a la fecha). Si sube mes a mes, vas bien aunque un mes gastes más.
             </p>
@@ -171,15 +168,15 @@ export default function CuentasPage() {
           <div className="flex justify-center py-12"><div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>
         ) : states.length === 0 ? (
           <section className={`${card} p-6 text-center`}>
-            <div className={`w-14 h-14 mx-auto mb-3 flex items-center justify-center bg-accent/10 ${isTech ? 'rounded-none border border-accent/40' : 'rounded-2xl'}`}>
+            <div className={`w-14 h-14 mx-auto mb-3 flex items-center justify-center bg-accent/10 rounded-2xl t-sq t-dialog`}>
               <Wallet className="w-7 h-7 text-accent" />
             </div>
-            <h2 className={`font-bold text-lg mb-1 ${isTech ? 'text-accent uppercase' : 'text-text-primary'}`}>{tr('¿Dónde está tu plata?')}</h2>
+            <h2 className={`font-bold text-lg mb-1 t-hi t-up`}>{tr('¿Dónde está tu plata?')}</h2>
             <p className="text-sm text-text-secondary mb-5">
               Agrega tus cuentas (Bancolombia, Nequi, efectivo…) con lo que tienes hoy. Desde ahí tus gastos e ingresos las van moviendo y ves tu patrimonio completo.
             </p>
             <button onClick={() => { setEditing(null); setShowForm(true); }}
-                    className={`inline-flex items-center gap-2 px-6 py-3 font-semibold active:scale-95 transition-all ${isTech ? 'rounded-none border border-accent text-accent bg-accent/10 uppercase text-sm' : `rounded-xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                    className={`inline-flex items-center gap-2 px-6 py-3 font-semibold active:scale-95 transition-all rounded-xl bg-accent t-on-accent t-sq t-tint t-edge t-acc t-up`}>
               <Plus className="w-5 h-5" /> {tr('Agregar mi primera cuenta')}
             </button>
           </section>
@@ -200,12 +197,12 @@ export default function CuentasPage() {
                 return (
                   <article key={a.id} data-tour="list-item" className={`${card} p-4`}>
                     <button type="button" onClick={() => { setExpanded(open ? null : a.id!); setShowAllMoves(false); }} className="w-full flex items-center gap-3 text-left">
-                      <div className={`shrink-0 w-11 h-11 flex items-center justify-center text-2xl bg-glass border ${isTech ? 'rounded-none border-accent/30' : 'rounded-2xl border-glass-border'}`}><AccountIcon account={a} className="w-7 h-7 text-2xl flex items-center justify-center" /></div>
+                      <div className={`shrink-0 w-11 h-11 flex items-center justify-center text-2xl bg-glass border rounded-2xl t-sq t-line-30`}><AccountIcon account={a} className="w-7 h-7 text-2xl flex items-center justify-center" /></div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className={`font-bold truncate ${isTech ? 'text-accent uppercase text-sm' : 'text-text-primary'}`}>{a.name}</h3>
-                          {a.purpose === 'ahorro' && <span className={`shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-money-save/15 text-money-save ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Ahorro')}</span>}
-                          {a.isDefault && <span className={`shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-accent/15 text-accent ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Principal')}</span>}
+                          <h3 className={`font-bold truncate text-text-primary t-acc t-up`}>{a.name}</h3>
+                          {a.purpose === 'ahorro' && <span className={`shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-money-save/15 text-money-save rounded-full t-sq`}>{tr('Ahorro')}</span>}
+                          {a.isDefault && <span className={`shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-accent/15 text-accent rounded-full t-sq`}>{tr('Principal')}</span>}
                         </div>
                         <p className="text-[11px] text-text-muted truncate">{tr(KIND_LABEL[a.kind])}{a.methods.length ? ` · ${a.methods.join(', ')}` : ''}</p>
                         {Math.round(bizMap.get(a.id!) || 0) !== 0 && !credit && (
@@ -216,7 +213,7 @@ export default function CuentasPage() {
                         )}
                       </div>
                       <div className="text-right shrink-0">
-                        <p className={`font-bold ${credit && st.balance < 0 ? MONEY_TEXT.debt : MONEY_TEXT[toneOf(st.balance, a.purpose === 'ahorro' ? 'save' : 'pos')]} ${isTech ? '' : 'font-syne'}`}>
+                        <p className={`font-bold ${credit && st.balance < 0 ? MONEY_TEXT.debt : MONEY_TEXT[toneOf(st.balance, a.purpose === 'ahorro' ? 'save' : 'pos')]} t-syne`}>
                           {credit && st.balance < 0
                             ? <>{tr('Debes')} <AnimatedNumber value={-st.balance} format={fmt} /></>
                             : <>{st.balance < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(st.balance)} format={fmt} /></>}
@@ -226,10 +223,10 @@ export default function CuentasPage() {
                     </button>
 
                     {!credit && st.balance < -0.5 && (
-                      <div className={`mt-3 p-2.5 flex items-center gap-2 border border-red-400/30 bg-red-500/10 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                      <div className={`mt-3 p-2.5 flex items-center gap-2 border border-red-400/30 bg-red-500/10 rounded-xl t-sq`}>
                         <p className="flex-1 text-[11px] text-red-300 leading-snug">{tr('Saldo negativo. Si en el banco no es así, algún movimiento quedó en la cuenta equivocada o falta uno.')}</p>
                         <button type="button" onClick={() => setAdjusting(st)}
-                                className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold border border-red-400/50 text-red-300 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                                className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold border border-red-400/50 text-red-300 rounded-lg t-sq`}>
                           {tr('Ajustar al saldo del banco')}
                         </button>
                       </div>
@@ -241,7 +238,7 @@ export default function CuentasPage() {
                       return (
                         <div className="mt-3">
                           <p className="text-[11px] text-text-muted truncate">{tr('Disponible')} <span className={used > a.creditLimit! ? 'text-red-400 font-semibold' : 'text-text-primary font-semibold'}>{fmt(Math.max(0, a.creditLimit! - used))}</span> {tr('de')} {fmt(a.creditLimit!)}</p>
-                          <div className={`mt-1 h-1.5 bg-white/10 overflow-hidden ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                          <div className={`mt-1 h-1.5 bg-white/10 overflow-hidden rounded-full t-sq`}>
                             <div className={`h-full ${pct >= 90 ? 'bg-red-400' : pct >= 70 ? 'bg-amber-400' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
                           </div>
                         </div>
@@ -268,7 +265,7 @@ export default function CuentasPage() {
                     })()}
 
                     {open && (
-                      <div className={`mt-3 pt-3 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+                      <div className={`mt-3 pt-3 border-t t-line`}>
                         <DateFilter inline transactions={transactions} filterType={periodType} filterValue={periodValue}
                                     onChangeType={(t) => { setPeriodType(t); setShowAllMoves(false); }} onChangeValue={(v) => { setPeriodValue(v); setShowAllMoves(false); }} />
                         {per && (
@@ -279,7 +276,7 @@ export default function CuentasPage() {
                               { l: tr('Salió'), v: per.outcome, c: MONEY_TEXT.neg, s: '−' },
                               { l: Math.abs(per.endBalance - st.balance) < 0.5 ? tr('Saldo hoy') : tr('Al terminar'), v: per.endBalance, c: MONEY_TEXT[toneOf(per.endBalance)] },
                             ].map(x => (
-                              <div key={x.l} className={`p-2.5 bg-glass border border-glass-border ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                              <div key={x.l} className={`p-2.5 bg-glass border border-glass-border rounded-xl t-sq`}>
                                 <p className="text-[10px] text-text-muted">{x.l}</p>
                                 <p className={`font-bold tabular-nums ${x.c}`}>{x.s || (x.v < 0 ? '−' : '')}{fmt(Math.abs(x.v))}</p>
                               </div>
@@ -317,7 +314,7 @@ export default function CuentasPage() {
                           if (!abonos.length) return null;
                           const total = abonos.reduce((s, m) => s + m.amount, 0);
                           return (
-                            <div className={`mt-3 pt-3 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+                            <div className={`mt-3 pt-3 border-t t-line`}>
                               <p className="text-xs font-semibold text-text-secondary mb-1.5">Abonos ({abonos.length}) · {fmt(total)} <span className="font-normal text-text-muted">{tr('· toca uno para editarlo')}</span></p>
                               <ul className="space-y-1">
                                 {abonos.map((m, i) => (
