@@ -33,7 +33,7 @@ export const GLITTER_THEMES: Record<string, { colors: string[]; light?: boolean;
     bg: 'radial-gradient(ellipse at 18% 12%, rgba(64, 132, 255, 0.16) 0%, transparent 46%), radial-gradient(ellipse at 88% 85%, rgba(150, 110, 255, 0.13) 0%, transparent 50%), linear-gradient(180deg, #08090C 0%, #050608 100%)' },
   // Nova: papel crema cálido con polvo cobre y arena
   nova: { colors: ['#A8643C', '#C98B62', '#D9B48F', '#8A5A3B'], light: true,
-    bg: 'radial-gradient(ellipse at 30% 30%, #FFFBF5 0%, #F8F2E9 50%, #EFE6D9 100%)' },
+    bg: 'radial-gradient(ellipse at 30% 30%, #F4ECDF 0%, #ECE3D5 50%, #E3D8C7 100%)' },
   light: { colors: ['#06B6D4', '#10B981', '#0EA5E9', '#14B8A6'], light: true,
     bg: 'radial-gradient(ellipse at 30% 35%, #E0F7FB 0%, #EEF9F6 45%, #F8FAFC 100%)' },
 };
