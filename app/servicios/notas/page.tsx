@@ -1,7 +1,6 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useState } from 'react';
-import { useTheme } from '@/components/ThemeProvider';
 import { StickyNote, Plus, ChevronLeft, Search } from 'lucide-react';
 import Link from 'next/link';
 import { Header } from '@/components/layout/Header';
@@ -12,8 +11,6 @@ import { Note } from '@/lib/firestore';
 
 import { PageTourButton } from '@/components/tour/PageTourButton';
 export default function NotasPage() {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { notes, loading } = useNotes();
   
   const [showModal, setShowModal] = useState(false);
@@ -38,13 +35,13 @@ export default function NotasPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 pb-32 p-4 pt-6 max-w-5xl mx-auto w-full ${isTechTheme ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 pb-32 p-4 pt-6 max-w-5xl mx-auto w-full t-mono`}>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Link href="/servicios" className={`p-2 -ml-2 bg-glass border hover:bg-white/[0.05] transition-colors ${isTechTheme ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+            <Link href="/servicios" className={`p-2 -ml-2 bg-glass border hover:bg-white/[0.05] transition-colors rounded-full t-sq t-hi t-line-30`}>
               <ChevronLeft className="w-5 h-5" />
             </Link>
-            <h1 className={`text-2xl font-bold leading-tight ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>
               {tr('Mis Notas')}
             </h1>
             <PageTourButton id="notas" className="ml-auto" />
@@ -52,7 +49,7 @@ export default function NotasPage() {
           <button
             onClick={handleCreate}
             className={`p-2 shadow-lg transition-transform hover:scale-105 active:scale-95
-                        ${isTechTheme ? 'bg-transparent text-accent border border-accent rounded-none shadow-[0_0_15px_rgba(0,229,160,0.2)]' : 'bg-glass-strong text-text-primary border border-glass-border rounded-full'}`}
+                        bg-glass-strong text-text-primary border border-glass-border rounded-full t-sq t-edge t-acc`}
           >
             <Plus className="w-6 h-6" />
           </button>
@@ -60,7 +57,7 @@ export default function NotasPage() {
 
         {/* Search */}
         {notes.length > 0 && (
-          <div className={`flex items-center gap-3 px-4 py-3 mb-6 bg-glass border ${isTechTheme ? 'border-accent/30 rounded-none' : 'border-glass-border rounded-2xl'}`}>
+          <div className={`flex items-center gap-3 px-4 py-3 mb-6 bg-glass border rounded-2xl t-sq t-line-30`}>
             <Search className="w-5 h-5 text-text-muted" />
             <input autoComplete="off" 
               type="text" 
@@ -74,21 +71,21 @@ export default function NotasPage() {
 
         {loading ? (
           <div className="flex justify-center items-center h-40">
-            <div className={`w-8 h-8 rounded-full animate-spin border-t-2 ${isTechTheme ? 'border-accent' : 'border-text-primary'}`} />
+            <div className={`w-8 h-8 rounded-full animate-spin border-t-2 border-accent`} />
           </div>
         ) : notes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className={`w-16 h-16 flex items-center justify-center mb-4 ${isTechTheme ? 'border border-accent/40 bg-black' : 'bg-black/5 dark:bg-white/5 rounded-2xl'}`}>
-              <StickyNote className={`w-8 h-8 ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`} />
+            <div className={`w-16 h-16 flex items-center justify-center mb-4 bg-black/5 dark:bg-white/5 rounded-2xl t-sq`}>
+              <StickyNote className={`w-8 h-8 t-hi2`} />
             </div>
-            <h2 className={`text-lg font-bold mb-2 ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>{tr('Aún no tienes notas')}</h2>
-            <p className={`text-sm mb-8 ${isTechTheme ? 'text-text-secondary/70' : 'text-text-secondary'}`}>
+            <h2 className={`text-lg font-bold mb-2 t-hi`}>{tr('Aún no tienes notas')}</h2>
+            <p className={`text-sm mb-8 text-text-secondary`}>
               {tr('Guarda aquí números de cuenta, direcciones importantes o ideas.')}
             </p>
             <button
               onClick={handleCreate}
               className={`flex items-center justify-center gap-2 px-6 py-3 font-semibold transition-all shadow-xl active:scale-95
-                         ${isTechTheme ? 'bg-transparent text-accent border border-accent rounded-none hover:bg-accent/10 shadow-[0_0_15px_rgba(0,229,160,0.2)]' : 'bg-text-primary text-deep rounded-xl hover:opacity-90'}`}
+                         bg-text-primary text-deep rounded-xl hover:opacity-90 t-sq t-solid`}
             >
               <Plus className="w-5 h-5" />
               <span>{tr('Crear mi primera nota')}</span>
@@ -104,15 +101,15 @@ export default function NotasPage() {
                 onClick={() => handleEdit(note)}
                 className={`break-inside-avoid relative p-4 bg-glass border cursor-pointer group transition-all
                             hover:-translate-y-1 hover:shadow-xl
-                            ${isTechTheme ? 'border-accent/20 rounded-none hover:border-accent/50' : 'border-glass-border rounded-2xl hover:border-glass-border/80'}
+                            border-glass-border rounded-2xl hover:border-glass-border/80 t-sq t-line
                             ${note.color !== 'bg-glass' ? note.color : ''}`}
               >
                 {note.title && (
-                  <h3 className={`font-bold mb-2 line-clamp-2 ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+                  <h3 className={`font-bold mb-2 line-clamp-2 t-hi`}>
                     {note.title}
                   </h3>
                 )}
-                <p className={`text-sm whitespace-pre-wrap line-clamp-6 ${isTechTheme ? 'text-white' : 'text-text-secondary'}`}>
+                <p className={`text-sm whitespace-pre-wrap line-clamp-6 text-text-secondary t-bright`}>
                   {note.content}
                 </p>
               </div>

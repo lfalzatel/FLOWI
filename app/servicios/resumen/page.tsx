@@ -54,7 +54,7 @@ export default function ResumenPage() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === month;
   }), [transactions, month]);
   // Mismas tarjetas que Inicio: en el modo tech, glass-card trae las esquinas cortadas y el cambio de color al tocar
-  const card = isTech ? 'glass-card' : 'glass-card rounded-3xl';
+  const card = 'glass-card rounded-3xl t-sq';
   const isCurrent = month === thisMonth;
   const maxCat = s.categories[0]?.amount || 1;
   const pillarTotal = s.pillars.necesidades + s.pillars.deseos + s.pillars.ahorro || 1;
@@ -62,15 +62,15 @@ export default function ResumenPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
-          <h1 className={`flex-1 min-w-0 text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Resumen y estadísticas')}</h1>
+          <h1 className={`flex-1 min-w-0 text-2xl font-bold leading-tight t-title t-wide`}>{tr('Resumen y estadísticas')}</h1>
           <PageTourButton id="resumen" />
           <button type="button" onClick={() => setShowExport(true)} aria-label={tr('Exportar el mes')}
-                  className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold ${isTech ? 'bg-accent/10 text-accent border border-accent/30 rounded-none uppercase' : 'bg-accent/10 text-accent rounded-full hover:bg-accent/20'}`}>
+                  className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-accent/10 text-accent rounded-full hover:bg-accent/20 t-sq t-up`}>
             <Download className="w-4 h-4" /> {tr('Exportar')}
           </button>
         </div>
@@ -79,7 +79,7 @@ export default function ResumenPage() {
         <div className={`${card} flex items-center justify-between p-2`}>
           <button onClick={() => { const m = shiftMonth(month, -1); if (isLockedPeriod(premium, 'month', m, false)) showHistoryLock(Number(m.slice(0, 4))); else setMonth(m); }} aria-label={tr('Mes anterior')} className="p-2 text-text-secondary hover:text-accent"><ChevronLeft className="w-5 h-5" /></button>
           <div className="text-center">
-            <p className={`font-bold capitalize ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{s.monthName} {month.slice(0, 4)}</p>
+            <p className={`font-bold capitalize t-title`}>{s.monthName} {month.slice(0, 4)}</p>
             {isCurrent && <p className="text-[10px] text-text-muted">{tr('Mes en curso: aún no termina')}</p>}
           </div>
           <button onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} aria-label={tr('Mes siguiente')} className="p-2 text-text-secondary hover:text-accent disabled:opacity-30"><ChevronRight className="w-5 h-5" /></button>
@@ -99,11 +99,11 @@ export default function ResumenPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-[11px] text-text-muted">{tr('Te ingresó')}</p>
-                  <p className={`text-lg font-bold text-emerald-500 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={s.ingresos} format={fmt} /></p>
+                  <p className={`text-lg font-bold text-emerald-500 t-syne`}><AnimatedNumber value={s.ingresos} format={fmt} /></p>
                 </div>
                 <div>
                   <p className="text-[11px] text-text-muted">{tr('Gastaste')}</p>
-                  <p className={`text-lg font-bold text-red-400 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={s.gastos} format={fmt} /></p>
+                  <p className={`text-lg font-bold text-red-400 t-syne`}><AnimatedNumber value={s.gastos} format={fmt} /></p>
                   {s.gastosChange !== null && (
                     <p className={`text-[11px] flex items-center gap-1 ${s.gastosChange > 0 ? 'text-red-400' : 'text-emerald-500'}`}>
                       {s.gastosChange > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -112,10 +112,10 @@ export default function ResumenPage() {
                   )}
                 </div>
               </div>
-              <div className={`mt-4 pt-4 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'} flex items-end justify-between`}>
+              <div className={`mt-4 pt-4 border-t t-line flex items-end justify-between`}>
                 <div>
                   <p className="text-[11px] text-text-muted">{s.balance >= 0 ? 'Te sobró' : 'Te faltó'}</p>
-                  <p className={`text-[clamp(24px,8vw,32px)] font-bold leading-none ${s.balance >= 0 ? 'text-accent' : 'text-[var(--red)]'} ${isTech ? '' : 'font-syne'}`}>
+                  <p className={`text-[clamp(24px,8vw,32px)] font-bold leading-none ${s.balance >= 0 ? 'text-accent' : 'text-[var(--red)]'} t-syne`}>
                     {s.balance < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(s.balance)} format={fmt} />
                   </p>
                 </div>
@@ -128,7 +128,7 @@ export default function ResumenPage() {
             {/* Hallazgos */}
             {s.insights.length > 0 && (
               <section className={`${card} p-5`}>
-                <h2 className={`flex items-center gap-2 text-sm font-bold mb-3 ${isTech ? 'text-accent uppercase' : 'text-text-primary'}`}><Sparkles className="w-4 h-4 text-accent" /> Lo que pasó en {s.monthName}</h2>
+                <h2 className={`flex items-center gap-2 text-sm font-bold mb-3 t-hi t-up`}><Sparkles className="w-4 h-4 text-accent" /> Lo que pasó en {s.monthName}</h2>
                 <ul className="space-y-2.5">
                   {s.insights.map((ins, i) => (
                     <li key={i} className={`flex items-start gap-2.5 text-sm leading-snug ${ins.tone === 'bad' ? 'text-red-300' : ins.tone === 'good' ? 'text-emerald-300' : 'text-text-secondary'}`}>
@@ -141,7 +141,7 @@ export default function ResumenPage() {
 
             {/* Categorías */}
             <section className={`${card} p-5`}>
-              <h2 className={`text-sm font-bold mb-3 ${isTech ? 'text-accent uppercase' : 'text-text-primary'}`}>{tr('En qué se fue')}</h2>
+              <h2 className={`text-sm font-bold mb-3 t-hi t-up`}>{tr('En qué se fue')}</h2>
               <div className="space-y-3">
                 {s.categories.slice(0, 8).map(c => (
                   <div key={c.label}>
@@ -163,7 +163,7 @@ export default function ResumenPage() {
             {/* 50/30/20 y hábitos */}
             <section className={`${card} p-5 space-y-4`}>
               <div>
-                <h2 className={`text-sm font-bold mb-2 ${isTech ? 'text-accent uppercase' : 'text-text-primary'}`}>{tr('Regla 50/30/20')}</h2>
+                <h2 className={`text-sm font-bold mb-2 t-hi t-up`}>{tr('Regla 50/30/20')}</h2>
                 <div className="flex h-3 rounded-full overflow-hidden bg-white/5">
                   <div className="bg-blue-400" style={{ width: `${(s.pillars.necesidades / pillarTotal) * 100}%` }} />
                   <div className="bg-amber-400" style={{ width: `${(s.pillars.deseos / pillarTotal) * 100}%` }} />
@@ -175,7 +175,7 @@ export default function ResumenPage() {
                   <p className="text-emerald-400">{tr('Ahorro')}<br /><b className="text-text-primary"><AnimatedNumber value={s.pillars.ahorro} format={fmt} /></b></p>
                 </div>
               </div>
-              <div className={`pt-4 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'} grid grid-cols-3 gap-2 text-center`}>
+              <div className={`pt-4 border-t t-line grid grid-cols-3 gap-2 text-center`}>
                 <div><p className="text-[10px] text-text-muted">{tr('Gastos fijos')}</p><p className="text-sm font-bold text-text-primary"><AnimatedNumber value={s.fixed} format={fmt} /></p></div>
                 <div><p className="text-[10px] text-text-muted">{tr('Día a día')}</p><p className="text-sm font-bold text-text-primary"><AnimatedNumber value={s.variable} format={fmt} /></p></div>
                 <div><p className="text-[10px] text-text-muted">{tr('Promedio diario')}</p><p className="text-sm font-bold text-text-primary"><AnimatedNumber value={s.avgDaily} format={fmt} /></p></div>

@@ -53,7 +53,6 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { SplashScreen, splashSession } from '@/components/layout/SplashScreen';
 import { getISOWeekString, getLocalDateString, getLocalMonthString } from '@/lib/dateUtils';
 import { DateFilter } from '@/components/dashboard/DateFilter';
-import { useTheme } from '@/components/ThemeProvider';
 
 
 export default function DashboardPage() {
@@ -119,8 +118,6 @@ export default function DashboardPage() {
   const router = useRouter();
   const [filterType, setFilterType] = useState<'all' | 'month' | 'week' | 'day'>('month');
   const [filterValue, setFilterValue] = useState(getLocalMonthString());
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   const processedUrl = useRef(false);
   // PC (lg): la gráfica va arriba en la columna derecha; celular: después de "Hoy puedes gastar"
@@ -308,14 +305,14 @@ export default function DashboardPage() {
       <main className="relative z-[1] flex-1 max-w-2xl lg:max-w-6xl mx-auto w-full space-y-4 md:space-y-6 animate-fade-in-up stagger p-4 pb-24">
         {/* Welcome Message for New Users */}
         {showNewUserMsg && (
-          <div className={`p-4 mb-2 animate-slide-down flex justify-between items-start ${isTechTheme ? 'bg-accent/10 border border-accent rounded-none' : 'glass-card'}`}>
+          <div className={`p-4 mb-2 animate-slide-down flex justify-between items-start glass-card t-tint t-edge t-sq`}>
             <div>
-               <h3 className={`font-bold mb-1 ${isTechTheme ? 'text-accent font-mono uppercase tracking-widest text-sm' : 'text-text-primary'}`}>{tr('¡Bienvenido a Flowi!')}</h3>
-               <p className={`text-sm ${isTechTheme ? 'text-accent/80 font-mono' : 'text-text-secondary'}`}>
+               <h3 className={`font-bold mb-1 text-text-primary t-acc t-mono t-up t-widest`}>{tr('¡Bienvenido a Flowi!')}</h3>
+               <p className={`text-sm text-text-secondary t-sub t-mono`}>
                  {tr('Puedes cambiar el tema y los colores cuando quieras tocando tu foto de perfil (arriba a la derecha).')}
                </p>
             </div>
-            <button onClick={() => setShowNewUserMsg(false)} className={`ml-4 mt-0.5 ${isTechTheme ? 'text-accent hover:text-accent/70' : 'text-text-muted hover:text-text-primary'}`}>
+            <button onClick={() => setShowNewUserMsg(false)} className={`ml-4 mt-0.5 text-text-muted hover:text-text-primary t-acc`}>
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -325,8 +322,8 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             {/* Saludo y nombre en la misma línea y del mismo tamaño: el saludo con el color de los títulos, el nombre con el color del tema */}
-            <h1 className={`leading-tight break-words font-bold text-2xl md:text-3xl ${isTechTheme ? 'font-mono uppercase tracking-wider' : 'font-syne'}`}>
-              <span className={isTechTheme ? 'text-accent' : 'text-text-primary'}>{greeting},</span>{' '}
+            <h1 className={`leading-tight break-words font-bold text-2xl md:text-3xl t-mono t-syne t-up t-wide`}>
+              <span className={'t-hi'}>{greeting},</span>{' '}
               <span className="text-accent">{profile?.name === 'Invitado' ? tr('Invitado') : (profile?.name?.split(' ')[0] || tr('Usuario'))}</span>{' '}
               <WavingHand />
             </h1>
@@ -336,11 +333,7 @@ export default function DashboardPage() {
             {/* Tutorial general de Inicio (el mismo de "Ver tutorial" en el menú de perfil) */}
             <button
               onClick={() => startTour(readTourVoicePref())}
-              className={`px-3 py-1.5 flex items-center gap-1.5 border transition-all text-xs font-semibold ${
-                isTechTheme
-                  ? 'rounded-none border-accent/30 hover:border-accent text-accent font-mono uppercase'
-                  : 'rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-text-primary'
-              }`}
+              className={`px-3 py-1.5 flex items-center gap-1.5 border transition-all text-xs font-semibold rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-text-primary t-sq t-line-30 t-acc t-mono t-up`}
               title={tr('Ver el tutorial de FLOWI')}
               aria-label={tr('Ver el tutorial de FLOWI')}
             >
@@ -350,11 +343,7 @@ export default function DashboardPage() {
             {/* Download Report Button */}
             <button
               onClick={() => setShowExport(true)}
-              className={`px-3 py-1.5 flex items-center gap-1.5 border transition-all text-xs font-semibold ${
-                isTechTheme 
-                  ? 'rounded-none border-accent/30 hover:border-accent text-accent font-mono uppercase' 
-                  : 'rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-text-primary'
-              }`}
+              className={`px-3 py-1.5 flex items-center gap-1.5 border transition-all text-xs font-semibold rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-text-primary t-sq t-line-30 t-acc t-mono t-up`}
               title={tr('Descargar Reportes en PDF o Excel')}
               aria-label={tr('Descargar reportes')}
             >
@@ -367,7 +356,7 @@ export default function DashboardPage() {
               onClick={() => window.dispatchEvent(new CustomEvent('flowi-open-quick-actions'))}
               data-tour="add"
               className={`hidden sm:flex items-center gap-2 px-4 py-2.5 transition-all
-                         ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent hover:bg-accent/30 font-mono uppercase tracking-widest text-xs font-bold' : `rounded-2xl bg-gradient-to-r from-accent to-accent-dim ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} font-semibold text-sm shadow-lg shadow-accent/20 hover:opacity-90 active:scale-[0.97]`}`}
+                         rounded-2xl bg-gradient-to-r from-accent to-accent-dim t-on-accent font-semibold text-sm shadow-lg shadow-accent/20 hover:opacity-90 active:scale-[0.97] t-sq t-tint t-edge t-acc t-mono t-up t-widest t-xs t-bold`}
             >
               <Plus className="w-4 h-4" />
               {tr('Nueva transacción')}
@@ -444,10 +433,10 @@ export default function DashboardPage() {
         {/* Transacciones: a todo el ancho, en dos columnas en PC */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-base text-accent uppercase tracking-wide border-b border-accent/20 pb-1' : 'font-syne font-semibold text-base text-text-primary'}`}>
+            <h2 className={`font-syne font-semibold text-base text-text-primary t-mono t-bold t-acc t-up t-wide t-bb`}>
               {filterType === 'all' ? tr('Últimas transacciones') : 'Transacciones'}
             </h2>
-            <a href="/gastos" className={`text-xs ${isTechTheme ? 'font-mono text-accent uppercase hover:text-accent/80 transition-colors' : 'text-accent hover:underline'}`}>{tr('Ver todo')}</a>
+            <a href="/gastos" className={`text-xs text-accent hover:underline t-mono t-up`}>{tr('Ver todo')}</a>
           </div>
           {loading ? (
             <div className="space-y-2">
