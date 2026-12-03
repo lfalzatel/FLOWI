@@ -203,6 +203,20 @@ export function getCommitments(
   // En una categoría con varios compromisos (tres arriendos), un pago de este mes cubre solo el que
   // se llama igual (o se le parece por el nombre); si ninguno se parece, el de valor más cercano.
   const takenTx = new Set<Transaction>();
+  // De varios pagos que podrían cubrir un compromiso, el que más se le parece: mismo nombre, luego el
+  // nombre del pago habitual, luego el valor más cercano al esperado y, si no hay valor, el primero del mes.
+  // (Antes se tomaba el más reciente: un segundo arriendo marcado como fijo reemplazaba al primero.)
+  const bestOf = (pool: Transaction[], title: string, g: Group | undefined, expected: number | null): Transaction | undefined => {
+    if (pool.length <= 1) return pool[0];
+    const byTitle = pool.find(t => normalize(t.description || '') === normalize(title))
+      ?? (g ? pool.find(t => normalize(t.description || '') === normalize(g.title)) : undefined);
+    if (byTitle) return byTitle;
+    const ref = expected ?? g?.amount ?? null;
+    const sorted = pool.slice().sort((a, b) => ref !== null
+      ? Math.abs(a.amount - ref) - Math.abs(b.amount - ref) || toDate(a.date).getTime() - toDate(b.date).getTime()
+      : toDate(a.date).getTime() - toDate(b.date).getTime());
+    return sorted[0];
+  };
   // Palabras que distinguen un compromiso de los otros de su categoría ("hogar" en Claro hogar; "Claro" no)
   const ownWordsOf = (g: Group) => {
     const others = groups.filter(o => o !== g && normalize(o.category) === normalize(g.category)).flatMap(o => tokens(o.title));
@@ -312,8 +326,8 @@ export function getCommitments(
         // Varios compromisos en la categoría (tres arriendos): solo cubre el pago de su arriendo
         ? (fixedThisMonth.find(t => !takenTx.has(t) && normalize(t.category || '') === normalize(r.category!) && normalize(t.description || '') === normalize(r.title)) ?? findForSplit(group))
       : r.category
-        ? fixedThisMonth.find(t => normalize(t.category) === normalize(r.category!)
-            || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(r.title)))
+        ? bestOf(fixedThisMonth.filter(t => !takenTx.has(t) && (normalize(t.category) === normalize(r.category!)
+            || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(r.title)))), r.title, group, (r.amount && r.amount > 0) ? r.amount : group ? group.amount : null)
         : findPaidThisMonth(undefined, words) || (group ? findPaidThisMonth(group.category, group.words) : undefined);
     if (coveringTx) takenTx.add(coveringTx);
     if (linkedTx || marked || coveringTx) {
@@ -367,6 +381,7 @@ export function getCommitments(
   }
 
   // Pagos repetidos: el mismo pago fijo (misma categoría) registrado más de una vez este mes
+  const extra: PaidCommitment[] = [];
   for (const p of paid) {
     if (p.how === 'abono') continue;
     // Si hay dos compromisos de la misma categoría (dos facturas de luz de dos casas), no es un pago repetido
@@ -375,9 +390,22 @@ export function getCommitments(
     if (same.length < 2) continue;
     // Con un solo compromiso de esa categoría, cualquier otro pago fijo de lo mismo en el mes es un repetido,
     // aunque se haya anotado con otro comercio (p. ej. "EPM Manizales" y luego "Aguas de Manizales")
-    const all = same.slice().sort((a, b) => toDate(a.date).getTime() - toDate(b.date).getTime());
-    p.repeats = all.map(t => ({ amount: t.amount, date: toDate(t.date), description: t.description }));
+    // Solo cuenta como repetido un pago de valor parecido (±15 %); uno distinto (otro arriendo de 37.500
+    // junto a uno de 1.500.000) es otro gasto fijo de la misma categoría y se muestra aparte, pagado.
+    const ref = p.amount ?? 0;
+    const similar = (t: Transaction) => ref > 0 && Math.abs(t.amount - ref) <= ref * 0.15;
+    const dupes = same.filter(similar);
+    if (dupes.length >= 2) {
+      const all = dupes.slice().sort((a, b) => toDate(a.date).getTime() - toDate(b.date).getTime());
+      p.repeats = all.map(t => ({ amount: t.amount, date: toDate(t.date), description: t.description }));
+    }
+    for (const t of same) {
+      if (similar(t) || takenTx.has(t) || Array.from(linked.values()).includes(t)) continue;
+      takenTx.add(t);
+      extra.push({ key: `x:${t.id || t.description}`, title: t.description?.trim() || t.category, category: t.category, dueDate: toDate(t.date), amount: t.amount, paidAt: toDate(t.date), how: 'registrado' });
+    }
   }
+  for (const e of extra) { paid.push(e); paidCount++; }
 
   items.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
   return {
