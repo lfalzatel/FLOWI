@@ -77,9 +77,13 @@ autorización del dueño.
   `t-line`/`t-line-30`/`t-line-15` (bordes), `glass-card t-panel`, `t-deep`, `t-frame`, `t-cta`, `t-on-accent`, `t-ink`.
   Las props `isTech`/`light` que ya no se usan quedan opcionales y marcadas `@deprecated`; se quitan de quien las
   pasa cuando ese archivo se migra.
+  Más: `glass-card t-flat` (tarjeta plana en Cyber/Kilo), `t-dialog` (ventana con borde de acento), `t-sub`, `t-hi2`,
+  `t-line-40`, `t-tint` (franja de acento), `t-widest`.
   - Lote 1 listo: `Avatar`, `AmountKeypad`, `CalcAmountInput`, `FriendsCard`, `SaleCostsEditor`, `PlayPlans`,
     `MotionSetting`, `SettingsHub`, `SendToFriendSheet`.
-  - Faltan ~110 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 2 listo: `TaxAmount`, `GoalsSummaryCard`, `ManualPaymentsReview`, `PremiumCelebration`, `servicios/productos`,
+    `ChatExtras`, `NextActionCard`, `GuestBanner`. (`BalanceCard` queda aparte: cada tema tiene su degradado.)
+  - Faltan ~100 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

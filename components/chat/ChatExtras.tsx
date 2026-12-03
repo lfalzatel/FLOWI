@@ -13,7 +13,7 @@ const MAX_TRIES = 5;
 const WAIT_SEC = 30;
 
 // Chat bloqueado: pide el PIN o la huella del bloqueo de FLOWI de este celular antes de mostrar los mensajes
-export function ChatLockGate({ uid, name, isTech, onUnlock }: { uid: string; name: string; isTech: boolean; onUnlock: () => void }) {
+export function ChatLockGate({ uid, name, onUnlock }: { uid: string; name: string; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; onUnlock: () => void }) {
   const cfg = getLock(uid);
   const hasBio = !!cfg?.credId;
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function ChatLockGate({ uid, name, isTech, onUnlock }: { uid: string; nam
   if (!cfg) {
     // Bloqueado desde otro celular, pero aquí todavía no hay PIN
     return (
-      <div className={`glass-card glass-static p-6 text-center space-y-3 ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+      <div className={`glass-card glass-static p-6 text-center space-y-3 rounded-2xl t-sq`}>
         <Lock className="w-10 h-10 text-accent mx-auto" />
         <p className="text-sm font-semibold text-text-primary">{tr('Este chat está bloqueado')}</p>
         <p className="text-xs text-text-muted">{tr('Para abrirlo en este celular, crea tu PIN en Configuración › Seguridad.')}</p>
@@ -61,8 +61,8 @@ export function ChatLockGate({ uid, name, isTech, onUnlock }: { uid: string; nam
 
 // Opciones de la conversación: bloquear el chat, la duración de los mensajes, bloquear al contacto y reportarlo
 // demo: la abre el tutorial para mostrarla (nada se guarda); demoReport la muestra con el formulario de denuncia abierto
-export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, isTech, onLock, onTtl, onBlock, onReport, onClose, onClear, demo = false, demoReport = false }: {
-  uid: string; peerName: string; locked: boolean; ttl: number; blocked: boolean; isTech: boolean;
+export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, onLock, onTtl, onBlock, onReport, onClose, onClear, demo = false, demoReport = false }: {
+  uid: string; peerName: string; locked: boolean; ttl: number; blocked: boolean; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   demo?: boolean; demoReport?: boolean;
   onLock: (v: boolean) => Promise<void>; onTtl: (sec: number) => Promise<void>;
   onBlock: (v: boolean) => Promise<void>;
@@ -79,7 +79,7 @@ export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, isTech, 
   const [reported, setReported] = useState(false);
   const first = peerName.split(/\s+/)[0];
   const hasPin = demo || !!getLock(uid);
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
   const run = async (f: () => Promise<void>) => {
     if (busy || demo) return; // en el tutorial no se guarda nada
     setBusy(true); setMsg('');
@@ -87,11 +87,11 @@ export function ChatOptionsSheet({ uid, peerName, locked, ttl, blocked, isTech, 
   };
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Opciones del chat')}>
+    <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 t-mono`} role="dialog" aria-modal="true" aria-label={tr('Opciones del chat')}>
       <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div className={`relative w-full max-w-md glass-dropdown max-h-[90dvh] overflow-y-auto p-5 space-y-4 animate-fade-in-up ${isTech ? 'rounded-none border border-accent/50' : 'rounded-[28px]'}`}>
+      <div className={`relative w-full max-w-md glass-dropdown max-h-[90dvh] overflow-y-auto p-5 space-y-4 animate-fade-in-up rounded-[28px] t-sq t-dialog`}>
         <div data-tour="chat-opt-title" className="flex items-center justify-between">
-          <h2 className={`font-bold text-lg ${isTech ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{tr('Opciones del chat')}</h2>
+          <h2 className={`font-bold text-lg t-title`}>{tr('Opciones del chat')}</h2>
           <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-1 -mr-1 text-text-secondary"><X className="w-5 h-5" /></button>
         </div>
 

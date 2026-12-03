@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Search, TrendingDown, TrendingUp, ReceiptText, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { Header } from '@/components/layout/Header';
@@ -24,8 +23,6 @@ const monthShort = (k: string) => {
 const dayShort = (d: Date) => d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }).replace('.', '');
 
 export default function ProductosPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
@@ -79,20 +76,20 @@ export default function ProductosPage() {
   const chartTitle = filterType === 'all' ? 'Por mes' : filterType === 'month' ? 'Por semana del mes' : 'Por día';
   const withItems = transactions.some(t => t.items?.length);
 
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
   const card = `glass-card p-3 ${box}`;
-  const chip = `px-3 py-1.5 text-xs font-semibold border border-glass-border text-text-secondary hover:border-accent hover:text-accent transition-colors ${isTech ? 'rounded-none' : 'rounded-full'}`;
+  const chip = `px-3 py-1.5 text-xs font-semibold border border-glass-border text-text-secondary hover:border-accent hover:text-accent transition-colors rounded-full t-sq`;
 
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('¿Cuánto gasto en…?')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('¿Cuánto gasto en…?')}</h1>
             <p className="text-xs text-text-muted">{tr('Busca un producto y mira cuánto se te va al mes y cómo cambia su precio.')}</p>
           </div>
           <PageTourButton id="productos" className="ml-auto" />
@@ -102,7 +99,7 @@ export default function ProductosPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('Ej. huevos, cerveza, gasolina…')} autoComplete="off"
                  aria-label={tr('Producto a buscar')}
-                 className={`w-full bg-glass border border-glass-border py-3 pl-10 pr-10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none' : 'rounded-xl'}`} />
+                 className={`w-full bg-glass border border-glass-border py-3 pl-10 pr-10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq`} />
           {query && (
             <button type="button" onClick={() => setQuery('')} aria-label={tr('Borrar búsqueda')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-text-muted">
               <X className="w-4 h-4" />
@@ -224,7 +221,7 @@ export default function ProductosPage() {
                   {view.bars.map(m => (
                     <div key={m.key} className="flex-1 min-w-0 flex flex-col items-center justify-end gap-1 h-full">
                       <span className="text-[9px] text-text-muted tabular-nums truncate max-w-full">{m.total ? fmt(m.total).replace(/\s/g, '') : ''}</span>
-                      <div className={`w-full bg-accent/70 ${isTech ? '' : 'rounded-t-md'}`} style={{ height: `${Math.max(m.total ? 4 : 1, (m.total / view.max) * 80)}%`, opacity: m.total ? 1 : 0.25 }} />
+                      <div className={`w-full bg-accent/70 rounded-t-md t-sq`} style={{ height: `${Math.max(m.total ? 4 : 1, (m.total / view.max) * 80)}%`, opacity: m.total ? 1 : 0.25 }} />
                       <span className="text-[10px] text-text-muted truncate max-w-full">{m.label}</span>
                     </div>
                   ))}

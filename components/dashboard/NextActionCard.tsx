@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Sparkles, X, Heart, Lightbulb, BarChart3 } from 'lucide-react';
 import { SupportModal } from '@/components/settings/SupportModal';
-import { useTheme } from '@/components/ThemeProvider';
 import { AddExpenseModal } from '@/components/forms/AddExpenseModal';
 import { MarkPaidDialog } from '@/components/reminders/MarkPaidDialog';
 import { AddDebtModal } from '@/components/forms/AddDebtModal';
@@ -47,8 +46,6 @@ interface Props {
 }
 
 export function NextActionCard({ action, today, currency, onSkip, onRefresh, onUsed }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const [open, setOpen] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const { accounts } = useAccounts();
@@ -67,7 +64,7 @@ export function NextActionCard({ action, today, currency, onSkip, onRefresh, onU
       </div>
       <div className="flex-1 min-w-0">
         <p className="hidden md:block text-[10px] font-bold uppercase tracking-wider text-text-muted">{eyebrow}</p>
-        <p className={`text-sm font-bold line-clamp-1 md:line-clamp-none ${alert ? 'text-red-400' : isTechTheme ? 'text-accent' : 'text-text-primary'} ${isTechTheme ? 'uppercase font-mono' : 'font-syne'}`}>
+        <p className={`text-sm font-bold line-clamp-1 md:line-clamp-none ${alert ? 'text-red-400' : 't-hi'} t-mono t-syne t-up`}>
           {action.title}
         </p>
         <p className="text-xs text-text-secondary leading-snug mt-0.5 line-clamp-2 md:line-clamp-none">{action.detail}</p>
@@ -76,9 +73,9 @@ export function NextActionCard({ action, today, currency, onSkip, onRefresh, onU
     </>
   );
 
-  const box = `flex items-center gap-1 ${isTechTheme ? 'rounded-none border' : 'rounded-3xl border'} ${alert
+  const box = `flex items-center gap-1 border rounded-3xl t-sq ${alert
     ? 'bg-red-500/5 border-red-500/30'
-    : isTechTheme ? 'bg-accent/10 border-accent/40' : 'bg-gradient-to-r from-accent/15 to-accent/5 border-accent/25'}`;
+    : 'bg-gradient-to-r from-accent/15 to-accent/5 border-accent/25 t-tint'}`;
   const inner = 'flex-1 min-w-0 flex items-center gap-3 p-3 md:p-4 text-left';
 
   return (
@@ -131,24 +128,24 @@ export function NextActionCard({ action, today, currency, onSkip, onRefresh, onU
       {open && action.kind === 'reconcile' && reconcileAccount && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <ModalBackdrop onClick={() => setOpen(false)} />
-          <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-6 ${isTechTheme ? 'rounded-none border border-accent/50 font-mono' : 'rounded-3xl'}`}>
+          <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-6 rounded-3xl t-sq t-dialog t-mono`}>
             <div className="flex items-center gap-3 mb-3">
               <span className="w-10 h-10 rounded-2xl bg-glass border border-glass-border flex items-center justify-center">
                 <AccountIcon account={reconcileAccount} className="w-6 h-6 text-xl flex items-center justify-center" />
               </span>
               <div className="min-w-0">
-                <h2 className={`font-bold ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{reconcileAccount.name}</h2>
+                <h2 className={`font-bold t-title`}>{reconcileAccount.name}</h2>
                 <p className="text-xs text-text-muted">Según FLOWI tienes {formatCurrency(Math.round(action.balance * 100) / 100, currency)}</p>
               </div>
             </div>
             <p className="text-sm text-text-secondary mb-5">{tr('Abre la app del banco y mira el saldo. ¿Es el mismo?')}</p>
             <div className="space-y-2">
               <button type="button" onClick={async () => { await updateAccount(reconcileAccount.id!, { confirmedAt: new Date().toISOString() }); setOpen(false); }}
-                      className={`w-full py-3 font-bold ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase' : 'rounded-xl bg-accent text-white'}`}>
+                      className={`w-full py-3 font-bold rounded-xl t-sq t-cta text-white t-up`}>
                 {tr('Sí, cuadra')}
               </button>
               <button type="button" onClick={() => { setOpen(false); setAdjusting(true); }}
-                      className={`w-full py-3 text-sm font-semibold border ${isTechTheme ? 'rounded-none border-accent/40 text-accent' : 'rounded-xl border-glass-border text-text-primary'}`}>
+                      className={`w-full py-3 text-sm font-semibold border rounded-xl t-sq t-hi t-line-40`}>
                 {tr('No, ajustar el saldo')}
               </button>
               <button type="button" onClick={() => setOpen(false)} className="w-full py-2 text-xs text-text-muted">{tr('Ahora no')}</button>
