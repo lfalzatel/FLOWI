@@ -102,7 +102,10 @@ autorización del dueño.
   - Lote 9 listo: páginas de inicio (`app/page`), `servicios`, `servicios/opiniones`, `servicios/notas`,
     `servicios/resumen`, `planes`. `servicios/resumen` todavía pasa `isTech` a `WeeklyMap` y `MonthStats` hasta que
     esos dos se migren.
-  - Faltan ~45 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 10 listo: `MonthCloseCard`, `CategoryBudgets`, `GoalFormModal`, `GoalMovementSheet`. `MonthStats` (y su
+    `WeeklyMap`) quedó a medias: las gráficas (recharts) reciben colores como valores, no clases; hay que leerlos de
+    las variables CSS del tema (`getComputedStyle`) antes de quitarle `isTech`.
+  - Faltan ~41 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

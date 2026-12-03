@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { useTheme } from '@/components/ThemeProvider';
 import { Goal, addGoalMovement } from '@/lib/firestore';
 import { formatCurrency } from '@/lib/format';
 import { formatAmountInput, parseAmountInput } from './GoalFormModal';
@@ -20,8 +19,6 @@ interface Props {
 }
 
 export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClose }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const [mode, setMode] = useState<'ahorro' | 'retiro'>('ahorro');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -58,29 +55,29 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
 
   if (typeof document === 'undefined') return null;
 
-  const tabClass = (active: boolean) => `flex-1 py-2 text-sm font-bold transition-all ${isTechTheme ? 'rounded-none uppercase' : 'rounded-lg'} ${
-    active ? `bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} shadow-md` : isTechTheme ? 'text-accent' : 'text-text-secondary'
+  const tabClass = (active: boolean) => `flex-1 py-2 text-sm font-bold transition-all rounded-lg t-sq t-up ${
+    active ? `bg-accent t-on-accent shadow-md` : 't-hi2'
   }`;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
       <div
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-          <h2 className={`truncate ${isTechTheme ? 'font-bold text-lg text-accent uppercase' : 'font-syne font-bold text-lg text-text-primary'}`}>
+          <h2 className={`truncate font-bold text-lg t-title`}>
             {goal.emoji} {goal.name}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 ${isTechTheme ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}`}>
+          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 text-text-secondary hover:text-text-primary t-acc`}>
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-5 space-y-4">
-            <div className={`flex p-1 bg-glass border border-glass-border ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+            <div className={`flex p-1 bg-glass border border-glass-border rounded-xl t-sq`}>
               <button type="button" onClick={() => { setMode('ahorro'); setAmount(''); }} className={tabClass(mode === 'ahorro')}>{tr('Ahorré')}</button>
               <button type="button" onClick={() => { setMode('retiro'); setAmount(''); }} className={tabClass(mode === 'retiro')} disabled={goal.savedAmount <= 0}>{tr('Retiré')}</button>
             </div>
@@ -91,15 +88,15 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
             </p>
 
             <div data-tour="goal-move-amount">
-              <label htmlFor="goal-move-amount" className={`${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`}>
+              <label htmlFor="goal-move-amount" className={`t-muted text-xs font-medium mb-1.5 block`}>
                 {mode === 'ahorro' ? tr('¿Cuánto apartaste?') : tr('¿Cuánto sacaste?')}
               </label>
               <div className="relative">
-                <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}><CurrencySign /></span>
-                <CalcAmountInput id="goal-move-amount" prefix="" placeholder="0" value={amount} isTech={isTechTheme}
+                <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold t-sub`}><CurrencySign /></span>
+                <CalcAmountInput id="goal-move-amount" prefix="" placeholder="0" value={amount}
                        label={mode === 'ahorro' ? tr('¿Cuánto apartaste?') : tr('¿Cuánto sacaste?')}
                        onType={(raw) => setAmount(formatAmountInput(raw))} onValue={(n) => setAmount(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput}
-                       className={`w-full bg-glass border py-3 pl-10 pr-4 text-3xl font-bold text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />
+                       className={`w-full bg-glass border py-3 pl-10 pr-4 text-3xl font-bold text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq t-line-30`} />
               </div>
               {tooMuch && <p className="text-[11px] text-[var(--red)] mt-1.5">{tr('No puedes retirar más de lo que llevas ahorrado.')}</p>}
             </div>
@@ -108,7 +105,7 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
               <div className="flex flex-wrap gap-2">
                 {quick.map(q => (
                   <button key={q} type="button" onClick={() => setAmount(formatAmountInput(q))}
-                          className={`px-3 py-1.5 text-xs font-medium border transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${value === q ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
+                          className={`px-3 py-1.5 text-xs font-medium border transition-all active:scale-95 rounded-full t-sq ${value === q ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
                     {formatCurrency(q, currency)}
                     {mode === 'ahorro' && q === roundedSuggested && q !== remaining ? tr(' · tu cuota') : ''}
                     {mode === 'ahorro' && q === remaining ? tr(' · lo que falta') : ''}
@@ -118,14 +115,14 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
             )}
 
             <input autoComplete="off" type="text" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder={tr('Nota (opcional): prima, quincena, CDT…')}
-                   className={`w-full bg-glass border px-4 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none' : 'border-glass-border rounded-xl focus:border-accent'}`} />
+                   className={`w-full bg-glass border px-4 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none border-glass-border rounded-xl focus:border-accent t-sq t-line-30`} />
 
             {error && <p className="text-xs text-[var(--red)]">{error}</p>}
           </div>
 
-          <div className={`shrink-0 px-5 pt-3 pb-4 border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
+          <div className={`shrink-0 px-5 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>
             <button type="submit" disabled={!value || tooMuch || loading}
-                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`}>
+                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white hover:bg-accent/90 t-cta t-widest`}>
               {loading ? 'Guardando...' : mode === 'ahorro' ? tr('Registrar ahorro') : tr('Registrar retiro')}
             </button>
           </div>

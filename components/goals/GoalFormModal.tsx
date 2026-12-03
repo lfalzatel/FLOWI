@@ -5,7 +5,6 @@ import { useGoals } from '@/hooks/useGoals';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { Goal, GoalPriority, addGoal, updateGoal } from '@/lib/firestore';
 import { GOAL_EMOJIS, PRIORITY_LABEL } from '@/lib/goals';
@@ -37,8 +36,6 @@ export function GoalFormModal(props: Props) {
 }
 
 function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const sym = useCurrencySymbol(); // símbolo de la moneda en los campos de dinero
 
@@ -93,24 +90,24 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
 
   if (typeof document === 'undefined') return null;
 
-  const labelClass = `${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`;
-  const inputClass = `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`;
-  const chipClass = (active: boolean) => `flex-1 py-2 text-xs font-semibold border transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${
+  const labelClass = `t-muted text-xs font-medium mb-1.5 block`;
+  const inputClass = `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq t-line-30 t-mono`;
+  const chipClass = (active: boolean) => `flex-1 py-2 text-xs font-semibold border transition-all active:scale-95 rounded-xl t-sq ${
     active ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'
   }`;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
       <div
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 ${isTechTheme ? 'border-b border-accent/20' : ''}`}>
-          <h2 className={`${isTechTheme ? 'font-bold text-xl text-accent tracking-wide uppercase' : 'font-syne font-bold text-xl text-text-primary'}`}>
+        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 t-bb`}>
+          <h2 className={`font-bold text-xl t-wide t-title`}>
             {goal ? tr('Editar meta') : tr('Nueva meta')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 ${isTechTheme ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}`}>
+          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 text-text-secondary hover:text-text-primary t-acc`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -120,14 +117,14 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
             <div data-tour="goal-name">
               <label htmlFor="goal-name" className={labelClass}>{tr('¿Para qué estás ahorrando?')}</label>
               <div className="flex gap-2">
-                <span className={`shrink-0 w-12 flex items-center justify-center text-2xl bg-glass border ${isTechTheme ? 'border-accent/30 rounded-none' : 'border-glass-border rounded-xl'}`}>{emoji}</span>
+                <span className={`shrink-0 w-12 flex items-center justify-center text-2xl bg-glass border rounded-xl t-sq t-line-30`}>{emoji}</span>
                 <input autoComplete="off" id="goal-name" type="text" value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
                        placeholder={tr('Ej: Moto, viaje a Cartagena, fondo de emergencia')} className={inputClass} required />
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2.5">
                 {GOAL_EMOJIS.map(e => (
                   <button key={e} type="button" onClick={() => setEmoji(e)} aria-label={`Ícono ${e}`}
-                          className={`w-9 h-9 text-lg flex items-center justify-center border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${emoji === e ? 'border-accent bg-accent/15' : 'border-transparent hover:bg-glass'}`}>
+                          className={`w-9 h-9 text-lg flex items-center justify-center border transition-all rounded-lg t-sq ${emoji === e ? 'border-accent bg-accent/15' : 'border-transparent hover:bg-glass'}`}>
                     {e}
                   </button>
                 ))}
@@ -137,7 +134,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
             <div className="grid grid-cols-2 gap-3" data-tour="goal-amounts">
               <div>
                 <label htmlFor="goal-target" className={labelClass}>{tr('Valor de la meta')}</label>
-                <CalcAmountInput id="goal-target" placeholder={`${sym} 0`} value={target} isTech={isTechTheme} label={tr('Valor de la meta')} required
+                <CalcAmountInput id="goal-target" placeholder={`${sym} 0`} value={target} label={tr('Valor de la meta')} required
                        onType={(raw) => setTarget(formatAmountInput(raw))} onValue={(n) => setTarget(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className={`${inputClass} font-bold`} />
               </div>
               <div>
@@ -145,7 +142,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
                 {linkedInv ? (
                   <div className={`${inputClass} text-text-secondary`}>{formatCurrency(Math.round(investmentValue(linkedInv).value), 'COP')}</div>
                 ) : (
-                  <CalcAmountInput id="goal-saved" placeholder={`${sym} 0`} value={saved} isTech={isTechTheme} label={tr('Ya tengo ahorrado')}
+                  <CalcAmountInput id="goal-saved" placeholder={`${sym} 0`} value={saved} label={tr('Ya tengo ahorrado')}
                          onType={(raw) => setSaved(formatAmountInput(raw))} onValue={(n) => setSaved(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className={inputClass} />
                 )}
               </div>
@@ -185,7 +182,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
               <div className="flex gap-2">
                 <input autoComplete="off" id="goal-deadline" type="month" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
                 {deadline && (
-                  <button type="button" onClick={() => setDeadline('')} className={`shrink-0 px-3 text-xs border ${isTechTheme ? 'rounded-none border-accent/30 text-accent' : 'rounded-xl border-glass-border text-text-secondary'}`}>
+                  <button type="button" onClick={() => setDeadline('')} className={`shrink-0 px-3 text-xs border rounded-xl t-sq t-hi2 t-line-30`}>
                     {tr('Quitar')}
                   </button>
                 )}
@@ -196,15 +193,15 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
 
             {goal && onDelete && (
               <button type="button" onClick={() => onDelete(goal)}
-                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 rounded-xl t-sq t-up`}>
                 <Trash2 className="w-4 h-4" /> {tr('Eliminar meta')}
               </button>
             )}
           </div>
 
-          <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
+          <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>
             <button type="submit" disabled={!canSave}
-                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`}>
+                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white hover:bg-accent/90 t-cta t-widest`}>
               {loading ? tr('Guardando...') : goal ? tr('Guardar cambios') : tr('Crear meta')}
             </button>
           </div>

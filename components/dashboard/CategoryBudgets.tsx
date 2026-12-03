@@ -11,7 +11,6 @@ import { Transaction } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { AddExpenseModal } from '@/components/forms/AddExpenseModal';
 import { formatCurrency } from '@/lib/format';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { useCategories } from '@/hooks/useCategories';
@@ -39,12 +38,9 @@ interface CategoryBudgetsProps {
 export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP', filterType = 'month' }: CategoryBudgetsProps) {
   // Un recibo con productos de varias categorías cuenta cada parte en su categoría
   const transactions = useMemo(() => expandByItems(rawTransactions), [rawTransactions]);
-  const { theme } = useTheme();
   const { user, profile } = useAuth();
   const { allCategories } = useCategories();
   const resolveCategory = useMemo(() => createCategoryResolver(allCategories), [allCategories]);
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const isCyber = isTechTheme; // temas tech (verde y kilo): tarjetas de Inicio (esquinas abiertas, sin fondo encendido)
 
   const globalBudget = profile?.budget || 0;
 
@@ -163,17 +159,15 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
   };
 
   return (
-    <div className={`p-5 mb-6 ${isTechTheme ? 'glass-card glass-static font-mono' : 'glass-dropdown rounded-3xl'}`}>
+    <div className={`p-5 mb-6 glass-dropdown rounded-3xl t-sq t-mono`}>
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <Target className="w-5 h-5 text-accent animate-pulse" />
-          <h3 className={`font-bold text-base ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'text-text-primary font-syne'}`}>
+          <h3 className={`font-bold text-base t-title t-wide`}>
             {tr('Presupuestos Inteligentes por Categoría')}
           </h3>
         </div>
-        <span className={`text-[11px] px-2.5 py-0.5 rounded-full ${
-          isTechTheme ? 'bg-accent/20 text-accent font-mono border border-accent/40' : 'bg-white/10 text-text-muted'
-        }`}>
+        <span className={`text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-text-muted t-tint t-acc t-mono`}>
           {tr('Regla 50/30/20')}
         </span>
       </div>
@@ -182,27 +176,23 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
         {/* ========================================================= */}
         {/* ACORDEÓN 1: CATEGORÍAS PRINCIPALES (DESPLEGADO POR DEFECTO) */}
         {/* ========================================================= */}
-        <div className={`overflow-hidden transition-all ${
-          isCyber ? 'glass-card' : isTechTheme ? 'border border-accent/30 bg-black/60' : 'border glass-card rounded-2xl'
-        }`}>
+        <div className={`overflow-hidden transition-all border glass-card rounded-2xl t-sq`}>
           <button
             type="button"
             onClick={() => setOpenMainAccordion(!openMainAccordion)}
             className={`w-full flex items-center justify-between p-4 text-left select-none transition-colors ${
-              openMainAccordion ? (isCyber ? 'border-b border-accent/20' : 'bg-white/5 border-b border-white/10') : 'hover:bg-white/[0.02]'
+              openMainAccordion ? 'bg-white/5 border-b border-white/10 t-line' : 'hover:bg-white/[0.02]'
             }`}
           >
             <div className="flex items-center gap-3">
-              <div className={`w-8 h-8 flex items-center justify-center ${
-                isTechTheme ? 'border border-emerald-500/30 bg-emerald-500/10' : 'rounded-xl bg-emerald-500/20'
-              }`}>
+              <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/20 t-sq`}>
                 <Layers className="w-4 h-4 text-emerald-400" />
               </div>
               <div>
-                <p className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent uppercase' : 'font-syne text-text-primary'}`}>
+                <p className={`text-sm font-bold t-title t-mono`}>
                   {tr('Categorías Principales')}
                 </p>
-                <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>
+                <p className={`text-[10px] text-text-muted t-mono t-muted`}>
                   {tr('Presupuesto estimado según la regla 50 / 30 / 20')}
                 </p>
               </div>
@@ -245,7 +235,7 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
                 const detail = groupDetails[mainCatName];
 
                 return (
-                  <div key={mainCatName} className={`transition-all ${isCyber ? 'glass-card' : `rounded-2xl border ${config.bg}`}`}>
+                  <div key={mainCatName} className={`transition-all rounded-2xl border ${config.bg} t-sq`}>
                     <button
                       type="button"
                       onClick={() => toggleGroup(mainCatName)}
@@ -256,7 +246,7 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
                       <div className="flex items-center gap-2">
                         <span className="text-base">{config.icon}</span>
                         <div>
-                          <p className={`text-xs font-bold ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+                          <p className={`text-xs font-bold t-hi`}>
                             {tr(mainCatName)}
                           </p>
                           <span className={`text-[9px] font-bold uppercase tracking-wider ${config.color}`}>
@@ -310,7 +300,7 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
                     </button>
 
                     {isExpanded && (
-                      <div className={`px-3.5 pb-3.5 pt-1 space-y-3 border-t ${isTechTheme ? 'border-accent/20' : 'border-white/10'}`}>
+                      <div className={`px-3.5 pb-3.5 pt-1 space-y-3 border-t border-white/10 t-line`}>
                         {!detail ? (
                           <p className="text-[11px] text-text-muted text-center py-3">{tr('No hay gastos en esta categoría en el periodo.')}</p>
                         ) : (
@@ -384,27 +374,23 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
         {/* ========================================================= */}
         {/* ACORDEÓN 2: TODAS LAS SUBCATEGORÍAS (COLAPSADO POR DEFECTO) */}
         {/* ========================================================= */}
-        <div className={`overflow-hidden transition-all ${
-          isCyber ? 'glass-card' : isTechTheme ? 'border border-accent/30 bg-black/60' : 'border glass-card rounded-2xl'
-        }`}>
+        <div className={`overflow-hidden transition-all border glass-card rounded-2xl t-sq`}>
           <button
             type="button"
             onClick={() => setOpenSubAccordion(!openSubAccordion)}
             className={`w-full flex items-center justify-between p-4 text-left select-none transition-colors ${
-              openSubAccordion ? (isCyber ? 'border-b border-accent/20' : 'bg-white/5 border-b border-white/10') : 'hover:bg-white/[0.02]'
+              openSubAccordion ? 'bg-white/5 border-b border-white/10 t-line' : 'hover:bg-white/[0.02]'
             }`}
           >
             <div className="flex items-center gap-3">
-              <div className={`w-8 h-8 flex items-center justify-center ${
-                isTechTheme ? 'border border-purple-500/30 bg-purple-500/10' : 'rounded-xl bg-purple-500/20'
-              }`}>
+              <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-purple-500/20 t-sq`}>
                 <ListFilter className="w-4 h-4 text-purple-400" />
               </div>
               <div>
-                <p className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent uppercase' : 'font-syne text-text-primary'}`}>
+                <p className={`text-sm font-bold t-title t-mono`}>
                   {tr('Todas las Subcategorías Detalladas')}
                 </p>
-                <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>
+                <p className={`text-[10px] text-text-muted t-mono t-muted`}>
                   {tr('{n} subcategorías usadas en tu historial (con metas editables)', { n: allSubcategoryNames.length })}
                 </p>
               </div>
@@ -462,15 +448,13 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
                   return (
                     <div 
                       key={subcatName}
-                      className={`p-3 rounded-2xl transition-all ${
-                        isCyber ? 'glass-card' : isTechTheme ? 'bg-black/40 border border-accent/20' : 'bg-white/5 border border-white/10'
-                      }`}
+                      className={`p-3 rounded-2xl transition-all bg-white/5 border border-white/10 t-sq`}
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2">
                           <CategoryIcon icon={subcatName} label={subcatName} className="w-6 h-6 text-base flex items-center justify-center" />
                           <div>
-                            <span className={`text-xs font-bold block ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+                            <span className={`text-xs font-bold block t-hi`}>
                               {subcatName}
                             </span>
                             <span className="text-[9px] text-text-muted">
