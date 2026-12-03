@@ -6,13 +6,17 @@ import { getISOWeekString, getLocalDateString } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/format';
 import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { X, Shield, User as UserIcon, ChevronLeft } from 'lucide-react';
+import { X, Shield, User as UserIcon, ChevronLeft, Search } from 'lucide-react';
 import { FriendActions } from '@/components/friends/FriendActions';
+import { getPublicProfile } from '@/lib/friends';
 import Image from 'next/image';
 import { useTheme } from '@/components/ThemeProvider';
 import { updateUserProfile } from '@/lib/firestore';
 import { loadAdminUsers, peekAdminUsers, type AdminUser } from '@/lib/adminUsers';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+
+// @usuario de cada persona (fl_profiles), para buscar y mostrarlo; se guarda mientras la app está abierta
+const handleCache = new Map<string, string>();
 
 // Nombre visible de cada sección de Servicios (mismo texto de su tarjeta) para el resumen de uso
 const SERVICE_LABEL: Record<string, string> = {
@@ -49,6 +53,16 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
   const [loading, setLoading] = useState(() => !peekAdminUsers());
   const [savingId, setSavingId] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [query, setQuery] = useState('');
+  const [handles, setHandles] = useState<Record<string, string>>(() => Object.fromEntries(handleCache));
+  useEffect(() => {
+    const missing = users.filter(u => !u.isGuest && !u.noProfile && !handleCache.has(u.id)).map(u => u.id);
+    if (!missing.length) return;
+    let alive = true;
+    Promise.all(missing.map(id => getPublicProfile(id).then(pp => { handleCache.set(id, pp?.username || ''); }).catch(() => {})))
+      .then(() => { if (alive) setHandles(Object.fromEntries(handleCache)); });
+    return () => { alive = false; };
+  }, [users]);
   
   const [userStats, setUserStats] = useState<{gastos: number, ingresos: number, deudas: number, loading: boolean, error?: boolean, txCount?: number, txDays?: number, firstTx?: Date | null, lastTx?: Date | null}>({
     gastos: 0, ingresos: 0, deudas: 0, loading: false
@@ -168,33 +182,51 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
       <ModalBackdrop onClick={onClose} />
       <div 
         ref={scrollBoxRef}
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cerrar (o volver a la lista) siempre a la vista: antes se iba con el scroll */}
-        <div className="sticky top-0 z-20 h-0 flex justify-end">
-          <button
-            onClick={() => { if (selectedUser) setSelectedUser(null); else onClose(); }}
-            aria-label={selectedUser ? tr('Volver a la lista') : tr('Cerrar')}
-            className={`-mt-2 -mr-2 w-9 h-9 flex items-center justify-center border backdrop-blur-md transition-colors ${isTechTheme ? 'rounded-none border-accent/40 bg-black/80 text-accent' : 'rounded-full border-glass-border bg-glass text-text-secondary hover:text-text-primary'}`}
-          >
-            {selectedUser ? <ChevronLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
-          </button>
+        {/* Encabezado fijo (no se va con el scroll): flecha para volver (a Configuración o a la lista),
+            título y, en la lista, el buscador */}
+        <div className={`sticky top-0 z-20 px-4 pt-4 pb-3 space-y-3 border-b backdrop-blur-xl ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}
+             style={{ background: 'color-mix(in srgb, var(--bg-deep) 86%, transparent)' }}>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => { if (selectedUser) setSelectedUser(null); else onClose(); }}
+              aria-label={selectedUser ? tr('Volver a la lista') : tr('Volver')}
+              className={`w-9 h-9 shrink-0 flex items-center justify-center border transition-colors ${isTechTheme ? 'rounded-none border-accent/40 text-accent' : 'rounded-full border-glass-border bg-glass text-text-primary hover:bg-glass-hover'}`}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h2 className={`truncate ${isTechTheme ? 'font-mono font-bold text-accent uppercase tracking-widest text-base' : 'font-syne font-bold text-text-primary text-lg'}`}>
+                {isTechTheme ? '>_ GESTION_USUARIOS' : tr('Gestión de Usuarios')}
+              </h2>
+              <p className={`text-xs truncate ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>
+                {selectedUser ? tr('Detalle del usuario') : tr('Administra el acceso y roles')}
+              </p>
+            </div>
+            <Shield className="w-5 h-5 text-accent shrink-0" />
+          </div>
+          {!selectedUser && !loading && (
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
+                     placeholder={tr('Buscar por nombre, correo o @usuario')} aria-label={tr('Buscar usuario')}
+                     className={`w-full bg-glass border py-2 pl-9 pr-9 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTechTheme ? 'border-accent/30 rounded-none font-mono normal-case' : 'border-glass-border rounded-xl'}`} />
+              {query && (
+                <button type="button" onClick={() => setQuery('')} aria-label={tr('Borrar búsqueda')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-primary">
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
+        <div className="px-6 pb-6 pt-4">
         {!selectedUser ? (
           <>
-            <div className="flex items-center gap-3 mb-6">
-              <div className={`w-10 h-10 ${isTechTheme ? 'rounded-none bg-accent/10 border border-accent/30' : 'rounded-xl bg-accent/10'} flex items-center justify-center`}>
-                <Shield className="w-5 h-5 text-accent" />
-              </div>
-              <div>
-                <h2 className={`${isTechTheme ? 'font-mono font-bold text-accent uppercase tracking-widest text-lg' : 'font-syne font-bold text-text-primary text-xl'}`}>
-                  {isTechTheme ? '>_ GESTION_USUARIOS' : tr('Gestión de Usuarios')}
-                </h2>
-                <p className={`text-xs ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{tr('Administra el acceso y roles')}</p>
-              </div>
-            </div>
 
             {loading ? (
               <div className="flex justify-center items-center py-12">
@@ -232,7 +264,12 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                     </div>
                   );
                 })()}
-                {users.map(u => {
+                {(() => {
+                  const q = query.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+                  const list = !q ? users : users.filter(u => [u.name, u.email, u.phone, handles[u.id] ? '@' + handles[u.id] : '', u.isGuest ? tr('Invitado') : '']
+                    .some(v => (v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)));
+                  if (q && list.length === 0) return <p className="text-sm text-text-muted text-center py-6">{tr('Nadie coincide con «{a}».', { a: query.trim() })}</p>;
+                  return list.map(u => {
                   const displayName = u.isGuest ? tr('Invitado') : (u.name || (u.email ? u.email.split('@')[0] : tr('Usuario')));
                   const initials = displayName
                     .split(' ')
@@ -262,7 +299,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                       
                       <div className="flex-1 min-w-0">
                         <p className={`text-sm font-semibold truncate ${isTechTheme ? 'font-mono text-white' : 'text-text-primary'}`}>{displayName}</p>
-                        <p className={`text-[10px] truncate ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{u.isGuest ? tr('Sin cuenta de Google') : u.email}</p>
+                        <p className={`text-[10px] truncate ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{u.isGuest ? tr('Sin cuenta de Google') : <>{handles[u.id] ? <span className="text-accent">@{handles[u.id]} · </span> : null}{u.email}</>}</p>
                         {(u.activeDays ?? 0) > 0 && (
                           <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent' : 'text-accent'}`}>📅 {u.activeDays} {u.activeDays === 1 ? 'día' : 'días'} de uso{typeof u.txCount === 'number' ? ` · ${u.txCount} registros` : ''}{u.lastActiveDay ? ` · último: ${new Date(u.lastActiveDay + 'T12:00:00').toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}` : ''}</p>
                         )}
@@ -281,7 +318,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                       </div>
                     </button>
                   );
-                })}
+                })})()}
               </div>
             )}
           </>
@@ -372,6 +409,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
             })()}
           </>
         )}
+        </div>
       </div>
     </div>
   );
