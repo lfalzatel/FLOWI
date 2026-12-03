@@ -208,3 +208,5 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-lbar { border-left: 4px solid rgb(var(--accent)); }
 /* Lote 15: t-noimg → solo en Cyber/Kilo, sin degradado de fondo (queda el color plano) */
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-noimg { background-image: none; }
+/* Lote 17: t-bline → solo en Cyber/Kilo, raya inferior de acento al 20 % (sin tocar el relleno) */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-bline { border-bottom: 1px solid rgb(var(--accent) / 0.2); }

@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { X, LayoutGrid, Plus, BellPlus, Mic, Camera } from 'lucide-react';
 import { getAiKey } from '@/lib/aiAssist';
 import { receiptsUsed, showLimit, usePlan } from '@/lib/plans';
@@ -178,9 +178,9 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [isManageCategoriesOpen, setIsManageCategoriesOpen] = useState(false);
   const [categoriesInitialView, setCategoriesInitialView] = useState<'list' | 'form'>('list');
 
-  const { theme } = useTheme();
   const { t, locale, lang } = useT();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  // Solo para las piezas que todavía reciben isTech (ReceiptItemsList, ItemsByCategory, SharedExpenseEditor)
+  const { isTech: isTechTheme } = useThemeKind();
 
   useEffect(() => {
     document.documentElement.style.overflow = 'hidden';
@@ -683,10 +683,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
 
   if (typeof document === 'undefined') return null;
 
-  const labelClass = `${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium`;
-  const chipClass = (active: boolean) => `shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border transition-all active:scale-95 ${
-    isTechTheme ? 'rounded-none' : 'rounded-full'
-  } ${
+  const labelClass = `t-muted text-xs font-medium`;
+  const chipClass = (active: boolean) => `shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border transition-all active:scale-95 rounded-full t-sq ${
     active
       ? 'bg-accent/15 border-accent text-accent'
       : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'
@@ -698,20 +696,20 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   return (
     <>
       {createPortal(
-        <div className={`fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}
+        <div className={`fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 t-mono t-up`}
              style={kb ? { bottom: kb } : undefined}>
           <ModalBackdrop onClick={onClose} />
           <div
             // dvh = alto visible real en el celular (sin la barra del navegador). Ocupa casi toda la pantalla,
             // pero nunca sube hasta la cámara o la isla del celular (safe-area-inset-top + un respiro)
-            className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[min(calc(100dvh_-_max(0.75rem,env(safe-area-inset-top))_-_0.5rem),100%)] sm:max-h-[90vh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-t-3xl sm:rounded-3xl'}`}
+            className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[min(calc(100dvh_-_max(0.75rem,env(safe-area-inset-top))_-_0.5rem),100%)] sm:max-h-[90vh] flex flex-col overflow-hidden glass-dropdown rounded-t-3xl sm:rounded-3xl t-sq t-dialog`}
             onClick={(e) => e.stopPropagation()}
           >
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-4 pb-2 ${isTechTheme ? 'border-b border-accent/20' : ''}`}>
-          <h2 className={`${isTechTheme ? 'font-bold text-xl text-accent tracking-wide' : 'font-syne font-bold text-xl text-text-primary'}`}>
+        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-4 pb-2 t-bline`}>
+          <h2 className={`font-bold text-xl t-wide t-hi t-syne`}>
             {transactionToEdit ? t('Editar Transacción') : t('Nueva Transacción')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 transition-colors ${isTechTheme ? 'text-accent hover:text-accent/70' : 'text-text-secondary hover:text-text-primary'}`}>
+          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 transition-colors text-text-secondary hover:text-text-primary t-acc`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -729,13 +727,13 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           <div ref={scrollRef} className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-2 space-y-3 pb-5`}>
           {/* Una sola fila: Gasto/Ingreso y, al lado, los atajos de voz y foto (recibo, comprobante de Nequi o del banco) */}
           <div className="flex gap-2 items-stretch">
-            <div className={`flex-1 flex p-1 ${isTechTheme ? 'bg-glass backdrop-blur-3xl border border-glass-border shadow-2xl shadow-black/10 rounded-none' : 'bg-glass border border-glass-border rounded-xl'}`}>
+            <div className={`flex-1 flex p-1 bg-glass border border-glass-border rounded-xl t-sq`}>
               {(['gasto', 'ingreso'] as const).map(option => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => switchType(option)}
-                  className={`flex-1 py-1.5 text-sm font-bold tracking-wide transition-all ${isTechTheme ? 'rounded-none border border-transparent uppercase' : 'rounded-lg'} ${type === option ? `bg-accent ${isTechTheme ? 'text-deep' : 'text-white'} shadow-md ${isTechTheme ? 'border border-accent' : ''}` : (isTechTheme ? 'text-accent hover:opacity-80' : 'text-text-secondary')} ${transactionToEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`flex-1 py-1.5 text-sm font-bold tracking-wide transition-all rounded-lg t-sq t-up ${type === option ? 'bg-accent text-white shadow-md t-ink t-edge' : 'text-text-secondary t-acc'} ${transactionToEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                   disabled={!!transactionToEdit}
                 >
                   {option === 'gasto' ? t('Gasto') : t('Ingreso')}
@@ -746,7 +744,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               <>
                 <button type="button" aria-label={t('Dictar')} title={t('Dictar')} data-tour="exp-voice"
                         onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('flowi-open-voice')); }}
-                        className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors ${isTechTheme ? 'rounded-none border-accent/40 text-accent' : 'rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10'}`}>
+                        className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-line-40`}>
                   <Mic className="w-4 h-4" /><span className="text-[9px] font-semibold normal-case leading-none">{t('Voz')}</span>
                 </button>
                 <button type="button" aria-label={t('Foto o pantallazo')} title={t('Foto o pantallazo')} data-tour="exp-photo"
@@ -756,10 +754,10 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                           if (getAiKey()) setPhotoAsk(true);
                           else { onClose(); window.dispatchEvent(new CustomEvent('flowi-open-voice', { detail: { file: 'no-key' } })); }
                         }}
-                        className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors ${isTechTheme ? 'rounded-none border-accent/40 text-accent' : 'rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10'}`}>
+                        className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-line-40`}>
                   <Camera className="w-4 h-4" /><span className="text-[9px] font-semibold normal-case leading-none">{t('Foto')}</span>
                 </button>
-                <PhotoSourceSheet open={photoAsk} isTech={isTechTheme} onClose={() => setPhotoAsk(false)}
+                <PhotoSourceSheet open={photoAsk} onClose={() => setPhotoAsk(false)}
                                   onPick={(src) => { setPhotoAsk(false); openPhotoPicker(shotRef.current, src); }} />
                 <input ref={shotRef} type="file" accept="image/*" multiple className="hidden"
                        onChange={async (e) => {
@@ -780,7 +778,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           {/* Gasto que te compartió un amigo: el valor, la fecha, la descripción y la categoría los maneja quien pagó
               (si se cambian aquí, FLOWI los vuelve a poner como los tiene él). Los abonos sí se registran aquí. */}
           {friendCopy && (
-            <div className={`mb-3 flex items-start gap-2 p-3 text-xs border border-accent/30 bg-accent/10 text-text-secondary ${isTechTheme ? 'rounded-none font-mono' : 'rounded-xl'}`}>
+            <div className={`mb-3 flex items-start gap-2 p-3 text-xs border border-accent/30 bg-accent/10 text-text-secondary rounded-xl t-sq t-mono`}>
               <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
               <span>{t('Este gasto lo maneja {a}: el valor, la fecha, la descripción y la categoría solo los cambia {a}. Tú puedes registrar tus abonos.', { a: friendOwner })}</span>
             </div>
@@ -802,20 +800,20 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 {/* Fecha y hora: cada botón abre directo el calendario o el reloj del celular (el campo real va
                     invisible encima del botón, así el toque llega a él; antes se abrían otra vez los dos campos abajo) */}
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <label className={`min-w-0 cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
+                  <label className={`min-w-0 cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
                     <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate flex-1 text-left">{dayText}</span>
                     <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-60" />
                     <input autoComplete="off" id="tx-date" type="date" aria-label={tr('Fecha')} value={date} required
                            onChange={(e) => { if (e.target.value) setDate(e.target.value); }} onClick={(e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.(); } catch { /* el celular abre su selector solo */ } }}
-                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'}`} />
+                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer`} />
                   </label>
-                  <label className={`cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} border-glass-border text-text-secondary`}>
+                  <label className={`cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq border-glass-border text-text-secondary`}>
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>{timeText}</span>
                     <input autoComplete="off" id="tx-time" type="time" aria-label={tr('Hora')} value={time} required
                            onChange={(e) => { if (e.target.value) setTime(e.target.value); }} onClick={(e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.(); } catch { /* el celular abre su selector solo */ } }}
-                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'}`} />
+                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer`} />
                   </label>
                 </div>
               </div>
@@ -831,7 +829,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               )}
             </div>
             <div className="relative">
-              <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}><CurrencySign /></span>
+              <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold t-sub`}><CurrencySign /></span>
               <input
                 id="tx-amount"
                 type="text"
@@ -849,7 +847,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                   if (items?.length) setAutoSum(false); // escrito a mano: ya no se suma solo
                 }}
                 onBlur={() => { if (!isTouch && amountHasOp && evalAmount(amount) !== null) setAmount(String(evalAmount(amount))); }}
-                className={`w-full bg-glass border py-2.5 pl-10 pr-4 font-bold ${amountSize} text-text-primary placeholder-text-muted focus:outline-none ${step === 'amount' ? 'border-accent' : ''} ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`}
+                className={`w-full bg-glass border py-2.5 pl-10 pr-4 font-bold ${amountSize} text-text-primary placeholder-text-muted focus:outline-none ${step === 'amount' ? 'border-accent' : ''} focus:border-accent rounded-xl t-sq t-line-30 t-mono`}
               />
             </div>
 
@@ -869,11 +867,11 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               placeholder={type === 'gasto' ? t('Ej. Mercado en Jumbo, compré mercancía…') : t('Ej. Quincena, venta de 2 blusas…')}
               value={description}
               onChange={(e) => handleDescriptionChange(e.target.value)}
-              className={`w-full bg-glass border py-3 px-4 text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`}
+              className={`w-full bg-glass border py-3 px-4 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq t-line-30 t-mono`}
             />
             {suggestedCat && (
               <button type="button" onClick={() => { autoCategory.current = suggestedCat; selectCategory(suggestedCat); setSuggestedCat(null); }}
-                      className={`mt-2 text-[11px] font-semibold px-2.5 py-1 border border-accent/40 bg-accent/10 text-accent transition-all active:scale-95 ${isTechTheme ? 'rounded-none font-mono' : 'rounded-full'}`}>
+                      className={`mt-2 text-[11px] font-semibold px-2.5 py-1 border border-accent/40 bg-accent/10 text-accent transition-all active:scale-95 rounded-full t-sq t-mono`}>
                 💡 {t('¿Es «{cat}»? Toca para usarla', { cat: tr(suggestedCat) })}
               </button>
             )}
@@ -900,7 +898,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 flushSync(() => { setItems([]); setAutoSum(!amountNum); });
                 (document.getElementById('receipt-draft-name') as HTMLInputElement | null)?.focus();
               }}
-                      className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent ${isTechTheme ? 'font-mono' : ''}`}>
+                      className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent t-mono`}>
                 <ReceiptText className="w-4 h-4" /> {t('Agregar productos (opcional)')}
               </button>
             ))}
@@ -913,14 +911,14 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             ) : (
               <>
               <button type="button" onClick={() => setShared(emptySharedDraft())} data-tour="exp-shared"
-                      className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent ${isTechTheme ? 'font-mono' : ''}`}>
+                      className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent t-mono`}>
                 <Users className="w-4 h-4" /> {t('Compartir este gasto (opcional)')}
               </button>
               {/* El gasto es 100 % de otra persona (p. ej. le escaneaste el recibo): se le envía sin guardarlo aquí */}
               {!transactionToEdit && user && !user.isAnonymous && (
                 <button type="button" onClick={() => setSendOpen(true)} disabled={!(amountNum > 0)} data-tour="exp-send"
                         title={amountNum > 0 ? undefined : t('Primero escribe el monto')}
-                        className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent disabled:opacity-40 ${isTechTheme ? 'font-mono' : ''}`}>
+                        className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent disabled:opacity-40 t-mono`}>
                   <Send className="w-4 h-4" /> {t('¿Es de otra persona? Enviar a un amigo')}
                 </button>
               )}
@@ -928,7 +926,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             ))}
             {type === 'ingreso' && isBusiness && (
               <div className="mt-2">
-                <SaleCostsEditor costs={saleCosts} saleAmount={amountNum} isTech={isTechTheme} fmt={fmt} onChange={setSaleCosts} />
+                <SaleCostsEditor costs={saleCosts} saleAmount={amountNum} fmt={fmt} onChange={setSaleCosts} />
               </div>
             )}
           </div>
@@ -944,8 +942,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 onClick={() => setIsBusiness(!isBusiness)}
                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
                   isBusiness
-                    ? (isTechTheme ? 'bg-orange-500/20 border border-orange-400 text-orange-300 font-mono' : 'bg-orange-500/20 border border-orange-500/40 text-orange-400')
-                    : (isTechTheme ? 'bg-white/5 border border-white/10 text-accent/50 font-mono' : 'bg-white/5 border border-white/10 text-text-muted')
+                    ? 'bg-orange-500/20 border border-orange-500/40 text-orange-400 t-mono'
+                    : 'bg-glass border border-glass-border text-text-muted t-mono t-muted'
                 }`}
                 title={tr('Separar este movimiento como de tu negocio (Mi negocio en Servicios)')}
               >
@@ -959,8 +957,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                   onClick={() => setIsFixed(!isFixed)}
                   className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
                     isFixed
-                      ? (isTechTheme ? 'bg-accent/20 border border-accent text-accent font-mono' : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400')
-                      : (isTechTheme ? 'bg-white/5 border border-white/10 text-accent/50 font-mono' : 'bg-white/5 border border-white/10 text-text-muted')
+                      ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 t-mono'
+                      : 'bg-glass border border-glass-border text-text-muted t-mono t-muted'
                   }`}
                   title={tr('Cambiar entre Gasto Fijo o Variable')}
                   data-tour="exp-fixed"
@@ -981,11 +979,11 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                     type="button"
                     onClick={() => { selectCategory(cat.label); afterCategory(); }}
                     aria-pressed={active}
-                    className={`flex flex-col items-center gap-1 px-1 py-2 border transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'} ${
+                    className={`flex flex-col items-center gap-1 px-1 py-2 border transition-all active:scale-95 rounded-2xl t-sq ${
                       active ? 'border-accent bg-accent/10' : 'border-glass-border hover:bg-glass'
                     }`}
                   >
-                    <span className={`w-9 h-9 flex items-center justify-center text-lg ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`} style={{ backgroundColor: `${cat.color}22` }}>
+                    <span className={`w-9 h-9 flex items-center justify-center text-lg rounded-xl t-sq`} style={{ backgroundColor: `${cat.color}22` }}>
                       <CategoryIcon icon={cat.icon} label={cat.label} className="w-5 h-5 flex items-center justify-center" />
                     </span>
                     <span className={`text-[10.5px] leading-tight text-center line-clamp-2 w-full break-words normal-case ${active ? 'text-accent font-semibold' : 'text-text-primary'}`}>
@@ -997,7 +995,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               <button
                 type="button"
                 onClick={() => setIsPickerOpen(true)}
-                className={`flex flex-col items-center justify-center gap-1 px-1 py-2 border border-dashed border-glass-border hover:bg-glass transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}
+                className={`flex flex-col items-center justify-center gap-1 px-1 py-2 border border-dashed border-glass-border hover:bg-glass transition-all active:scale-95 rounded-2xl t-sq`}
               >
                 <span className="w-9 h-9 flex items-center justify-center text-accent">
                   <LayoutGrid className="w-5 h-5" />
@@ -1037,7 +1035,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                     onBlur={commitMerchantDraft}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitMerchantDraft(); } }}
                     placeholder={t('Nombre del lugar')}
-                    className={`px-3 py-1.5 text-xs bg-glass border border-accent text-text-primary focus:outline-none w-36 ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}
+                    className={`px-3 py-1.5 text-xs bg-glass border border-accent text-text-primary focus:outline-none w-36 rounded-full t-sq`}
                   />
                   {/* Al escribir se sugieren comercios de todos los países */}
                   {merchantDraft.trim().length >= 2 && (
@@ -1116,7 +1114,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 type="button" data-tour="exp-delete"
                 onClick={() => setShowConfirmDelete(true)}
                 disabled={loading}
-                className={`flex-1 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-red-500/10 border border-red-500/50 text-red-400 hover:bg-red-500/20 uppercase tracking-wider text-xs' : 'rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs'}`}
+                className={`flex-1 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs t-sq t-up t-wide`}
               >
                 {t('Eliminar')}
               </button>
@@ -1126,7 +1124,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                   type="button"
                   onClick={() => setShowConfirmConvert(true)}
                   disabled={loading}
-                  className={`flex-1 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-blue-500/10 border border-blue-500/50 text-blue-400 hover:bg-blue-500/20 uppercase tracking-wider text-xs' : 'rounded-xl bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 text-xs'}`}
+                  className={`flex-1 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 text-xs t-sq t-up t-wide`}
                 >
                   {t('Pasar a Deuda')}
                 </button>
@@ -1139,7 +1137,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               type="button"
               onClick={() => setShowReminder(true)}
               disabled={loading}
-              className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/10 border border-accent/50 text-accent hover:bg-accent/20 uppercase tracking-wider text-xs' : 'rounded-xl bg-accent/10 text-accent hover:bg-accent/20 text-xs'}`}
+              className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 bg-accent/10 text-accent hover:bg-accent/20 text-xs rounded-xl t-sq t-dialog t-up t-wide`}
             >
               <BellPlus className="w-4 h-4" /> {t('Recordarme este pago')}
             </button>
@@ -1152,14 +1150,14 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             const [yy, mm, dd] = date.split('-').map(Number);
             const [hh, mi] = (time || '12:00').split(':').map(Number);
             return (
-              <SendToFriendSheet isTech={isTechTheme} money={fmt} onClose={() => setSendOpen(false)}
+              <SendToFriendSheet money={fmt} onClose={() => setSendOpen(false)}
                 data={{ amount: amountNum, category: category.trim() || 'Otros', description: description.trim(), merchant: merchant.trim(),
                         date: new Date(yy, mm - 1, dd, hh, mi).toISOString(), items: items ? cleanItems(items) : undefined }}
                 onSent={(msg) => { setSendOpen(false); pushInApp({ title: t('Gasto enviado'), body: msg }); onClose(); }} />
             );
           })()}
           {/* Submit siempre visible, con fondo sólido para que no se transparente la barra inferior de la app */}
-          {showFooter && <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
+          {showFooter && <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t bg-card border-glass-border t-deep t-line`}>
             {needsCategory && !flowNext && (
               <div className="mb-2 flex items-center justify-between gap-2 text-[11px] normal-case">
                 <span className="text-amber-300">{t('Elige una categoría arriba o escribe en qué fue.')}</span>
@@ -1172,14 +1170,14 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             )}
             {!draftNext && flowNext ? (
               <button type="button" onClick={flowNext} disabled={!(amountNum > 0)}
-                      className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`}>
+                      className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl text-white hover:opacity-90 t-cta`}>
                 {t('Siguiente')} →
               </button>
             ) : draftNext ? (
               // Agregando un producto: un solo botón que salta al siguiente campo (nombre → cantidad → precio → agregar)
               <div className="flex justify-end">
                 <button type="button" onClick={() => draftNext()}
-                        className={`px-6 py-2.5 text-sm font-bold transition-all active:scale-[0.98] ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`}>
+                        className={`px-6 py-2.5 text-sm font-bold transition-all active:scale-[0.98] rounded-xl text-white hover:opacity-90 t-cta`}>
                   {t('Siguiente')} →
                 </button>
               </div>
@@ -1188,7 +1186,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
               <button
                 type="submit" data-tour="exp-save"
                 disabled={loading || !(amountNum > 0) || needsCategory || (!!sharedInfo && sharedMine < 0)}
-                className={`flex-1 py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent hover:bg-accent/30 uppercase tracking-widest' : `rounded-xl bg-accent text-white hover:bg-accent/90`}`}
+                className={`flex-1 py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 rounded-xl text-white hover:opacity-90 t-cta`}
               >
                 {loading ? t('Guardando...') : transactionToEdit ? t('Guardar Cambios') : (type === 'gasto' ? t('Guardar gasto') : t('Guardar ingreso'))}
               </button>
@@ -1196,7 +1194,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 // Guarda y deja el formulario listo para el siguiente (mismo tipo, fecha y forma de pago)
                 <button type="submit" onClick={() => { againRef.current = true; }}
                         disabled={loading || !(amountNum > 0) || needsCategory || (!!sharedInfo && sharedMine < 0)}
-                        className={`shrink-0 px-3 py-3.5 text-xs font-bold border transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none border-accent/50 text-accent uppercase' : 'rounded-xl border-accent/40 text-accent'}`}>
+                        className={`shrink-0 px-3 py-3.5 text-xs font-bold border transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl border-accent/40 text-accent t-sq t-up`}>
                   {t('Guardar y otro')}
                 </button>
               )}
@@ -1204,7 +1202,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             )}
           </div>}
           {step === 'amount' && (
-            <div data-tour="exp-keypad"><AmountKeypad value={amount} isTech={isTechTheme} decimals={cents} nextLabel={t('Siguiente')}
+            <div data-tour="exp-keypad"><AmountKeypad value={amount} decimals={cents} nextLabel={t('Siguiente')}
                           onChange={(v) => { setAmount(v); if (items?.length) setAutoSum(false); }}
                           onNext={afterAmount} /></div>
           )}
