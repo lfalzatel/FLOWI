@@ -11,7 +11,6 @@ import { updateUserProfile } from '@/lib/firestore';
 import { ManualPayModal } from '@/components/plans/ManualPayModal';
 import { ManualPaymentsReview } from '@/components/plans/ManualPaymentsReview';
 import { ManualPayment, watchMyManualPayments } from '@/lib/manualPay';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { LinkAccountModal } from '@/components/layout/GuestBanner';
 import { Header } from '@/components/layout/Header';
@@ -44,8 +43,6 @@ const ROWS: { label: string; free: string | boolean; premium: string | boolean }
 ]));
 
 export default function PlanesPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const isAdmin = profile?.role === 'admin';
@@ -122,7 +119,7 @@ export default function PlanesPage() {
     }
   };
 
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
+  const card = 'rounded-3xl t-sq glass-card t-flat';
   const cell = (v: string | boolean) => v === true
     ? <Check className="w-4 h-4 text-accent mx-auto" />
     : v === false ? <Minus className="w-4 h-4 text-text-muted mx-auto" /> : <span>{v}</span>;
@@ -131,14 +128,14 @@ export default function PlanesPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
           <button type="button" aria-label={tr('Volver')}
                   onClick={() => { if (window.history.length > 1) router.back(); else router.push('/'); }}
-                  className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+                  className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Planes de FLOWI')}</h1>
+          <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Planes de FLOWI')}</h1>
           <PageTourButton id="planes" className="ml-auto" />
         </div>
 
@@ -190,7 +187,7 @@ export default function PlanesPage() {
         </div>
 
         {playStore && (
-          <PlayPlans isTech={isTech} light={theme === 'light' || theme === 'nova'} premium={premium} onNeedAccount={() => setNeedLink(true)} />
+          <PlayPlans premium={premium} onNeedAccount={() => setNeedLink(true)} />
         )}
 
         {!playStore && intlAvailable && (
@@ -206,8 +203,8 @@ export default function PlanesPage() {
             const on = p.id === intlSelected;
             return (
               <button key={p.id} type="button" onClick={() => setIntlSelected(p.id)}
-                      className={`relative p-3 text-center border transition-all active:scale-[0.97] ${isTech ? 'rounded-none' : 'rounded-2xl'} ${on ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
-                {p.best && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('4 meses gratis')}</span>}
+                      className={`relative p-3 text-center border transition-all active:scale-[0.97] rounded-2xl t-sq ${on ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
+                {p.best && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black rounded-full t-sq`}>{tr('4 meses gratis')}</span>}
                 <p className="text-[11px] font-semibold text-text-secondary">{tr(p.label)}</p>
                 <p className={`text-base font-bold ${on ? 'text-accent' : 'text-text-primary'}`}>{money(p.eur, 'EUR')}</p>
                 <p className="text-[10px] text-text-muted">{money(p.usd, 'USD')}{p.months > 1 ? ` · ${tr('{a}/mes', { a: money(Math.round((p.eur / p.months) * 100) / 100, 'EUR') })}` : ` · ${tr('por mes')}`}</p>
@@ -216,7 +213,7 @@ export default function PlanesPage() {
           })}
         </div>
         <button type="button" data-tour="plans-pay" onClick={payIntl} disabled={paying}
-                className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-wider text-sm' : `rounded-2xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 rounded-2xl bg-accent t-on-accent t-cta t-wide`}>
           {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
           {premium ? tr('Renovar') : tr('Pagar')} {tr(intlPlan.label).toLowerCase()} · {money(intlPlan.eur, 'EUR')}
         </button>
@@ -236,8 +233,8 @@ export default function PlanesPage() {
             const on = p.id === selected;
             return (
               <button key={p.id} type="button" onClick={() => setSelected(p.id)}
-                      className={`relative p-3 text-center border transition-all active:scale-[0.97] ${isTech ? 'rounded-none' : 'rounded-2xl'} ${on ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
-                {p.best && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Recomendado')}</span>}
+                      className={`relative p-3 text-center border transition-all active:scale-[0.97] rounded-2xl t-sq ${on ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
+                {p.best && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black rounded-full t-sq`}>{tr('Recomendado')}</span>}
                 <p className="text-[11px] font-semibold text-text-secondary">{tr(p.label)}</p>
                 <p className={`text-base font-bold ${on ? 'text-accent' : 'text-text-primary'}`}>{formatCurrency(p.price, 'COP')}</p>
                 <p className="text-[10px] text-text-muted">{p.months > 1 ? tr('{a}/mes', { a: formatCurrency(Math.round(p.price / p.months), 'COP') }) : tr('por mes')}</p>
@@ -247,14 +244,14 @@ export default function PlanesPage() {
         </div>
 
         <button type="button" data-tour="plans-pay" onClick={pay} disabled={paying}
-                className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-wider text-sm' : `rounded-2xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 rounded-2xl bg-accent t-on-accent t-cta t-wide`}>
           {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
           {premium ? tr('Renovar') : tr('Pagar')} {tr(plan.label).toLowerCase()} · {formatCurrency(plan.price, 'COP')}
         </button>
 
         {/* Pagar por transferencia directa y enviar el comprobante */}
         <button type="button" data-tour="plans-transfer" onClick={() => (user?.isAnonymous ? setNeedLink(true) : setManualOpen(true))}
-                className={`w-full py-3 text-sm font-semibold flex items-center justify-center gap-2 border border-glass-border text-text-primary hover:bg-white/5 ${isTech ? 'rounded-none uppercase text-xs tracking-wider' : 'rounded-2xl'}`}>
+                className={`w-full py-3 text-sm font-semibold flex items-center justify-center gap-2 border border-glass-border text-text-primary hover:bg-white/5 rounded-2xl t-sq t-up t-xs t-wide`}>
           <Receipt className="w-4 h-4 text-accent" /> {tr('Pagar por transferencia y enviar comprobante')}
         </button>
         {lastManual && (
@@ -265,7 +262,7 @@ export default function PlanesPage() {
           </p>
         )}
 
-        {isAdmin && <ManualPaymentsReview isTech={isTech} />}
+        {isAdmin && <ManualPaymentsReview />}
 
         {message && (
           <p className={`text-sm text-center ${message.ok ? 'text-accent' : 'text-red-400'}`}>{message.text}</p>
@@ -277,7 +274,7 @@ export default function PlanesPage() {
           {' '}{tr('Al pagar aceptas los')} <Link href="/legal#terminos" className="underline hover:text-text-secondary">{tr('términos de uso')}</Link>.
         </p>
         </>)}
-        <ProSoon isTech={isTech} card={card} />
+        <ProSoon card={card} />
       </main>
       <BottomNav />
       {manualOpen && <ManualPayModal plan={selected} onClose={() => setManualOpen(false)} />}
@@ -288,7 +285,7 @@ export default function PlanesPage() {
 
 // Plan Pro: todavía no existe. Muestra lo que traerá y guarda en el perfil quién quiere que le avisen
 // (proWaitlist = fecha en milisegundos). El administrador ve cuántas personas lo pidieron.
-function ProSoon({ isTech, card }: { isTech: boolean; card: string }) {
+function ProSoon({ card }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string }) {
   const { user, profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const [joined, setJoined] = useState(false);
@@ -317,7 +314,7 @@ function ProSoon({ isTech, card }: { isTech: boolean; card: string }) {
       <div className="flex items-center gap-2">
         <Sparkles className="w-5 h-5 text-violet-400" />
         <p className="font-bold text-text-primary">FLOWI Pro</p>
-        <span className={`ml-auto text-[10px] font-bold uppercase px-2 py-0.5 bg-violet-400/15 text-violet-300 ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Próximamente')}</span>
+        <span className={`ml-auto text-[10px] font-bold uppercase px-2 py-0.5 bg-violet-400/15 text-violet-300 rounded-full t-sq`}>{tr('Próximamente')}</span>
       </div>
       <ul className="space-y-2">
         {items.map(({ icon: Icon, text }) => (
@@ -327,7 +324,7 @@ function ProSoon({ isTech, card }: { isTech: boolean; card: string }) {
         ))}
       </ul>
       <button type="button" onClick={join} disabled={already || saving}
-              className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 border transition-all active:scale-[0.98] ${isTech ? 'rounded-none uppercase text-xs tracking-wider' : 'rounded-2xl'} ${already ? 'border-violet-400/30 text-violet-300 bg-violet-400/10' : 'border-violet-400/60 text-text-primary hover:bg-violet-400/10'}`}>
+              className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 border transition-all active:scale-[0.98] rounded-2xl t-sq t-up t-xs t-wide ${already ? 'border-violet-400/30 text-violet-300 bg-violet-400/10' : 'border-violet-400/60 text-text-primary hover:bg-violet-400/10'}`}>
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : already ? <Check className="w-4 h-4" /> : <Bell className="w-4 h-4 text-violet-400" />}
         {already ? tr('Listo, te avisaremos cuando esté') : tr('Avísame cuando esté')}
       </button>

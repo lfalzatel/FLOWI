@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Star, Send, Check, Trash2, BarChart3 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { Header } from '@/components/layout/Header';
 import { BottomNav } from '@/components/layout/BottomNav';
@@ -24,8 +23,6 @@ const SERVICE_NAMES: Record<string, string> = lazyT(() => ({
 }));
 
 export default function OpinionesPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading } = useAuth();
   const isAdmin = profile?.role === 'admin';
@@ -54,20 +51,20 @@ export default function OpinionesPage() {
     } finally { setSending(false); }
   };
 
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
-  const chip = (on: boolean, tone = '') => `px-3 py-1.5 text-xs font-semibold border transition-all active:scale-95 ${isTech ? 'rounded-none' : 'rounded-full'} ${on ? tone || 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`;
+  const box = 'rounded-2xl t-sq';
+  const chip = (on: boolean, tone = '') => `px-3 py-1.5 text-xs font-semibold border transition-all active:scale-95 rounded-full t-sq ${on ? tone || 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`;
   const typeOf = (id: FeedbackType) => FEEDBACK_TYPES.find(t => t.id === id)!;
 
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl lg:max-w-4xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl lg:max-w-4xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Comentarios y sugerencias')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Comentarios y sugerencias')}</h1>
             <p className="text-xs text-text-muted">{tr('Cuéntanos qué te gusta y qué no. Leemos todo para mejorar FLOWI.')}</p>
           </div>
         </div>
@@ -92,7 +89,7 @@ export default function OpinionesPage() {
             <label htmlFor="fb-text" className="text-xs font-semibold text-text-secondary mb-2 block">{tr('Cuéntanos')}</label>
             <textarea id="fb-text" value={text} onChange={e => setText(e.target.value)} maxLength={1000} rows={4}
                       placeholder={type === 'error' ? tr('¿Qué estabas haciendo y qué pasó?') : type === 'idea' ? tr('¿Qué te gustaría que FLOWI hiciera?') : tr('Escribe aquí…')}
-                      className={`w-full bg-glass border px-3 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent resize-none ${isTech ? 'border-accent/30 rounded-none' : 'border-glass-border rounded-xl'}`} />
+                      className={`w-full bg-glass border px-3 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent resize-none rounded-xl t-sq t-line-30`} />
           </div>
           <div>
             <p className="text-xs font-semibold text-text-secondary mb-1.5">{tr('¿Cómo calificas FLOWI?')} <span className="font-normal text-text-muted">({tr('opcional')})</span></p>
@@ -105,7 +102,7 @@ export default function OpinionesPage() {
             </div>
           </div>
           <button type="button" disabled={!canSend} onClick={send}
-                  className={`w-full py-3 text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 ${isTech ? 'rounded-none bg-accent/15 border border-accent text-accent uppercase' : 'rounded-xl bg-accent text-black'}`}>
+                  className={`w-full py-3 text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 rounded-xl bg-accent text-black t-cta`}>
             <Send className="w-4 h-4" /> {sending ? tr('Enviando…') : tr('Enviar')}
           </button>
           {sent && <p className="text-sm text-accent text-center">{tr('✓ ¡Gracias! Lo recibimos.')}</p>}
@@ -129,8 +126,8 @@ export default function OpinionesPage() {
           </section>
         )}
 
-        {isAdmin && <ReportsAdmin isTech={isTech} />}
-        {isAdmin && <AdminPanel isTech={isTech} />}
+        {isAdmin && <ReportsAdmin />}
+        {isAdmin && <AdminPanel />}
       </main>
       <BottomNav />
     </div>
@@ -138,7 +135,7 @@ export default function OpinionesPage() {
 }
 
 // ── Panel del administrador ─────────────────────────────────────────────
-function AdminPanel({ isTech }: { isTech: boolean }) {
+function AdminPanel() {
   const [all, setAll] = useState<Feedback[]>([]);
   const [failed, setFailed] = useState(false);
   const [usage, setUsage] = useState<{ people: number; top: [string, number][] } | null>(null);
@@ -176,14 +173,14 @@ function AdminPanel({ isTech }: { isTech: boolean }) {
   }, [all]);
 
   const shown = all.filter(f => (fType === 'todos' || f.type === fType) && (fArea === 'todas' || f.area === fArea) && (fStatus === 'todos' || f.status === fStatus));
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
-  const pill = (on: boolean) => `px-2.5 py-1 text-[11px] font-semibold border ${isTech ? 'rounded-none' : 'rounded-full'} ${on ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-muted'}`;
+  const box = 'rounded-2xl t-sq';
+  const pill = (on: boolean) => `px-2.5 py-1 text-[11px] font-semibold border rounded-full t-sq ${on ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-muted'}`;
   const typeOf = (id: FeedbackType) => FEEDBACK_TYPES.find(t => t.id === id)!;
   const maxArea = Math.max(1, ...stats.areas.map(([, v]) => v.pro + v.contra + v.idea + v.error));
 
   return (
     <section className="space-y-4 pt-2">
-      <h2 className={`flex items-center gap-2 text-base font-bold ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}><BarChart3 className="w-5 h-5 text-accent" /> {tr('Panel del administrador')}</h2>
+      <h2 className={`flex items-center gap-2 text-base font-bold t-title`}><BarChart3 className="w-5 h-5 text-accent" /> {tr('Panel del administrador')}</h2>
       {failed && <p className="text-xs text-amber-300">{tr('No se pudieron leer las opiniones (faltan las reglas de la base de datos).')}</p>}
 
       {/* Resumen */}

@@ -1,6 +1,5 @@
 'use client';
 import { tr } from '@/lib/i18n';
-import { useTheme } from '@/components/ThemeProvider';
 import { Bug, Store, Bell, StickyNote, Target, PieChart, Users, Receipt, ChevronRight, Settings, User, FileSpreadsheet, Landmark, Wallet, ShoppingBasket, UserPlus, MessageSquareHeart, CalendarDays, Scale } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -63,8 +62,6 @@ const SERVICES: ServiceItem[] = [
 ];
 
 export default function ServiciosPage() {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -111,12 +108,12 @@ export default function ServiciosPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 pb-32 p-4 pt-6 max-w-lg md:max-w-3xl lg:max-w-6xl mx-auto w-full ${isTechTheme ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 pb-32 p-4 pt-6 max-w-lg md:max-w-3xl lg:max-w-6xl mx-auto w-full t-mono`}>
         <div className="mb-6">
-          <h1 className={`${isTechTheme ? 'font-mono font-bold text-3xl text-accent uppercase tracking-widest' : 'font-syne font-bold text-3xl text-text-primary'}`}>
+          <h1 className={`font-bold text-3xl t-widest t-title t-mono`}>
             {tr('Servicios')}
           </h1>
-          <p className={`mt-1 ${isTechTheme ? 'font-mono text-accent/70 tracking-wide text-xs uppercase' : 'text-text-secondary text-sm'}`}>{tr('Herramientas para manejar tu dinero')}</p>
+          <p className={`mt-1 text-text-secondary text-sm t-mono t-sub t-wide t-xs t-up`}>{tr('Herramientas para manejar tu dinero')}</p>
         </div>
 
 
@@ -126,19 +123,15 @@ export default function ServiciosPage() {
       {/* 3 Botones de prueba para ver las animaciones */}
       <div className="mt-8 space-y-2">
         <div className="flex items-center gap-2 mb-3">
-          <Sparkles className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-emerald-500'}`} />
-          <span className={`text-xs font-bold uppercase tracking-wider ${isTechTheme ? 'font-mono text-accent' : 'text-text-secondary'}`}>
+          <Sparkles className={`w-4 h-4 text-emerald-500 t-acc`} />
+          <span className={`text-xs font-bold uppercase tracking-wider t-hi2 t-mono`}>
             {tr('Probar animaciones y sonidos')}
           </span>
         </div>
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
           <button
             onClick={() => triggerPowerAnimation(50000, 'ingreso')}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 rounded-2xl hover:bg-emerald-500/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 rounded-2xl hover:bg-emerald-500/20 t-sq`}
           >
             <TrendingUp className="w-4 h-4 mb-1" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Ingreso')}</span>
@@ -147,11 +140,7 @@ export default function ServiciosPage() {
 
           <button
             onClick={() => triggerPowerAnimation(25000, 'gasto')}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-rose-500/40 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'
-                : 'bg-rose-500/10 border border-rose-500/30 text-rose-600 rounded-2xl hover:bg-rose-500/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-rose-500/10 border border-rose-500/30 text-rose-600 rounded-2xl hover:bg-rose-500/20 t-sq`}
           >
             <TrendingDown className="w-4 h-4 mb-1" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Gasto')}</span>
@@ -160,11 +149,7 @@ export default function ServiciosPage() {
 
           <button
             onClick={() => triggerPowerAnimation(15000, 'eliminacion')}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                : 'bg-red-500/10 border border-red-500/30 text-red-600 rounded-2xl hover:bg-red-500/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-red-500/10 border border-red-500/30 text-red-600 rounded-2xl hover:bg-red-500/20 t-sq`}
           >
             <Trash2 className="w-4 h-4 mb-1" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Eliminación')}</span>
@@ -173,11 +158,7 @@ export default function ServiciosPage() {
 
           <button
             onClick={() => triggerDualBurst({ type: 'ingreso' })}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20'
-                : 'bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 rounded-2xl hover:bg-cyan-500/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 rounded-2xl hover:bg-cyan-500/20 t-sq`}
           >
             <Sparkles className="w-4 h-4 mb-1 animate-pulse" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Partículas')}</span>
@@ -186,11 +167,7 @@ export default function ServiciosPage() {
 
           <button
             onClick={() => triggerConfettiWithSynth(3.0)}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
-                : 'bg-amber-500/10 border border-amber-500/30 text-amber-600 rounded-2xl hover:bg-amber-500/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-amber-500/10 border border-amber-500/30 text-amber-600 rounded-2xl hover:bg-amber-500/20 t-sq`}
           >
             <Sparkles className="w-4 h-4 mb-1" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Confeti')}</span>
@@ -201,11 +178,7 @@ export default function ServiciosPage() {
           {isAdmin && (
             <button
               onClick={() => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); triggerPremiumCelebration(d, 'anual'); }}
-              className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-                isTechTheme
-                  ? 'border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20'
-                  : 'bg-yellow-400/10 border border-yellow-400/40 text-yellow-600 rounded-2xl hover:bg-yellow-400/20'
-              }`}
+              className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-yellow-400/10 border border-yellow-400/40 text-yellow-600 rounded-2xl hover:bg-yellow-400/20 t-sq`}
             >
               <Crown className="w-4 h-4 mb-1" />
               <span className="text-[10px] font-extrabold uppercase">{tr('Premium')}</span>
@@ -215,11 +188,7 @@ export default function ServiciosPage() {
 
           <button
             onClick={() => triggerFriendCelebration({ name: 'Leidy' })}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-cyan-400/40 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20'
-                : 'bg-cyan-400/10 border border-cyan-400/40 text-cyan-600 rounded-2xl hover:bg-cyan-400/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-cyan-400/10 border border-cyan-400/40 text-cyan-600 rounded-2xl hover:bg-cyan-400/20 t-sq`}
           >
             <UserPlus className="w-4 h-4 mb-1" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Amigo')}</span>
@@ -228,11 +197,7 @@ export default function ServiciosPage() {
 
           <button
             onClick={() => speakText(tr('Transacción guardada con éxito en FLOWI'), 'es-CO', undefined, true)}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 ${
-              isTechTheme
-                ? 'border border-purple-500/40 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20'
-                : 'bg-purple-500/10 border border-purple-500/30 text-purple-600 rounded-2xl hover:bg-purple-500/20'
-            }`}
+            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-purple-500/10 border border-purple-500/30 text-purple-600 rounded-2xl hover:bg-purple-500/20 t-sq`}
           >
             <Volume2 className="w-4 h-4 mb-1 animate-bounce" />
             <span className="text-[10px] font-extrabold uppercase">{tr('Voz Hablada')}</span>
