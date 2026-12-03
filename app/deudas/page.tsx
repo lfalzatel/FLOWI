@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 import { CreditCard, Plus, Check, Clock, Download, Calendar } from 'lucide-react';
 import { AddDebtModal } from '@/components/forms/AddDebtModal';
 import { ExportReportModal } from '@/components/forms/ExportReportModal';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import { DateFilter } from '@/components/dashboard/DateFilter';
 import { getISOWeekString, getLocalDateString, getLocalMonthString } from '@/lib/dateUtils';
@@ -45,8 +45,7 @@ function settledDate(debt: Debt): Date | null {
 }
 
 export default function DeudasPage() {
-  const { theme } = useTheme();
-  const isCyberpunk = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech } = useThemeKind(); // solo para el texto (NOMBRE_EN_MAYÚSCULAS)
   const { user, profile, loading: authLoading } = useAuth();
   const { debts, loading: debtsLoading, refresh } = useDebts();
   const router = useRouter();
@@ -145,15 +144,15 @@ export default function DeudasPage() {
         {/* Header section */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className={`${isCyberpunk ? 'font-mono font-bold text-3xl text-accent uppercase tracking-widest' : 'font-syne font-bold text-3xl text-text-primary'}`}>{tr('Deudas')}</h1>
-            <p className={`mt-1 ${isCyberpunk ? 'font-mono text-accent/70 tracking-wide text-xs uppercase' : 'text-text-secondary text-sm'}`}>{tr('Historial y control de préstamos')}</p>
+            <h1 className={`font-bold text-3xl t-widest t-title t-mono`}>{tr('Deudas')}</h1>
+            <p className={`mt-1 text-text-secondary text-sm t-mono t-sub t-wide t-xs t-up`}>{tr('Historial y control de préstamos')}</p>
           </div>
           <div className="flex items-center gap-2">
             <PageTourButton id="deudas" />
             {/* Download Report Button */}
             <button
               onClick={() => setShowExport(true)}
-              className={`w-9 h-9 flex items-center justify-center border transition-all ${isCyberpunk ? 'rounded-none border-accent/30 hover:border-accent text-accent' : 'rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-text-secondary hover:text-text-primary'}`}
+              className={`w-9 h-9 flex items-center justify-center border transition-all rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-text-secondary hover:text-text-primary t-sq t-line-30 t-acc`}
               title={tr('Descargar Reporte')}
             >
               <Download className="w-4 h-4" />
@@ -162,10 +161,10 @@ export default function DeudasPage() {
               onClick={() => setShowAdd(true)}
               className={`flex items-center justify-center w-10 h-10 transition-all
                           bg-gradient-to-br from-accent to-accent-dim
-                          ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}
+                          t-on-accent
                           font-semibold text-sm shadow-lg shadow-accent/20
                           hover:opacity-90 active:scale-[0.97]
-                          ${isCyberpunk ? 'rounded-none' : 'rounded-2xl'}`}
+                          rounded-2xl t-sq`}
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -173,7 +172,7 @@ export default function DeudasPage() {
         </div>
 
         {/* Fiados que te vinculó un negocio de FLOWI */}
-        <OwedToBusinesses isTech={isCyberpunk} fmt={fmt} />
+        <OwedToBusinesses fmt={fmt} />
 
         <DateFilter
           filterType={filterType}
@@ -186,8 +185,7 @@ export default function DeudasPage() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
         <div className="min-w-0 space-y-4 lg:sticky lg:top-24">
         {/* Premium Card for Total Debts */}
-        <div className={`relative overflow-hidden p-6 md:p-8 bg-card border border-orange-500/40 shadow-sm animate-card-mix ${isCyberpunk ? '' : 'rounded-3xl'}`}
-             style={{...(isCyberpunk ? { borderRadius: 0, clipPath: 'polygon(0 20px, 20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%)' } : {})}}>
+        <div className={`relative overflow-hidden p-6 md:p-8 bg-card border border-orange-500/40 shadow-sm animate-card-mix rounded-3xl t-sq t-cut`}>
           <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-orange-500/10 blur-2xl pointer-events-none" />
           <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-blue-500/5 blur-xl pointer-events-none" />
           
@@ -196,25 +194,25 @@ export default function DeudasPage() {
               <div className="w-7 h-7 rounded-xl bg-orange-500/15 flex items-center justify-center">
                 <CreditCard className="w-3.5 h-3.5 text-money-debt" />
               </div>
-              <span className={`text-xs font-medium ${isCyberpunk ? 'font-mono text-orange-400/70 tracking-wide uppercase' : 'text-text-secondary'}`}>{tr('Total Pendiente')}</span>
+              <span className={`text-xs font-medium text-text-secondary t-mono t-or7 t-wide t-up`}>{tr('Total Pendiente')}</span>
             </div>
 
-            <p className={`mb-1 leading-none ${isCyberpunk ? 'font-mono font-bold text-[clamp(24px,8vw,36px)] text-money-debt tracking-wider' : 'font-syne font-bold text-[clamp(24px,8vw,36px)] text-money-debt'}`}>
+            <p className={`mb-1 leading-none font-bold text-[clamp(24px,8vw,36px)] text-money-debt t-mono t-syne t-wide`}>
               <AnimatedNumber value={totalDeudasConInteres} prefix="$" />
             </p>
-            <p className={`text-xs ${isCyberpunk ? 'font-mono text-orange-400/50 uppercase tracking-widest' : 'text-text-muted'}`}>{tr('Suma de todas tus deudas activas')}</p>
+            <p className={`text-xs text-text-muted t-mono t-or5 t-up t-widest`}>{tr('Suma de todas tus deudas activas')}</p>
           </div>
         </div>
 
         {/* Resumen rápido */}
         {!debtsLoading && debts.length > 0 && (
-          <div data-tour="debt-summary" className={`grid grid-cols-3 gap-2 ${isCyberpunk ? 'font-mono' : ''}`}>
+          <div data-tour="debt-summary" className={`grid grid-cols-3 gap-2 t-mono`}>
             {[
               { label: tr('Deudas activas'), value: String(iOweCount), tone: 'text-text-primary' },
               { label: tr('Cuotas al mes'), value: monthlyInstallments ? fmt(monthlyInstallments) : '—', tone: 'text-money-debt' },
               { label: tr('Me deben'), value: owedToMe + sharedPending.toMe ? fmt(owedToMe + sharedPending.toMe) : '—', tone: 'text-money-pos' },
             ].map(c => (
-              <div key={c.label} className={`glass-card p-3 ${isCyberpunk ? 'rounded-none' : 'rounded-2xl'}`}>
+              <div key={c.label} className={`glass-card p-3 rounded-2xl t-sq`}>
                 <p className="text-[10px] text-text-muted leading-tight">{c.label}</p>
                 <p className={`text-sm font-bold mt-1 truncate ${c.tone}`}>{c.value}</p>
               </div>
@@ -225,8 +223,8 @@ export default function DeudasPage() {
         {/* Gastos compartidos: lo que te deben (o debes) de cuentas divididas */}
         {sharedPending.people > 0 && (
           <Link href="/servicios/compartidos" data-tour="debt-shared"
-                className={`glass-card flex items-center gap-3 p-3 ${isCyberpunk ? 'rounded-none font-mono' : 'rounded-2xl'}`}>
-            <div className={`w-9 h-9 flex items-center justify-center shrink-0 ${isCyberpunk ? 'rounded-none border border-orange-500/30' : 'rounded-xl bg-orange-500/15'}`}>
+                className={`glass-card flex items-center gap-3 p-3 rounded-2xl t-sq t-mono`}>
+            <div className={`w-9 h-9 flex items-center justify-center shrink-0 rounded-xl bg-orange-500/15 t-sq`}>
               <Users className="w-4 h-4 text-orange-400" />
             </div>
             <div className="flex-1 min-w-0">
@@ -240,7 +238,7 @@ export default function DeudasPage() {
           </Link>
         )}
         {sharedOpen.length > 0 && (
-          <ul className={`glass-card divide-y divide-glass-border px-3 ${isCyberpunk ? 'rounded-none font-mono' : 'rounded-2xl'}`}>
+          <ul className={`glass-card divide-y divide-glass-border px-3 rounded-2xl t-sq t-mono`}>
             {sharedOpen.slice(0, 6).map(e => (
               <li key={`${e.tx.id}-${e.index}`} className="flex items-center gap-2 py-2">
                 <div role="button" tabIndex={0} onClick={() => setSharedPay({ tx: e.tx, index: e.index })}
@@ -254,7 +252,7 @@ export default function DeudasPage() {
                 </div>
                 <span className={`text-xs font-semibold tabular-nums shrink-0 ${e.toMe ? 'text-money-pos' : 'text-money-debt'}`}>{fmt(e.pending)}</span>
                 <button type="button" onClick={() => setSharedPay({ tx: e.tx, index: e.index })}
-                        className={`h-7 px-2.5 text-[11px] font-semibold border border-accent/40 text-accent shrink-0 ${isCyberpunk ? 'rounded-none' : 'rounded-full'}`}>
+                        className={`h-7 px-2.5 text-[11px] font-semibold border border-accent/40 text-accent shrink-0 rounded-full t-sq`}>
                   {tr('Abonar')}
                 </button>
               </li>
@@ -268,7 +266,7 @@ export default function DeudasPage() {
         <div className="min-w-0">
         {/* Debts List */}
         <div className="space-y-3">
-          <h2 className={`${isCyberpunk ? 'font-mono font-bold text-base text-accent uppercase tracking-wide border-b border-accent/20 pb-1' : 'font-syne font-semibold text-base text-text-primary'}`}>{tr('Todas las deudas')}</h2>
+          <h2 className={`font-syne font-semibold text-base text-text-primary t-mono t-bold t-acc t-up t-wide t-bb`}>{tr('Todas las deudas')}</h2>
           
           {debtsLoading ? (
             <div className="space-y-2">
@@ -285,7 +283,7 @@ export default function DeudasPage() {
               {/* Tarjetas de crédito: cada una es una deuda; los préstamos vinculados van adentro */}
               {cardStates.length > 0 && (
                 <div className="space-y-2" data-tour="debt-cards">
-                  <h3 className={`text-xs font-semibold mb-2 uppercase tracking-widest ${isCyberpunk ? 'text-orange-400' : 'text-text-secondary'}`}>{tr('Tarjetas de crédito')} ({cardStates.length})</h3>
+                  <h3 className={`text-xs font-semibold mb-2 uppercase tracking-widest text-text-secondary t-or`}>{tr('Tarjetas de crédito')} ({cardStates.length})</h3>
                   {cardStates.map(st => {
                     const a = st.account;
                     const owed = -st.balance;
@@ -293,7 +291,7 @@ export default function DeudasPage() {
                     const purchases = st.movements.filter(m => m.kind === 'tx' && m.amount < 0).slice(0, 3);
                     const pct = a.creditLimit ? Math.min(100, (owed / a.creditLimit) * 100) : 0;
                     return (
-                      <div key={a.id} className={`glass-card p-4 space-y-2 ${isCyberpunk ? 'rounded-none font-mono' : 'rounded-2xl'}`}>
+                      <div key={a.id} className={`glass-card p-4 space-y-2 rounded-2xl t-sq t-mono`}>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <CreditCard className="w-4 h-4 text-money-debt shrink-0" />
@@ -304,7 +302,7 @@ export default function DeudasPage() {
                         {a.creditLimit ? (
                           <div>
                             <p className="text-[11px] text-text-muted">{tr('Disponible {m} de {t}', { m: fmt(Math.max(0, a.creditLimit - owed)), t: fmt(a.creditLimit) })}</p>
-                            <div className={`mt-1 h-1.5 bg-white/10 overflow-hidden ${isCyberpunk ? 'rounded-none' : 'rounded-full'}`}>
+                            <div className={`mt-1 h-1.5 bg-white/10 overflow-hidden rounded-full t-sq`}>
                               <div className={`h-full ${pct >= 90 ? 'bg-red-400' : pct >= 70 ? 'bg-amber-400' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
                             </div>
                           </div>
@@ -314,7 +312,7 @@ export default function DeudasPage() {
                             {linkedDebts.map(m => (
                               <li key={m.debt.id}>
                                 <button type="button" onClick={() => setSelectedDebt(m.debt)}
-                                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs border border-orange-500/30 bg-orange-500/5 ${isCyberpunk ? 'rounded-none' : 'rounded-xl'}`}>
+                                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs border border-orange-500/30 bg-orange-500/5 rounded-xl t-sq`}>
                                   <span className="truncate text-text-secondary">{tr('Incluye')} <b className="text-text-primary">{m.debt.title}</b></span>
                                   <span className="flex items-center gap-1 shrink-0 text-text-primary font-semibold">{fmt(-m.amount)} <ChevronRight className="w-3.5 h-3.5 text-text-muted" /></span>
                                 </button>
@@ -336,17 +334,17 @@ export default function DeudasPage() {
                         <div className="flex gap-2 pt-1">
                           {(linkedDebts.length ? linkedDebts.length === 1 ? [linkedDebts[0]] : [] : []).map(m => (
                             <button key={m.debt.id} type="button" onClick={() => setSelectedDebt(m.debt)}
-                                    className={`flex-1 py-2 text-xs font-semibold border border-accent/40 text-accent ${isCyberpunk ? 'rounded-none' : 'rounded-xl'}`}>
+                                    className={`flex-1 py-2 text-xs font-semibold border border-accent/40 text-accent rounded-xl t-sq`}>
                               {tr('Abonar a {p}', { p: m.debt.title })}
                             </button>
                           ))}
                           {owed + linkedDebts.reduce((s, m) => s + m.amount, 0) > 0 && (
                             <button type="button" onClick={() => setPayingCard(st)}
-                                    className={`flex-1 py-2 text-xs font-semibold border border-accent/40 text-accent ${isCyberpunk ? 'rounded-none' : 'rounded-xl'}`}>
+                                    className={`flex-1 py-2 text-xs font-semibold border border-accent/40 text-accent rounded-xl t-sq`}>
                               {tr('Abonar a la tarjeta')}
                             </button>
                           )}
-                          <Link href="/servicios/cuentas" className={`px-3 py-2 text-xs font-semibold border border-glass-border text-text-secondary ${isCyberpunk ? 'rounded-none' : 'rounded-xl'}`}>
+                          <Link href="/servicios/cuentas" className={`px-3 py-2 text-xs font-semibold border border-glass-border text-text-secondary rounded-xl t-sq`}>
                             {tr('Ver')}
                           </Link>
                         </div>
@@ -358,14 +356,14 @@ export default function DeudasPage() {
               {/* Deudas Activas */}
               {activeDebts.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className={`text-xs font-semibold mb-2 uppercase tracking-widest ${isCyberpunk ? 'text-orange-400' : 'text-text-secondary'}`}>{tr('Activas')} ({activeDebts.length})</h3>
+                  <h3 className={`text-xs font-semibold mb-2 uppercase tracking-widest text-text-secondary t-or`}>{tr('Activas')} ({activeDebts.length})</h3>
                   <div className="space-y-2">
                   {activeDebts.map((debt, i) => {
                     const interestData = calculateDebtInterest(debt);
                     const basePending = debt.totalAmount - debt.paidAmount;
                     const pending = basePending + interestData.accumulatedInterest;
                     const progress = (debt.paidAmount / debt.totalAmount) * 100;
-                    const displayLabel = isCyberpunk ? debt.title.toUpperCase().replace(/\s+/g, '_') : debt.title;
+                    const displayLabel = isTech ? debt.title.toUpperCase().replace(/\s+/g, '_') : debt.title;
                     const createdDate = debt.createdAt instanceof Date 
                       ? debt.createdAt 
                       : (debt.createdAt && 'toDate' in (debt.createdAt as any) 
@@ -382,9 +380,9 @@ export default function DeudasPage() {
                       >
                         <div className="flex justify-between items-start gap-3 mb-2">
                           <div className="min-w-0 flex-1">
-                            <p className={`text-text-primary font-medium text-sm [overflow-wrap:anywhere] ${isCyberpunk ? 'font-mono' : ''}`}>{displayLabel}</p>
+                            <p className={`text-text-primary font-medium text-sm [overflow-wrap:anywhere] t-mono`}>{displayLabel}</p>
                             {debt.description && (
-                              <p className={`text-xs text-text-muted mt-0.5 max-w-[200px] sm:max-w-md line-clamp-1 italic ${isCyberpunk ? 'font-mono' : ''}`}>
+                              <p className={`text-xs text-text-muted mt-0.5 max-w-[200px] sm:max-w-md line-clamp-1 italic t-mono`}>
                                 {debt.description}
                               </p>
                             )}
@@ -413,7 +411,7 @@ export default function DeudasPage() {
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <p className={`text-text-primary font-bold text-sm ${isCyberpunk ? 'font-mono' : ''}`}>
+                            <p className={`text-text-primary font-bold text-sm t-mono`}>
                               <AnimatedNumber value={pending} prefix="$" delay={i * 0.1} />
                             </p>
                             {interestData.accumulatedInterest > 0 ? (
@@ -447,10 +445,10 @@ export default function DeudasPage() {
               {/* Historial de Deudas Liquidadas */}
               {paidDebts.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <h3 className={`text-xs font-semibold mb-2 uppercase tracking-widest ${isCyberpunk ? 'text-accent' : 'text-text-muted'}`}>{tr('Liquidadas en este periodo')} ({paidDebts.length})</h3>
+                  <h3 className={`text-xs font-semibold mb-2 uppercase tracking-widest text-text-muted t-acc`}>{tr('Liquidadas en este periodo')} ({paidDebts.length})</h3>
                   <div className="space-y-2">
                   {paidDebts.map((debt, i) => {
-                    const displayLabel = isCyberpunk ? debt.title.toUpperCase().replace(/\s+/g, '_') : debt.title;
+                    const displayLabel = isTech ? debt.title.toUpperCase().replace(/\s+/g, '_') : debt.title;
                     const createdDate = debt.createdAt instanceof Date 
                       ? debt.createdAt 
                       : (debt.createdAt && 'toDate' in (debt.createdAt as any) 
@@ -467,7 +465,7 @@ export default function DeudasPage() {
                       >
                         <div className="flex justify-between items-start gap-3">
                           <div className="min-w-0 flex-1">
-                            <p className={`text-text-primary font-medium text-sm line-through [overflow-wrap:anywhere] ${isCyberpunk ? 'font-mono' : ''}`}>{displayLabel}</p>
+                            <p className={`text-text-primary font-medium text-sm line-through [overflow-wrap:anywhere] t-mono`}>{displayLabel}</p>
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                               <span className="flex items-center gap-0.5 text-[10px] text-text-secondary font-medium bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded">
                                 <Calendar className="w-3 h-3" /> {dateStr}
@@ -478,7 +476,7 @@ export default function DeudasPage() {
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <p className={`text-accent font-bold text-sm ${isCyberpunk ? 'font-mono' : ''}`}>
+                            <p className={`text-accent font-bold text-sm t-mono`}>
                               ${debt.totalAmount.toLocaleString(currentLocale(), { minimumFractionDigits: 2 })}
                             </p>
                             <p className="text-[10px] text-text-muted">{tr('Saldado completo')}</p>
@@ -492,7 +490,7 @@ export default function DeudasPage() {
               )}
 
               {hiddenPaidCount > 0 && (
-                <p className={`text-[11px] text-center text-text-muted ${isCyberpunk ? 'font-mono' : ''}`}>
+                <p className={`text-[11px] text-center text-text-muted t-mono`}>
                   {hiddenPaidCount === 1 ? tr('1 deuda liquidada en otros periodos. Cambia el filtro para verla.') : tr('{n} deudas liquidadas en otros periodos. Cambia el filtro para verlas.', { n: hiddenPaidCount })}
                 </p>
               )}

@@ -3,7 +3,6 @@ import { tr, useT } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Check, ChevronDown } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { PAYMENT_METHODS, getPaymentMethodsForLang, findCatalogEntry, normalizeText } from '@/lib/categories';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
@@ -43,10 +42,8 @@ interface SheetProps {
 
 export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, onlyBanks, extra = [], favorites = [], disabled = {}, allowCustom, onChange, onClose }: SheetProps) {
   const { lang } = useT();
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   // Vidrio del tema, como las demás ventanas (antes era un fondo sólido)
-  const surface = isTech ? 'bg-deep' : 'glass-dropdown';
+  const surface = 'glass-dropdown t-deep';
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>(selected);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -88,32 +85,32 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 t-mono`} role="dialog" aria-modal="true" aria-label={title}>
       <ModalBackdrop onClick={onClose} />
-      <div data-drag-close className={`relative w-full max-w-md max-h-[85dvh] flex flex-col overflow-hidden ${surface} border animate-fade-in-up ${isTech ? 'rounded-none border-accent/50' : 'rounded-3xl border-glass-border shadow-2xl'}`}>
-        <div className={`shrink-0 px-5 pt-4 pb-3 border-b ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+      <div data-drag-close className={`relative w-full max-w-md max-h-[85dvh] flex flex-col overflow-hidden ${surface} border animate-fade-in-up rounded-3xl border-glass-border shadow-2xl t-sq t-dialog`}>
+        <div className={`shrink-0 px-5 pt-4 pb-3 border-b t-line`}>
           <div className="flex items-center justify-between mb-3">
-            <h2 className={isTech ? 'font-bold text-accent uppercase tracking-wide' : 'font-syne font-bold text-lg text-text-primary'}>{title}</h2>
-            <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={isTech ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}><X className="w-5 h-5" /></button>
+            <h2 className="font-bold text-lg t-title t-wide">{title}</h2>
+            <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="text-text-secondary hover:text-text-primary t-acc"><X className="w-5 h-5" /></button>
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input autoComplete="off" ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Buscar banco o medio de pago…')}
-                   className={`w-full pl-9 pr-3 py-2.5 text-sm bg-glass border text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'rounded-none border-accent/30 focus:border-accent' : 'rounded-xl border-glass-border focus:border-accent'}`} />
+                   className={`w-full pl-9 pr-3 py-2.5 text-sm bg-glass border text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq t-line-30`} />
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-4">
           {sections.map(sec => (
             <section key={sec.name}>
-              <h3 className={`text-[10px] font-bold uppercase tracking-wider mb-2 px-1 ${isTech ? 'text-accent/70' : 'text-text-muted'}`}>{sec.name}</h3>
+              <h3 className={`text-[10px] font-bold uppercase tracking-wider mb-2 px-1 t-muted`}>{sec.name}</h3>
               <div className="grid grid-cols-3 gap-2">
                 {sec.items.map(label => {
                   const on = picked.includes(label);
                   const off = !!disabled[label];
                   return (
                     <button key={label} type="button" onClick={() => toggle(label)} disabled={off} title={disabled[label]}
-                            className={`relative flex flex-col items-center gap-1.5 px-1 py-3 border transition-all active:scale-95 disabled:opacity-35 ${isTech ? 'rounded-none' : 'rounded-2xl'} ${
+                            className={`relative flex flex-col items-center gap-1.5 px-1 py-3 border transition-all active:scale-95 disabled:opacity-35 rounded-2xl t-sq ${
                               on ? 'border-accent bg-accent/15' : 'border-glass-border hover:bg-white/5'}`}>
                       <BankLogo label={label} className="w-8 h-8 text-2xl flex items-center justify-center" />
                       <span className={`text-[11px] leading-tight text-center ${on ? 'text-accent font-semibold' : 'text-text-secondary'}`}>{tr(label)}</span>
@@ -127,16 +124,16 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
           {!anyMatch && <p className="text-sm text-text-muted text-center py-6">No encontré "{query}".</p>}
           {allowCustom && query.trim() && !sections.some(s => s.items.some(i => normalizeText(i) === normalizeText(query))) && (
             <button type="button" onClick={() => { onChange([query.trim()]); onClose(); }}
-                    className={`w-full py-2.5 text-sm font-semibold border border-dashed ${isTech ? 'rounded-none border-accent/50 text-accent' : 'rounded-xl border-accent/50 text-accent'}`}>
+                    className={`w-full py-2.5 text-sm font-semibold border border-dashed border-accent/50 text-accent rounded-xl t-sq`}>
               Usar "{query.trim()}"
             </button>
           )}
         </div>
 
         {multiple && (
-          <div className={`shrink-0 p-4 border-t ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+          <div className={`shrink-0 p-4 border-t t-line`}>
             <button type="button" onClick={() => { onChange(picked); onClose(); }}
-                    className={`w-full py-3 font-bold ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white'}`}>
+                    className={`w-full py-3 font-bold rounded-xl t-sq t-cta text-white t-widest t-up`}>
               Listo{picked.length ? ` (${picked.length})` : ''}
             </button>
           </div>
@@ -149,11 +146,9 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
 
 // Campo que muestra lo elegido y abre la hoja
 export function BankField({ value, placeholder = 'Elige el banco', onClick }: { value: string; placeholder?: string; onClick: () => void }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   return (
     <button type="button" onClick={onClick}
-            className={`w-full flex items-center gap-3 px-4 py-3 bg-glass border text-left transition-colors ${isTech ? 'rounded-none border-accent/30 hover:border-accent' : 'rounded-xl border-glass-border hover:border-accent/60'}`}>
+            className={`w-full flex items-center gap-3 px-4 py-3 bg-glass border text-left transition-colors rounded-xl border-glass-border hover:border-accent/60 t-sq t-line-30`}>
       {value ? <BankLogo label={value} /> : <span className="w-5 h-5" />}
       <span className={`flex-1 truncate ${value ? 'text-text-primary' : 'text-text-muted'}`}>{value || placeholder}</span>
       <ChevronDown className="w-4 h-4 text-text-muted shrink-0" />

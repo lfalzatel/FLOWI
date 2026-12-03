@@ -94,7 +94,10 @@ autorización del dueño.
   - Lote 6 listo: `LangMenu`, `PhotoSourceSheet`, `FriendActions`, `FriendCelebration`, `SpendingHistoryModal`,
     `SharedPaymentModal`. `ConfirmDialog` y `NotificationDialog` quedan para el paso 2: en Cyber/Kilo tienen otro
     diseño y otros textos («[ EXEC // … ]», fondo rojo); se rehacen con la ventana común de `components/ui`.
-  - Faltan ~65 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 7 listo: `CommitmentsCard`, `NetWorthCard`, `MoneyInfoModal`, `CategoryPickerSheet`, `BankPickerSheet`,
+    `PageTourButton`, `servicios/calendario`, `deudas` (clases nuevas `t-soft`, `t-div`, `t-scrim`, `t-or`/`t-or7`/`t-or5`,
+    `t-cut`). En `deudas` queda `useThemeKind()` solo para escribir el nombre como `NOMBRE_EN_MAYÚSCULAS`.
+  - Faltan ~57 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

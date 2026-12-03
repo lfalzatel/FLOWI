@@ -3,7 +3,6 @@ import { currentLocale, tr } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import { useEffect, useState } from 'react';
 import { Bell, BellPlus, CalendarClock, CheckCircle2, ChevronDown, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { findCatalogEntry } from '@/lib/categories';
@@ -27,8 +26,6 @@ interface Props {
 // Inicio: lo que falta por pagar este mes. Tocar un compromiso lo registra (o marca el recordatorio
 // como pagado); la X lo omite solo por este mes.
 export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid = true }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user, profile } = useAuth();
   const [expanded, setExpanded] = useState(false);
   const [paying, setPaying] = useState<Commitment | null>(null);
@@ -55,7 +52,7 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
   const paidList = showPaid ? (summary.paid || []) : [];
   if (!pending.length && !paidCount) return null;
 
-  const card = isTechTheme ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
+  const card = 'rounded-3xl t-sq glass-card t-flat';
   const monthRef = summary.month ? new Date(Number(summary.month.slice(0, 4)), Number(summary.month.slice(5, 7)) - 1, 1) : new Date();
   const monthName = monthRef.toLocaleDateString(currentLocale(), { month: 'long' });
   const shown = expanded ? pending : pending.slice(0, VISIBLE);
@@ -104,7 +101,7 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
               <CalendarClock className="w-5 h-5 text-accent" />
             </div>
             <div className="min-w-0">
-              <h3 className={`text-sm font-bold ${isTechTheme ? 'text-accent uppercase font-mono tracking-wide' : 'font-syne text-text-primary'}`}>
+              <h3 className={`text-sm font-bold t-wide t-title t-mono`}>
                 {tr('Próximos compromisos')}
               </h3>
               <p className="text-xs text-text-muted">
@@ -116,14 +113,14 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
           </div>
           {pendingTotal > 0 && (
             <div className="text-right shrink-0">
-              <p className={`text-base font-bold text-orange-400 ${isTechTheme ? 'font-mono' : 'font-syne'}`}><AnimatedNumber value={pendingTotal} format={(n: number) => formatCurrency(n, currency)} /></p>
+              <p className={`text-base font-bold text-orange-400 t-mono t-syne`}><AnimatedNumber value={pendingTotal} format={(n: number) => formatCurrency(n, currency)} /></p>
               <p className="text-[10px] text-text-muted">{tr('por pagar')}</p>
             </div>
           )}
         </div>
 
         {suggestion && (
-          <div className={`mb-3 p-3 border border-accent/30 bg-accent/10 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+          <div className={`mb-3 p-3 border border-accent/30 bg-accent/10 rounded-2xl t-sq`}>
             <div className="flex items-start gap-2.5">
               <Bell className="w-4 h-4 text-accent shrink-0 mt-0.5" />
               <p className="text-xs text-text-primary leading-snug">
@@ -132,11 +129,11 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
             </div>
             <div className="flex gap-2 mt-2.5">
               <button type="button" onClick={() => remind(suggestion)} disabled={!!creating}
-                      className={`flex-1 py-2 text-xs font-bold bg-accent text-white disabled:opacity-50 active:scale-[0.98] transition-transform ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                      className={`flex-1 py-2 text-xs font-bold bg-accent text-white disabled:opacity-50 active:scale-[0.98] transition-transform rounded-xl t-sq t-up`}>
                 {creating === suggestion.key ? tr('Guardando...') : tr('Sí, recuérdamelo')}
               </button>
               <button type="button" onClick={() => noThanks(suggestion.key)} disabled={!!creating}
-                      className={`flex-1 py-2 text-xs font-semibold border border-glass-border text-text-secondary hover:bg-glass disabled:opacity-50 ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                      className={`flex-1 py-2 text-xs font-semibold border border-glass-border text-text-secondary hover:bg-glass disabled:opacity-50 rounded-xl t-sq t-up`}>
                 {tr('No, gracias')}
               </button>
             </div>
@@ -158,12 +155,12 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
               const late = c.exactDate && c.daysLeft < 0;
               const soon = c.daysLeft >= 0 && c.daysLeft <= 2;
               return (
-                <li key={c.key} className={`flex items-center gap-2 ${isTechTheme ? 'bg-accent/5 border border-accent/15 rounded-none' : 'bg-white/5 rounded-2xl'}`}>
+                <li key={c.key} className={`flex items-center gap-2 bg-white/5 rounded-2xl t-soft`}>
                   <button type="button" onClick={() => setPaying(c)}
                           className="flex-1 min-w-0 flex items-center gap-3 p-2.5 text-left active:scale-[0.99] transition-transform">
                     <CategoryIcon icon={findCatalogEntry(c.reminder?.merchant || '')?.icon || c.category} label={c.reminder?.merchant || c.category} className="w-8 h-8 text-lg flex items-center justify-center shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary'}`}>{c.title}</p>
+                      <p className={`text-sm font-medium truncate t-hi t-mono`}>{c.title}</p>
                       <p className={`text-[11px] ${late ? 'text-[var(--red)] font-semibold' : soon ? 'text-orange-400 font-semibold' : 'text-text-muted'}`}>
                         {commitmentWhen(c)}
                       </p>
@@ -201,10 +198,10 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
         )}
 
         {paidList.length > 0 && (
-          <div className={`mt-3 border-t ${isTechTheme ? 'border-accent/20' : 'border-white/10'} pt-2`}>
+          <div className={`mt-3 border-t border-white/10 t-line pt-2`}>
             <button type="button" onClick={() => setPaidOpen(o => !o)} aria-expanded={paidOpen}
                     className="w-full flex items-center justify-between gap-2 py-1 text-left">
-              <span className={`flex items-center gap-1.5 text-xs font-semibold ${isTechTheme ? 'text-accent font-mono uppercase' : 'text-text-secondary'}`}>
+              <span className={`flex items-center gap-1.5 text-xs font-semibold t-hi2 t-mono t-up`}>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 {tr('Ya pagados')} ({paidList.length})
               </span>
@@ -216,10 +213,10 @@ export function CommitmentsCard({ summary, currency = 'COP', onRefresh, showPaid
             {paidOpen && (
               <ul className="mt-1.5 space-y-1.5">
                 {paidList.map(p => (
-                  <li key={p.key} className={`flex items-center gap-3 p-2.5 ${isTechTheme ? 'bg-accent/5 border border-accent/15 rounded-none' : 'bg-white/5 rounded-2xl'}`}>
+                  <li key={p.key} className={`flex items-center gap-3 p-2.5 bg-white/5 rounded-2xl t-soft`}>
                     <CategoryIcon icon={p.category || '🧾'} label={p.category} className="w-8 h-8 text-lg flex items-center justify-center shrink-0 opacity-80" />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary'}`}>{p.title}</p>
+                      <p className={`text-sm font-medium truncate t-hi t-mono`}>{p.title}</p>
                       <p className="text-[11px] text-text-muted truncate">
                         {p.paidAt
                           ? tr('Pagado el {d}', { d: p.paidAt.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }) })

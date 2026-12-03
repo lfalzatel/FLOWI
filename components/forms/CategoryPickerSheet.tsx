@@ -3,7 +3,6 @@ import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Plus, Settings2, Check } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryOption } from '@/hooks/useCategories';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
@@ -25,11 +24,9 @@ interface Props {
 const RECENT_GROUP = 'Recientes';
 
 export function CategoryPickerSheet({ type, categories, selected, recent, onSelect, onClose, onCreate, onManage }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   // kiloCode usa una tarjeta translúcida; la hoja y sus títulos fijos necesitan un fondo opaco
   // Vidrio del tema, como las demás ventanas (antes era un fondo sólido)
-  const surface = isTechTheme ? 'bg-deep' : 'glass-dropdown';
+  const surface = 'glass-dropdown t-deep';
 
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState(RECENT_GROUP);
@@ -123,16 +120,14 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
         key={key || cat.label}
         type="button"
         onClick={() => onSelect(cat.label, merchant)}
-        className={`relative flex flex-col items-center gap-1.5 px-1 py-2.5 transition-all active:scale-95 ${
-          isTechTheme ? 'rounded-none border' : 'rounded-2xl border'
-        } ${
+        className={`relative flex flex-col items-center gap-1.5 px-1 py-2.5 transition-all active:scale-95 border rounded-2xl t-sq ${
           isSelected
-            ? (isTechTheme ? 'border-accent bg-accent/15' : 'border-accent bg-accent/10')
+            ? 'border-accent bg-accent/10'
             : 'border-transparent hover:bg-glass'
         }`}
       >
         <span
-          className={`w-11 h-11 flex items-center justify-center text-xl ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}
+          className={`w-11 h-11 flex items-center justify-center text-xl rounded-2xl t-sq`}
           style={{ backgroundColor: `${cat.color}22` }}
         >
           <CategoryIcon icon={cat.icon} label={merchant || cat.label} className="w-6 h-6 flex items-center justify-center" />
@@ -155,7 +150,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
   const totalResults = searchResults ? searchResults.cats.length + searchResults.merchants.length : 0;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
 
       {/* La animación de entrada va en el contenedor para no pisar el transform del arrastre */}
@@ -163,16 +158,14 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
       <div
         role="dialog"
         aria-label={tr('Elegir categoría')}
-        className={`w-full h-[min(82dvh,48rem)] flex flex-col overflow-hidden ${surface} border border-glass-border shadow-2xl ${
-          isTechTheme ? 'rounded-none border-accent/50' : 'rounded-3xl'
-        }`}
+        className={`w-full h-[min(82dvh,48rem)] flex flex-col overflow-hidden ${surface} border border-glass-border shadow-2xl rounded-3xl t-sq t-dialog`}
         style={{ transform: dragOffset ? `translateY(${dragOffset}px)` : undefined, transition: dragOffset ? 'none' : 'transform 0.2s' }}
       >
         {/* Manija + título */}
         <div onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} className="px-4 pt-4 pb-3 select-none">
           
           <div className="flex items-center justify-between">
-            <h3 className={`font-bold text-lg ${isTechTheme ? 'text-accent uppercase tracking-wide' : 'font-syne text-text-primary'}`}>
+            <h3 className={`font-bold text-lg t-wide t-title`}>
               {type === 'gasto' ? tr('Categoría del gasto') : tr('Categoría del ingreso')}
             </h3>
             <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-2 -mr-2 text-text-secondary hover:text-text-primary">
@@ -192,9 +185,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={type === 'gasto' ? tr('Busca "mercado", "jumbo", "luz"…') : tr('Busca "sueldo", "prima"…')}
-              className={`w-full bg-glass border py-2.5 pl-9 pr-9 text-sm text-text-primary placeholder-text-muted focus:outline-none ${
-                isTechTheme ? 'border-accent/30 rounded-none focus:border-accent' : 'border-glass-border rounded-xl focus:border-accent'
-              }`}
+              className={`w-full bg-glass border py-2.5 pl-9 pr-9 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-xl t-sq t-line-30`}
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} aria-label={tr('Limpiar búsqueda')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-primary">
@@ -212,9 +203,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
                 key={group}
                 type="button"
                 onClick={() => scrollToGroup(group)}
-                className={`shrink-0 px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors border ${
-                  isTechTheme ? 'rounded-none' : 'rounded-full'
-                } ${
+                className={`shrink-0 px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors border rounded-full t-sq ${
                   activeGroup === group
                     ? 'bg-accent/15 border-accent text-accent'
                     : 'border-glass-border text-text-secondary hover:text-text-primary'
@@ -259,7 +248,7 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
           ) : (
             sections.map(({ group, items }) => (
               <section key={group} ref={el => { sectionRefs.current[group] = el; }} className="mb-2">
-                <p className={`sticky top-0 z-10 ${isTechTheme ? 'bg-deep' : 'backdrop-blur-xl'} text-[11px] font-semibold uppercase tracking-wider text-text-muted px-1 py-2`}>
+                <p className={`sticky top-0 z-10 backdrop-blur-xl t-deep text-[11px] font-semibold uppercase tracking-wider text-text-muted px-1 py-2`}>
                   {tr(group)}
                 </p>
                 <div className="grid grid-cols-4 sm:grid-cols-5 gap-1">

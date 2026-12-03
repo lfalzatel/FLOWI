@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, Wallet, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useInvestments } from '@/hooks/useInvestments';
 import { useDebts } from '@/hooks/useDebts';
@@ -19,9 +18,6 @@ import { Transaction } from '@/lib/firestore';
 // Al tocarla se abre el resumen: cuánto hay en cada cuenta (con los colores de Cuentas) y los totales.
 // variant 'tile': cuadro pequeño al lado de Deudas Pendientes, con el mismo estilo de Gastos e Ingresos
 export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }: { transactions: Transaction[]; currency?: string; variant?: 'row' | 'tile' }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
-  const isLight = theme === 'light' || theme === 'nova';
   const { accounts, transfers, loading, error } = useAccounts();
   const { investments } = useInvestments();
   const { debts } = useDebts();
@@ -45,8 +41,8 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
   const waiting = loading && hadAccounts && variant === 'tile';
   if (error || (!states.length && !waiting)) return null;
   const fmt = (n: number) => formatCurrency(n, currency);
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const card = 'rounded-3xl t-sq glass-card t-flat';
+  const box = 'rounded-2xl t-sq';
   // Primero las cuentas con más plata; las tarjetas de crédito al final
   const sorted = [...states].sort((a, b) => (a.account.kind === 'credito' ? 1 : 0) - (b.account.kind === 'credito' ? 1 : 0) || b.balance - a.balance);
 
@@ -59,12 +55,12 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
         <div className="w-6 h-6 rounded-lg bg-accent/15 flex items-center justify-center shrink-0">
           <Wallet className="w-3 h-3 text-accent" />
         </div>
-        <span className={`text-[11px] font-medium truncate ${isTech ? 'font-mono text-accent/70 uppercase tracking-wider' : 'text-text-secondary'}`}>{tr('Patrimonio neto')}</span>
+        <span className={`text-[11px] font-medium truncate t-sub t-mono t-up t-wide`}>{tr('Patrimonio neto')}</span>
       </div>
-      <p className={`font-bold text-[clamp(12px,5vw,18px)] truncate ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} ${isTech ? 'font-mono tracking-wider' : 'font-syne'}`}>
+      <p className={`font-bold text-[clamp(12px,5vw,18px)] truncate ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} t-mono t-syne t-wide`}>
         {waiting ? <span className="inline-block h-[1em] w-24 max-w-full rounded bg-glass animate-pulse align-middle" /> : <>{worth.total < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(worth.total)} format={fmt} /></>}
       </p>
-      <p className={`text-[10px] mt-0.5 ${isTech ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{tr('Toca para ver cada cuenta')}</p>
+      <p className={`text-[10px] mt-0.5 text-text-muted t-mono t-muted`}>{tr('Toca para ver cada cuenta')}</p>
     </button>
   );
 
@@ -75,7 +71,7 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
         <div className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center shrink-0"><Wallet className="w-5 h-5 text-accent" /></div>
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-text-muted">{tr('Tu patrimonio neto')}</p>
-          <p className={`text-sm font-bold ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} ${isTech ? 'uppercase font-mono' : 'font-syne'}`}>
+          <p className={`text-sm font-bold ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} t-mono t-syne t-up`}>
             {worth.total < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(worth.total)} format={fmt} />
           </p>
           <p className="text-[11px] text-text-muted truncate">
@@ -86,13 +82,13 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
       </button>}
 
       {open && typeof document !== 'undefined' && createPortal(
-        <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Tu patrimonio neto')}>
-          <div className={`absolute inset-0 ${isLight ? 'bg-black/30' : 'bg-black/60'}`} onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className={`relative w-full max-w-md max-h-[85dvh] overflow-y-auto glass-dropdown p-5 space-y-4 animate-fade-in-up ${isTech ? 'rounded-none border border-accent/50' : 'rounded-[28px]'}`}>
+        <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 t-mono`} role="dialog" aria-modal="true" aria-label={tr('Tu patrimonio neto')}>
+          <div className={`absolute inset-0 t-scrim`} onClick={() => setOpen(false)} aria-hidden="true" />
+          <div className={`relative w-full max-w-md max-h-[85dvh] overflow-y-auto glass-dropdown p-5 space-y-4 animate-fade-in-up rounded-[28px] t-sq t-dialog`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs text-text-secondary">{tr('Tu patrimonio neto')}</p>
-                <p className={`text-3xl font-bold leading-tight ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} ${isTech ? '' : 'font-syne'}`}>
+                <p className={`text-3xl font-bold leading-tight ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} t-syne`}>
                   {worth.total < 0 ? '−' : ''}{fmt(Math.abs(worth.total))}
                 </p>
                 <p className="text-[11px] text-text-muted">{tr('Tienes {a} · debes {b}', { a: fmt(worth.assets), b: fmt(worth.liabilities) })}</p>
