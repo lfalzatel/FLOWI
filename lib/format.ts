@@ -1,4 +1,4 @@
-import { currentLang, currentLocale, type Lang } from '@/lib/i18n';
+import { currentLang, currentLocale, inColombiaTz, type Lang } from '@/lib/i18n';
 
 export const CURRENCIES = [
   { code: 'COP', name: 'Peso Colombiano', locale: 'es-CO' },
@@ -20,6 +20,7 @@ const NO_CENTS = new Set(['COP', 'CLP', 'JPY', 'PYG', 'KRW', 'VND']);
 
 /** Moneda inicial según el idioma: euros en España y Portugal, pesos colombianos en los demás. */
 export function defaultCurrency(lang: Lang = currentLang()): string {
+  if (inColombiaTz()) return 'COP'; // hora de Colombia: pesos aunque el celular esté en español de España
   return lang === 'es-ES' || lang === 'pt' ? 'EUR' : 'COP';
 }
 

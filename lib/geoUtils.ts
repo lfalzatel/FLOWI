@@ -1,4 +1,4 @@
-import { currentLang } from '@/lib/i18n';
+import { currentLang, inColombiaTz } from '@/lib/i18n';
 import { defaultCurrency } from '@/lib/format';
 
 /**
@@ -23,7 +23,7 @@ export function detectUserLocaleAndCurrency(profileCurrency?: string): LocaleInf
       else if (navLang.startsWith('es-')) language = navLang;
     }
 
-    if (!profileCurrency && appLang !== 'es-ES' && appLang !== 'pt') {
+    if (!profileCurrency && ((appLang !== 'es-ES' && appLang !== 'pt') || inColombiaTz())) {
       try {
         const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
         if (timeZone.startsWith('Europe/') || timeZone === 'Atlantic/Azores' || timeZone === 'Atlantic/Madeira' || timeZone === 'Atlantic/Canary') {

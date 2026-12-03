@@ -18,8 +18,17 @@ eq('variables en español', I.translate('es', 'Quedan {n} días', { n: 3 }), 'Qu
 
 eq('moneda inicial es → COP', F.defaultCurrency('es'), 'COP');
 eq('moneda inicial en → COP', F.defaultCurrency('en'), 'COP');
-eq('moneda inicial es-ES → EUR', F.defaultCurrency('es-ES'), 'EUR');
-eq('moneda inicial pt → EUR', F.defaultCurrency('pt'), 'EUR');
+// La moneda y el idioma por defecto dependen de la zona horaria: se fija a propósito en cada prueba
+const RealDTF = Intl.DateTimeFormat;
+const conZona = (tz, fn) => {
+  Intl.DateTimeFormat = function (...a) { const f = new RealDTF(...a); const ro = f.resolvedOptions.bind(f); f.resolvedOptions = () => ({ ...ro(), timeZone: tz }); return f; };
+  try { return fn(); } finally { Intl.DateTimeFormat = RealDTF; }
+};
+eq('moneda inicial es-ES → EUR (en Madrid)', conZona('Europe/Madrid', () => F.defaultCurrency('es-ES')), 'EUR');
+eq('moneda inicial pt → EUR (en Lisboa)', conZona('Europe/Lisbon', () => F.defaultCurrency('pt')), 'EUR');
+eq('es-ES con hora de Colombia → COP', conZona('America/Bogota', () => F.defaultCurrency('es-ES')), 'COP');
+eq('zona de Colombia: inColombiaTz', conZona('America/Bogota', () => I.inColombiaTz()), true);
+eq('zona de Madrid: no es Colombia', conZona('Europe/Madrid', () => I.inColombiaTz()), false);
 eq('centavos EUR sí, COP no', [F.hasCents('EUR'), F.hasCents('COP')], [true, false]);
 eq('formato EUR incluye símbolo €', F.formatCurrency(25.5, 'EUR').includes('€'), true);
 eq('formato fecha mes', D.formatFilterText('month', '2026-11').length > 4, true);
