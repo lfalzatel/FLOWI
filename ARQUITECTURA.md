@@ -117,7 +117,10 @@ autorización del dueño.
     quitar el degradado en Cyber/Kilo). Usa `useThemeKind()` solo para sus textos tech («>_ OTRAS_CUENTAS»…).
   - Lote 16 listo: `ManageThemesModal` (ventana «Gestión de temas»). Sus colores blancos fijos pasaron a
     `bg-glass`/`border-glass-border`/`text-text-muted`. Los `theme === 'x'` que quedan solo marcan el tema elegido.
-  - Faltan ~27 archivos (los más grandes al final: `configuracion/page`, `AddExpenseModal`, `AddDebtModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+  - Lote 17 listo: `AddExpenseModal` (clase nueva `t-bline`). Los calendarios ya toman claro/oscuro de
+    `color-scheme` en `globals.css` (antes Carbón y Obsidiana salían claros). Todavía pasa `isTech` a
+    `ReceiptItemsList`, `ItemsByCategory` y `SharedExpenseEditor` hasta que se migren.
+  - Faltan ~29 archivos, contando esas tres piezas (los más grandes al final: `configuracion/page`, `AddDebtModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.
