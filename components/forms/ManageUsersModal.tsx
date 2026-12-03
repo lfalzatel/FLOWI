@@ -188,8 +188,8 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
       >
         {/* Encabezado fijo (no se va con el scroll): flecha para volver (a Configuración o a la lista),
             título y, en la lista, el buscador */}
-        <div className={`sticky top-0 z-20 px-4 pt-4 pb-3 space-y-3 border-b backdrop-blur-xl ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}
-             style={{ background: 'color-mix(in srgb, var(--bg-deep) 86%, transparent)' }}>
+        <div className={`sticky top-0 z-20 px-4 pt-4 pb-3 space-y-3 border-b backdrop-blur-2xl backdrop-saturate-150 ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}
+             style={{ background: 'linear-gradient(180deg, rgb(var(--accent) / 0.14), rgb(var(--accent) / 0.05)), color-mix(in srgb, var(--glass) 55%, transparent)' }}>
           <div className="flex items-center gap-3">
             <button
               type="button"
