@@ -206,3 +206,5 @@
 .t-press:active { color: #fff; }
 :is([data-theme='light'], [data-theme='nova']) .t-press:active { color: rgb(var(--accent-dim)); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-lbar { border-left: 4px solid rgb(var(--accent)); }
+/* Lote 15: t-noimg → solo en Cyber/Kilo, sin degradado de fondo (queda el color plano) */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-noimg { background-image: none; }
