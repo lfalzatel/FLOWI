@@ -146,6 +146,21 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    // Ranking del mes (días con registros). Lo escribe el servidor (functions/ranking.js); cada quien solo
+    // cambia si aparece o no (visible). Los demás solo ven a quienes aceptaron aparecer.
+    match /fl_rank/{id} {
+      allow read: if signedIn() && (resource.data.visible == true || resource.data.uid == request.auth.uid || isAdmin());
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visible'])
+        && request.resource.data.visible is bool;
+      allow create, delete: if false;
+    }
+    // Ganadores de cada mes (solo el servidor los escribe)
+    match /fl_rank_awards/{month} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     // Buscador: solo están quienes dejan que los encuentren por el nombre
     match /fl_directory/{uid} {
       allow read: if signedIn();

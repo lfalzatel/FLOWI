@@ -22,7 +22,7 @@ import { useReminders } from '@/hooks/useReminders';
 import { getPendingDues, dueLabel, eventDueLabel, isPaymentReminder, ReminderDue } from '@/lib/reminderDue';
 import { useData } from '@/components/DataProvider';
 import { MarkPaidDialog } from '@/components/reminders/MarkPaidDialog';
-import { Bell, Clock, Info, MessageCircle } from 'lucide-react';
+import { Bell, Clock, Info, MessageCircle, Trophy } from 'lucide-react';
 import { FlowLines } from '@/components/FlowLines';
 import { GlitterParticles, GLITTER_THEMES } from '@/components/effects/GlitterParticles';
 
@@ -294,6 +294,13 @@ export function Header() {
         {/* Cambio rápido de idioma: menú con los cuatro idiomas; muestra el actual */}
         <LangMenu isTech={isTechTheme} />
 
+        {/* Ranking del mes (solo con sesión) */}
+        {user && (
+          <Link href="/ranking" title={tr('Ranking del mes')} aria-label={tr('Ranking del mes')}
+                className="relative w-9 h-9 rounded-xl bg-glass border border-glass-border flex items-center justify-center hover:bg-amber-400/15 transition-colors group">
+            <Trophy className="w-4 h-4 text-amber-500 group-hover:scale-110 transition-transform" />
+          </Link>
+        )}
         {/* Notification bell */}
         <div className="relative">
           <button 

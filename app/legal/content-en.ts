@@ -24,6 +24,7 @@ export function privacyEn(email: string): Block[] {
         'Usage data: the days you open the app and your streak, to show them to you and understand how FLOWI is used.',
         'Notifications: an identifier of your phone to send you reminders, if you turn them on.',
         'Friends and chat: your name, photo and @username (the only things other people see), your friends, the messages you send and receive in the chat, the chats you lock with a PIN, the duration of disappearing messages and the contacts you block.',
+        'Monthly ranking: how many days you recorded something in the month. Only if you agree to appear, other people see your name, photo, @username and that number of days; never your amounts or categories. You can hide anytime.',
         'Reports: if you report someone, we keep the reason, what you write and the latest messages that person sent you, so we can review it.',
         'Payments: reference, plan, amount, date and status. FLOWI does not see or store your card or bank account details; Wompi handles those.',
         'Transfer receipts: if you pay by bank transfer, we keep the image you upload so we can verify the payment.',

@@ -23,6 +23,7 @@ export function privacyPt(email: string): Block[] {
         'Dados de utilização: os dias em que abres a app e a tua sequência, para tos mostrar e perceber como a FLOWI é utilizada.',
         'Notificações: um identificador do teu telemóvel para te enviar lembretes, se os ativares.',
         'Amigos e chat: o teu nome, foto e @utilizador (a única coisa que outras pessoas vêem), os teus amigos, as mensagens que envias e recebes no chat, os chats que bloqueias com PIN, a duração das mensagens temporárias e os contactos que bloqueias.',
+        'Ranking do mês: quantos dias registaste algo no mês. Só se aceitares aparecer, outras pessoas vêem o teu nome, foto, @utilizador e esse número de dias; nunca os teus valores nem as tuas categorias. Podes esconder-te quando quiseres.',
         'Denúncias: se denunciares alguém, guardamos o motivo, o que escreveres e as últimas mensagens que essa pessoa te enviou, para podermos analisar o caso.',
         'Pagamentos: referência, plano, valor, data e estado. A FLOWI não vê nem guarda os dados do teu cartão ou da tua conta bancária; esses são geridos pela Wompi.',
         'Comprovativos de transferência: se pagares por transferência bancária, guardamos a imagem que carregas para podermos verificar o pagamento.',

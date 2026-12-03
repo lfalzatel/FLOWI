@@ -35,6 +35,7 @@ const PRIVACY: Block[] = [
       'Datos de uso: los días en que abres la app y tu racha, para mostrártelos y entender cómo se usa FLOWI.',
       'Notificaciones: un identificador de tu celular para enviarte recordatorios, si los activas.',
       'Amigos y chat: tu nombre, foto y @usuario (lo único que ven otras personas), tus amigos, los mensajes que envías y recibes en el chat, los chats que bloqueas con PIN, la duración de los mensajes temporales y los contactos que bloqueas.',
+      'Ranking del mes: cuántos días registraste algo en el mes. Solo si aceptas aparecer, otras personas ven tu nombre, foto, @usuario y ese número de días; nunca tus montos ni tus categorías. Puedes ocultarte cuando quieras.',
       'Reportes: si reportas a alguien, guardamos el motivo, lo que escribas y los últimos mensajes que esa persona te envió, para revisarlo.',
       'Pagos: referencia, plan, valor, fecha y estado. FLOWI no ve ni guarda los datos de tu tarjeta o de tu cuenta bancaria; esos los maneja Wompi.',
       'Comprobantes de transferencia: si pagas por transferencia, guardamos la imagen que subes para poder verificar el pago.',
