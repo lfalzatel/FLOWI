@@ -371,6 +371,18 @@ body {
     rgba(26, 26, 46, 0.5) !important;
 }
 
+/* Glass: brillo azul propio dentro del menú, para que se vea igual en cualquier página
+   (antes dependía de lo que hubiera detrás y en Inicio se veían las tarjetas borrosas) */
+[data-theme='glassmorphism'] .glass-dropdown {
+  background:
+    radial-gradient(65% 30% at 88% 10%, rgb(var(--accent) / 0.22), transparent 70%),
+    radial-gradient(60% 28% at 12% 42%, rgb(var(--accent) / 0.13), transparent 70%),
+    radial-gradient(70% 28% at 92% 82%, rgb(var(--accent) / 0.16), transparent 70%),
+    rgba(10, 32, 48, 0.62) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
+}
+
 [data-theme='cyberpunk'] .glass-dropdown {
   background: rgba(10, 10, 20, 0.1) !important;
 }
