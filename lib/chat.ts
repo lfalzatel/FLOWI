@@ -32,6 +32,7 @@ export interface Chat {
   read?: Record<string, Timestamp | null>;
   ttl?: number;
   cleared?: Record<string, Timestamp | null>; // cuándo vació cada uno la conversación (solo para esa persona)
+  support?: boolean; // chat de Soporte FLOWI: lo abre un administrador con cualquier persona, aunque no sean amigos
 }
 
 export interface ChatMessage {
@@ -67,7 +68,7 @@ export const msgExpired = (m: ChatMessage) => !!m.expiresAt && ms(m.expiresAt) <
 export const chatTime = ms;
 
 /** Envía un mensaje: lo guarda y actualiza el último mensaje de la conversación (en un solo paso). */
-export async function sendChatMessage(myUid: string, otherUid: string, raw: string, ttlSec = 0, image?: string) {
+export async function sendChatMessage(myUid: string, otherUid: string, raw: string, ttlSec = 0, image?: string, support = false) {
   const text = raw.trim().slice(0, MAX_CHAT_TEXT);
   if (!text && !image) return;
   const id = chatIdFor(myUid, otherUid);
@@ -86,6 +87,7 @@ export async function sendChatMessage(myUid: string, otherUid: string, raw: stri
     lastAt: serverTimestamp(),
     lastExpiresAt: image ? (ttlSec > 0 ? expiresAt : null) : expiresAt,
     read: { [myUid]: serverTimestamp() },
+    ...(support ? { support: true } : {}),
   }, { merge: true });
   batch.set(msgRef, { from: myUid, text, createdAt: serverTimestamp(), ...(expiresAt ? { expiresAt } : {}), ...(image ? { image } : {}) });
   await batch.commit();

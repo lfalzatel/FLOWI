@@ -281,7 +281,12 @@ service cloud.firestore {
     // Cada mensaje: { from, text, createdAt, expiresAt?, editedAt? }. Quien lo escribió lo puede corregir (solo el texto) o borrar.
     // ttl = duración de los mensajes temporales (0, 24 h, 7 días o 90 días); un cambio deja un aviso (kind 'ttl').
     // cleared.{uid} = cuándo vació cada uno la conversación ("Vaciar chat": solo para esa persona)
-    function chatKeys() { return ['users', 'lastText', 'lastFrom', 'lastAt', 'lastExpiresAt', 'read', 'ttl', 'cleared']; }
+    function chatKeys() { return ['users', 'lastText', 'lastFrom', 'lastAt', 'lastExpiresAt', 'read', 'ttl', 'cleared', 'support']; }
+    // Chat de Soporte FLOWI: lo abre un administrador con cualquier persona (support: true); los dos pueden escribir
+    function supportChat(chatId) {
+      return existsAfter(/databases/$(database)/documents/fl_chats/$(chatId))
+        && getAfter(/databases/$(database)/documents/fl_chats/$(chatId)).data.get('support', false) == true;
+    }
     function validChatTtl(d) { return !('ttl' in d) || d.ttl in [0, 86400, 604800, 7776000]; }
     // Foto del chat: data URL de imagen achicada en el celular (lib/chatImage.ts), que vence (expiresAt)
     function validChatImage(d) {
@@ -301,13 +306,16 @@ service cloud.firestore {
         && request.resource.data.users[0] < request.resource.data.users[1]
         && chatId == request.resource.data.users[0] + '_' + request.resource.data.users[1]
         && validChatLast(request.resource.data) && validChatTtl(request.resource.data)
-        && friendsAccepted(request.resource.data.users[0], request.resource.data.users[1])
+        && (friendsAccepted(request.resource.data.users[0], request.resource.data.users[1])
+            || (request.resource.data.get('support', false) == true && isAdmin()))
         && notBlocked(request.resource.data.users[0], request.resource.data.users[1]);
       allow update: if signedIn() && request.auth.uid in resource.data.users
         && request.resource.data.keys().hasOnly(chatKeys())
         && request.resource.data.users == resource.data.users
         && request.resource.data.get('read', {}) is map
         && validChatTtl(request.resource.data)
+        // Solo un administrador convierte una conversación en chat de soporte
+        && (request.resource.data.get('support', false) == resource.data.get('support', false) || isAdmin())
         // Marcar como leído: solo cambia "read". Mensaje nuevo o cambio de duración: lo hace la persona y siguen siendo amigos.
         && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
             // Vaciar chat: solo cambia mi propia fecha en "cleared"
@@ -318,7 +326,8 @@ service cloud.firestore {
             || ((!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastFrom', 'lastText'])
                  || request.resource.data.lastFrom == request.auth.uid)
                 && validChatLast(request.resource.data)
-                && friendsAccepted(resource.data.users[0], resource.data.users[1])
+                && (friendsAccepted(resource.data.users[0], resource.data.users[1])
+                    || request.resource.data.get('support', false) == true)
                 && notBlocked(resource.data.users[0], resource.data.users[1])));
 
       match /messages/{msgId} {
@@ -335,7 +344,7 @@ service cloud.firestore {
               : ((request.resource.data.text.size() > 0 || 'image' in request.resource.data) && !('ttl' in request.resource.data)))
           && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt is timestamp)
           && request.resource.data.createdAt == request.time
-          && friendsAccepted(chatId.split('_')[0], chatId.split('_')[1])
+          && (friendsAccepted(chatId.split('_')[0], chatId.split('_')[1]) || supportChat(chatId))
           && notBlocked(chatId.split('_')[0], chatId.split('_')[1]);
         allow update: if signedIn()
           && resource.data.from == request.auth.uid
@@ -344,7 +353,7 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
           && request.resource.data.editedAt == request.time
-          && friendsAccepted(chatId.split('_')[0], chatId.split('_')[1])
+          && (friendsAccepted(chatId.split('_')[0], chatId.split('_')[1]) || supportChat(chatId))
           && notBlocked(chatId.split('_')[0], chatId.split('_')[1]);
         allow delete: if signedIn() && resource.data.from == request.auth.uid;
       }

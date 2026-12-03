@@ -117,8 +117,20 @@ export async function profileFromLink(u: string): Promise<(PublicProfile & { sea
   return byHandle || getPublicProfile(u).catch(() => null);
 }
 
-/** Busca personas por nombre o @usuario. Por @usuario exacto aparece aunque no se deje encontrar por nombre. */
+/** ¿Lo escrito es un correo completo? (entonces se busca por correo exacto, en el servidor) */
+export const looksLikeEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t.trim());
+
+/** Busca por correo completo (functions buscarPorCorreo): solo encuentra a quien deja que lo encuentren. */
+async function findByEmail(email: string): Promise<PublicProfile | null> {
+  const [{ getFunctions, httpsCallable }, { app }] = await Promise.all([import('firebase/functions'), import('./firebase')]);
+  const fn = httpsCallable<{ email: string }, { found: boolean; profile?: PublicProfile }>(getFunctions(app, 'us-central1'), 'buscarPorCorreo');
+  const r = await fn({ email: email.trim().toLowerCase() });
+  return r.data.found && r.data.profile ? r.data.profile : null;
+}
+
+/** Busca personas por nombre, @usuario o correo completo. Por @usuario exacto aparece aunque no se deje encontrar por nombre. */
 export async function searchPeople(q: string, myUid: string): Promise<PublicProfile[]> {
+  if (looksLikeEmail(q)) { const p = await findByEmail(q); return p && p.uid !== myUid ? [p] : []; }
   const [exact, list] = await Promise.all([findByHandle(q).catch(() => null), searchDirectory(q, myUid)]);
   if (!exact || exact.uid === myUid) return list;
   const { searchable, ...p } = exact as PublicProfile & { searchable?: boolean };
