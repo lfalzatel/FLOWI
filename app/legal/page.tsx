@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { ChevronLeft, FileText, ShieldCheck } from 'lucide-react';
 import { FREE_LIMITS, PLANS } from '@/lib/plans';
 import { formatCurrency } from '@/lib/format';
@@ -223,6 +224,14 @@ export default function LegalPage() {
   // Con sesión iniciada se ve como el resto de la app (encabezado y menú de abajo); en la portada, sin ellos
   const { user } = useAuth();
   const inApp = !!user;
+  // Como la barra de filtros de Inicio: sin fondo arriba (se ve el tema) y con el color del tema solo al bajar
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setStuck(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const back = () => {
     if (window.history.length > 1) window.history.back();
     else window.location.href = '/';
@@ -233,8 +242,7 @@ export default function LegalPage() {
       {inApp && <Header />}
       <main className={`relative flex-1 max-w-3xl mx-auto w-full px-4 space-y-5 ${inApp ? 'pt-2 pb-32' : 'py-6 md:py-10'}`}>
         {/* Título con la flecha siempre visible al bajar (antes había que subir hasta arriba para volver) */}
-        <div className={`sticky z-40 -mx-4 px-4 py-2 flex items-center gap-2 backdrop-blur-md ${inApp ? 'top-[var(--header-h,64px)]' : 'top-0'}`}
-             style={{ background: 'color-mix(in srgb, var(--bg-deep) 80%, transparent)' }}>
+        <div className={`sticky z-40 -mx-4 px-4 py-2 flex items-center gap-2 transition-[background-color,border-color] duration-200 border-b ${stuck ? 'bg-[color-mix(in_srgb,var(--bg-deep)_94%,transparent)] backdrop-blur-xl t-line' : 'border-transparent'} ${inApp ? 'top-[var(--header-h,64px)]' : 'top-0'}`}>
           <button type="button" onClick={back} aria-label={ui ? ui.back : 'Volver'}
                   className="w-9 h-9 rounded-full bg-glass border border-glass-border text-text-primary flex items-center justify-center">
             <ChevronLeft className="w-5 h-5" />
