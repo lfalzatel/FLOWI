@@ -6,7 +6,6 @@ import { X, Plus, Trash2, Edit2, Search, ChevronDown, ChevronUp, Check } from 'l
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories, CategoryOption } from '@/hooks/useCategories';
 import { addCustomCategory, updateCustomCategory, deleteCustomCategory, CustomCategory, hideBaseCategory } from '@/lib/firestore';
-import { useTheme } from '@/components/ThemeProvider';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 import { CUSTOM_GROUP, EXPENSE_GROUPS, INCOME_GROUPS } from '@/lib/categories';
@@ -55,8 +54,6 @@ interface Props {
 export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list' }: Props) {
   const { user, profile } = useAuth();
   const { allCategories, refreshCategories } = useCategories();
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   const [view, setView] = useState<'list' | 'form'>(initialView);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -224,25 +221,21 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 t-mono t-up`}>
       <ModalBackdrop onClick={onClose} />
 
       {/* Modal Container con ancho del 90% (w-[92vw] max-w-5xl) y altura del 85% (h-[85vh]) */}
       <div 
-        className={`w-[92vw] max-w-5xl h-[85vh] max-h-[85vh] relative z-10 animate-fade-in-up flex flex-col glass-dropdown overflow-hidden ${
-          isTechTheme ? 'rounded-none border border-accent/50 bg-black/90' : 'rounded-3xl'
-        }`}
+        className={`w-[92vw] max-w-5xl h-[85vh] max-h-[85vh] relative z-10 animate-fade-in-up flex flex-col glass-dropdown overflow-hidden rounded-3xl t-sq t-dialog t-deep`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera del Modal */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b ${isTechTheme ? 'border-accent/30 bg-accent/5' : 'border-glass-border'}`}>
+        <div className={`flex items-center justify-between px-6 py-4 border-b border-glass-border t-line-30`}>
           <div className="flex items-center gap-3">
-            <h2 className={`font-bold text-xl sm:text-2xl ${isTechTheme ? 'text-accent uppercase tracking-widest' : 'font-syne text-text-primary'}`}>
+            <h2 className={`font-bold text-xl sm:text-2xl t-widest t-title`}>
               {view === 'list' ? tr('Mis Categorías') : (editingId ? tr('Editar Categoría') : tr('Nueva Categoría'))}
             </h2>
-            <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
-              isTechTheme ? 'border-accent/40 text-accent bg-accent/10' : 'border-glass-border text-text-secondary bg-glass'
-            }`}>
+            <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border border-glass-border text-text-secondary bg-glass t-tint t-acc`}>
               {view === 'list' ? tr('{n} categorías', { n: totalFilteredCount }) : (editingId ? tr('Edición') : tr('Creación'))}
             </span>
           </div>
@@ -257,9 +250,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                 onClose();
               }
             }} 
-            className={`p-2 rounded-xl transition-all ${
-              isTechTheme ? 'text-accent hover:bg-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-glass'
-            }`}
+            className={`p-2 rounded-xl transition-all text-text-secondary hover:text-text-primary hover:bg-glass t-acc`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -269,24 +260,18 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
         {view === 'list' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Barra de Control Superior organizada en 2 Líneas compactas sin desbordamiento */}
-            <div className={`px-3 sm:px-6 py-2.5 border-b flex flex-col gap-2.5 ${
-              isTechTheme ? 'border-accent/20 bg-black/40' : 'border-glass-border'
-            }`}>
+            <div className={`px-3 sm:px-6 py-2.5 border-b flex flex-col gap-2.5 border-glass-border t-line`}>
               {/* LÍNEA 1: Buscador (flexible) + Botón Crear Categoría (Misma línea, ajustado a pantalla) */}
               <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0">
                 {/* Buscador */}
                 <div className="flex-1 min-w-0 md:w-[35%] md:flex-none relative flex items-center">
-                  <Search className={`w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-2.5 pointer-events-none ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />
+                  <Search className={`w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-2.5 pointer-events-none text-text-muted t-acc`} />
                   <input autoComplete="off"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={tr('Buscar...')}
-                    className={`w-full pl-8 pr-7 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors focus:outline-none ${
-                      isTechTheme 
-                        ? 'bg-black border border-accent/40 text-accent placeholder:text-accent/40 focus:border-accent' 
-                        : 'bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent'
-                    }`}
+                    className={`w-full pl-8 pr-7 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors focus:outline-none bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent t-sq t-line-40 t-acc t-deep`}
                   />
                   {searchQuery && (
                     <button 
@@ -301,11 +286,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                 {/* Botón Crear Categoría */}
                 <button 
                   onClick={handleCreateNew}
-                  className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm font-bold transition shadow-lg shrink-0 whitespace-nowrap ${
-                    isTechTheme 
-                      ? 'bg-accent text-black hover:bg-accent/80 border border-accent tracking-normal sm:tracking-wider' 
-                      : 'bg-accent text-white rounded-xl hover:bg-accent/90 shadow-accent/20'
-                  }`}
+                  className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm font-bold transition shadow-lg shrink-0 whitespace-nowrap bg-accent text-white rounded-xl hover:bg-accent/90 shadow-accent/20 t-sq t-ink`}
                 >
                   <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   <span>{tr('CREAR CATEGORÍA')}</span>
@@ -315,16 +296,14 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
               {/* LÍNEA 2: Filtros (Todas / PERS. / DEF.) + Expandir / Colapsar */}
               <div className="flex items-center justify-between gap-2 w-full min-w-0">
                 {/* Filtros por Origen */}
-                <div className={`flex p-0.5 rounded-xl border ${isTechTheme ? 'border-accent/30 bg-black' : 'border-glass-border bg-glass'}`}>
+                <div className={`flex p-0.5 rounded-xl border border-glass-border bg-glass t-line-30 t-deep`}>
                   {(['all', 'custom', 'default'] as const).map((type) => (
                     <button
                       key={type}
                       onClick={() => setFilterType(type)}
                       className={`px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold transition-all ${
                         filterType === type
-                          ? isTechTheme
-                            ? 'bg-accent text-black font-mono'
-                            : 'bg-accent/20 text-accent rounded-lg'
+                          ? 'bg-accent/20 text-accent rounded-lg t-sq t-solid'
                           : 'text-text-muted hover:text-text-primary'
                       }`}
                     >
@@ -337,14 +316,14 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                 <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-medium shrink-0">
                   <button 
                     onClick={() => toggleExpandAll(true)}
-                    className={`px-1.5 py-0.5 transition ${isTechTheme ? 'text-accent/70 hover:text-accent' : 'text-text-muted hover:text-text-primary'}`}
+                    className={`px-1.5 py-0.5 transition text-text-muted hover:text-text-primary t-muted`}
                   >
                     {tr('Expandir')}
                   </button>
                   <span className="text-text-muted/50">|</span>
                   <button 
                     onClick={() => toggleExpandAll(false)}
-                    className={`px-1.5 py-0.5 transition ${isTechTheme ? 'text-accent/70 hover:text-accent' : 'text-text-muted hover:text-text-primary'}`}
+                    className={`px-1.5 py-0.5 transition text-text-muted hover:text-text-primary t-muted`}
                   >
                     {tr('Colapsar')}
                   </button>
@@ -356,7 +335,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 scrollbar-thin">
               {totalFilteredCount === 0 ? (
                 <div className="flex flex-col items-center justify-center h-64 text-center">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'text-accent/60 font-mono' : 'text-text-muted'}`}>
+                  <p className={`text-sm font-medium text-text-muted t-muted t-mono`}>
                     {tr('No se encontraron categorías que coincidan con la búsqueda.')}
                   </p>
                   {searchQuery && (
@@ -379,11 +358,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                     return (
                       <div 
                         key={groupName}
-                        className={`border transition-all duration-200 overflow-hidden ${
-                          isTechTheme 
-                            ? 'border-accent/30 bg-black/60 rounded-none' 
-                            : 'border-glass-border bg-glass rounded-2xl hover:border-accent/40'
-                        }`}
+                        className={`border transition-all duration-200 overflow-hidden border-glass-border bg-glass rounded-2xl hover:border-accent/40 t-sq t-line-30`}
                       >
                         {/* Cabecera del Acordeón (Categoría Principal) */}
                         <button
@@ -391,31 +366,23 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                           onClick={() => toggleGroup(groupName)}
                           className={`w-full flex items-center justify-between p-3.5 text-left transition-colors select-none ${
                             isExpanded
-                              ? isTechTheme
-                                ? 'bg-accent/15 border-b border-accent/30'
-                                : 'bg-glass border-b border-glass-border'
-                              : isTechTheme
-                                ? 'hover:bg-accent/10'
-                                : 'hover:bg-glass'
+                              ? 'bg-glass border-b border-glass-border t-line-30'
+                              : 'hover:bg-glass'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="text-xl flex-shrink-0">{mainIcon}</span>
                             <div className="min-w-0">
-                              <h3 className={`font-bold text-sm truncate ${
-                                isTechTheme ? 'text-accent font-mono' : 'text-text-primary font-syne'
-                              }`}>
+                              <h3 className={`font-bold text-sm truncate t-hi t-mono t-syne`}>
                                 {groupName}
                               </h3>
-                              <span className={`text-[10px] ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+                              <span className={`text-[10px] text-text-muted t-muted`}>
                                 {subcats.length === 1 ? tr('1 subcategoría') : tr('{n} subcategorías', { n: subcats.length })}
                               </span>
                             </div>
                           </div>
 
-                          <div className={`p-1 rounded-lg transition-transform ${
-                            isTechTheme ? 'text-accent' : 'text-text-secondary'
-                          }`}>
+                          <div className={`p-1 rounded-lg transition-transform t-hi2`}>
                             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                           </div>
                         </button>
@@ -424,45 +391,32 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         {isExpanded && (
                           <div className="p-3 space-y-2 max-h-[380px] overflow-y-auto scrollbar-thin">
                             {subcats.length === 0 ? (
-                              <p className={`text-center text-xs py-4 ${isTechTheme ? 'text-accent/40' : 'text-text-muted'}`}>
+                              <p className={`text-center text-xs py-4 text-text-muted t-muted`}>
                                 {tr('Sin subcategorías en esta sección.')}
                               </p>
                             ) : (
                               subcats.map((cat, i) => (
                                 <div 
                                   key={cat.id || `base-${i}`}
-                                  className={`flex items-center justify-between p-2.5 border transition-all ${
-                                    isTechTheme 
-                                      ? 'bg-black border-accent/20 hover:border-accent/50' 
-                                      : 'bg-glass/80 border-glass-border hover:border-accent/40 rounded-xl'
-                                  }`}
+                                  className={`flex items-center justify-between p-2.5 border transition-all bg-glass/80 border-glass-border hover:border-accent/40 rounded-xl t-sq t-line`}
                                 >
                                   {/* Info Subcategoría */}
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                                     <div 
-                                      className={`w-8 h-8 flex-shrink-0 flex items-center justify-center text-base ${
-                                        isTechTheme ? 'border border-accent/30 bg-accent/10' : 'rounded-xl'
-                                      }`}
+                                      className={`w-8 h-8 flex-shrink-0 flex items-center justify-center text-base rounded-xl t-sq`}
                                       style={{ 
-                                        backgroundColor: !isTechTheme ? `${cat.color}20` : undefined, 
-                                        color: cat.color,
-                                        borderColor: isTechTheme ? `${cat.color}40` : undefined
+                                        backgroundColor: `${cat.color}20`, 
+                                        color: cat.color
                                       }}
                                     >
                                       <CategoryIcon icon={cat.icon} label={cat.label} className="w-4.5 h-4.5" />
                                     </div>
                                     
                                     <div className="min-w-0 flex-1">
-                                      <p className={`font-semibold text-xs leading-tight break-words ${
-                                        isTechTheme ? 'font-mono text-accent uppercase' : 'text-text-primary'
-                                      }`}>
+                                      <p className={`font-semibold text-xs leading-tight break-words t-hi t-mono t-up`}>
                                         {cat.label}
                                       </p>
-                                      <span className={`inline-block mt-0.5 text-[8px] px-1.5 py-0.2 font-mono ${
-                                        isTechTheme 
-                                          ? 'text-accent/60 border border-accent/30' 
-                                          : 'text-text-muted border border-glass-border rounded'
-                                      }`}>
+                                      <span className={`inline-block mt-0.5 text-[8px] px-1.5 py-0.2 font-mono text-text-muted border border-glass-border rounded t-sq t-muted`}>
                                         {cat.isCustom ? tr('PERSONALIZADA') : tr('POR DEFECTO')}
                                       </span>
                                     </div>
@@ -475,9 +429,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                                         <button 
                                           onClick={() => handleEdit(cat)} 
                                           title={tr('Editar')}
-                                          className={`p-1.5 rounded-lg transition ${
-                                            isTechTheme ? 'text-accent/70 hover:text-accent hover:bg-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-glass'
-                                          }`}
+                                          className={`p-1.5 rounded-lg transition text-text-secondary hover:text-text-primary hover:bg-glass t-muted`}
                                         >
                                           <Edit2 className="w-3.5 h-3.5" />
                                         </button>
@@ -511,25 +463,21 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
           <div className="flex-1 overflow-y-auto p-6 sm:p-8">
             <form onSubmit={handleSubmit} className="max-w-2xl mx-auto space-y-6">
               <div>
-                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`}>
+                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider t-hi2`}>
                   {tr('Nombre de la Categoría')}
                 </label>
                 <input autoComplete="off"
                   type="text"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  className={`w-full px-4 py-3 text-sm focus:outline-none transition-colors ${
-                    isTechTheme 
-                      ? 'bg-black border border-accent/40 text-accent focus:border-accent font-mono' 
-                      : 'bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent'
-                  }`}
+                  className={`w-full px-4 py-3 text-sm focus:outline-none transition-colors bg-glass border border-glass-border rounded-xl text-text-primary placeholder:text-text-muted focus:border-accent t-sq t-line-40 t-acc t-deep t-mono`}
                   placeholder={tr('Ej. Comida para la mascota, Streaming, Gimnasio')}
                   required
                 />
               </div>
 
               <div>
-                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`}>
+                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider t-hi2`}>
                   {tr('Color Representativo')}
                 </label>
                 <div className="flex flex-wrap gap-2.5 p-3 border border-glass-border rounded-2xl bg-glass">
@@ -538,11 +486,9 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                       key={c}
                       type="button"
                       onClick={() => setColor(c)}
-                      className={`w-9 h-9 transition-transform flex items-center justify-center ${
-                        !isTechTheme && 'rounded-full'
-                      } ${
+                      className={`w-9 h-9 transition-transform flex items-center justify-center rounded-full t-sq ${
                         color === c 
-                          ? (isTechTheme ? 'scale-110 ring-2 ring-accent ring-offset-2 ring-offset-black' : 'scale-110 ring-2 ring-text-primary ring-offset-2 ring-offset-transparent') 
+                          ? 'scale-110 ring-2 ring-text-primary ring-offset-2 ring-offset-transparent' 
                           : 'hover:scale-110 opacity-80 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: c }}
@@ -554,7 +500,7 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
               </div>
 
               <div>
-                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider ${isTechTheme ? 'text-accent' : 'text-text-secondary'}`}>
+                <label className={`block text-xs font-semibold mb-2 uppercase tracking-wider t-hi2`}>
                   {tr('Seleccionar Icono')}
                 </label>
                 
@@ -568,8 +514,8 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         onClick={() => setActiveTab(tab as any)}
                         className={`px-3 py-2 text-left text-xs font-bold transition-all truncate whitespace-nowrap ${
                           activeTab === tab
-                            ? (isTechTheme ? 'text-black bg-accent' : 'text-accent bg-accent/10 rounded-lg')
-                            : (isTechTheme ? 'text-accent/60 hover:text-accent hover:bg-accent/5' : 'text-text-muted hover:text-text-primary hover:bg-glass rounded-lg')
+                            ? 'text-accent bg-accent/10 rounded-lg t-sq t-solid'
+                            : 'text-text-muted hover:text-text-primary hover:bg-glass rounded-lg t-sq t-muted'
                         }`}
                       >
                         {tab}
@@ -584,10 +530,10 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                         key={i}
                         type="button"
                         onClick={() => setIcon(i)}
-                        className={`aspect-square flex items-center justify-center text-xl transition-all ${!isTechTheme && 'rounded-xl'} ${
+                        className={`aspect-square flex items-center justify-center text-xl transition-all rounded-xl t-sq ${
                           icon === i 
-                            ? (isTechTheme ? 'bg-accent/30 border-2 border-accent scale-105' : 'bg-accent/20 border-2 border-accent scale-105') 
-                            : (isTechTheme ? 'bg-white/5 hover:bg-accent/10 hover:border hover:border-accent/40' : 'bg-glass hover:bg-accent/10')
+                            ? 'bg-accent/20 border-2 border-accent scale-105' 
+                            : 'bg-glass hover:bg-accent/10'
                         }`}
                       >
                         <CategoryIcon icon={i} label={i} className="w-6 h-6" />
@@ -602,22 +548,14 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
                 <button
                   type="button"
                   onClick={() => setView('list')}
-                  className={`flex-1 py-3.5 font-bold transition-all ${
-                    isTechTheme
-                      ? 'border border-white/30 text-white hover:bg-white/10 uppercase tracking-wide'
-                      : 'bg-glass border border-glass-border text-text-primary rounded-xl hover:border-accent/50'
-                  }`}
+                  className={`flex-1 py-3.5 font-bold transition-all bg-glass border border-glass-border text-text-primary rounded-xl hover:border-accent/50 t-sq t-up t-wide`}
                 >
                   {tr('Cancelar')}
                 </button>
                 <button
                   type="submit"
                   disabled={loading || !label.trim()}
-                  className={`flex-1 py-3.5 font-bold transition-all disabled:opacity-50 shadow-lg ${
-                    isTechTheme
-                      ? 'bg-accent text-black hover:bg-accent/80 uppercase tracking-wide'
-                      : 'bg-accent text-white rounded-xl hover:bg-accent/90 shadow-accent/30'
-                  }`}
+                  className={`flex-1 py-3.5 font-bold transition-all disabled:opacity-50 shadow-lg bg-accent text-white rounded-xl hover:bg-accent/90 shadow-accent/30 t-sq t-solid t-wide`}
                 >
                   {loading ? tr('Guardando...') : (editingId ? tr('Actualizar Categoría') : tr('Guardar Categoría'))}
                 </button>

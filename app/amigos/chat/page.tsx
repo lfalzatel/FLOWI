@@ -14,7 +14,6 @@ import { blockUser, reportUser, unblockUser } from '@/lib/chatSafety';
 import { ChatLockGate, ChatOptionsSheet } from '@/components/chat/ChatExtras';
 import { db } from '@/lib/firebase';
 import { currentLocale, tr } from '@/lib/i18n';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useFriends } from '@/components/FriendsProvider';
 import { useChats } from '@/components/ChatsProvider';
@@ -42,14 +41,10 @@ function ChatRouter() {
   return biz ? <BizConversation chatId={biz} debtId={params.get('d')} /> : peer ? <Conversation peerUid={peer} /> : <ChatList />;
 }
 
-const useIsTech = () => {
-  const { theme } = useTheme();
-  return theme === 'cyberpunk' || theme === 'kiloCode';
-};
 
-function GuestNotice({ isTech }: { isTech: boolean }) {
+function GuestNotice() {
   return (
-    <div className={`glass-card glass-static p-6 text-center space-y-2 ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+    <div className={`glass-card glass-static p-6 text-center space-y-2 rounded-2xl t-sq`}>
       <Users className="w-10 h-10 text-accent/50 mx-auto" />
       <p className="text-sm text-text-primary font-semibold">{tr('Para chatear con amigos necesitas una cuenta')}</p>
       <p className="text-xs text-text-muted">{tr('Vincula tu cuenta de Google desde Amigos.')}</p>
@@ -69,7 +64,7 @@ function timeLabel(ms: number) {
 }
 
 // ── Chats de Soporte FLOWI (fuera de la lista de amigos) ──
-function SupportChats({ uid, isAdmin, box, isTech }: { uid: string; isAdmin: boolean; box: string; isTech: boolean }) {
+function SupportChats({ uid, isAdmin, box }: { uid: string; isAdmin: boolean; box: string }) {
   const { chats } = useChats();
   const { friends } = useFriends();
   const list = useMemo(() => chats
@@ -96,7 +91,7 @@ function SupportChats({ uid, isAdmin, box, isTech }: { uid: string; isAdmin: boo
           return (
             <li key={c.id}>
               <Link href={`/amigos/chat?u=${peer}`} className="flex items-center gap-3 py-3">
-                <Avatar p={p} isTech={isTech} />
+                <Avatar p={p} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline gap-2">
                     <p className={`text-sm truncate flex-1 ${unread ? 'font-bold' : 'font-semibold'} text-text-primary`}>{p.name}</p>
@@ -118,7 +113,6 @@ function SupportChats({ uid, isAdmin, box, isTech }: { uid: string; isAdmin: boo
 
 // ── Lista de conversaciones ──
 function ChatList() {
-  const isTech = useIsTech();
   const { user, profile } = useAuth();
   const { friends, ready } = useFriends();
   const { chats, unavailable, blocked } = useChats();
@@ -127,7 +121,7 @@ function ChatList() {
   const [q, setQ] = useState('');
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const uid = user?.uid || '';
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
 
   // Primero los amigos con conversación (la más reciente arriba), luego el resto por nombre
   const rows = useMemo(() => {
@@ -145,19 +139,19 @@ function ChatList() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/amigos" aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/amigos" aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div className="min-w-0">
-            <h1 className={`text-xl sm:text-2xl font-bold leading-tight truncate ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Chat')}</h1>
+            <h1 className={`text-xl sm:text-2xl font-bold leading-tight truncate t-title t-wide`}>{tr('Chat')}</h1>
             <p className="text-xs text-text-muted">{tr('Habla con tus amigos de FLOWI. Solo ustedes dos ven los mensajes.')}</p>
           </div>
           <PageTourButton id="chat" className="ml-auto shrink-0" />
         </div>
 
-        {user?.isAnonymous ? <GuestNotice isTech={isTech} /> : (
+        {user?.isAnonymous ? <GuestNotice /> : (
           <>
             {unavailable && (
               <p className={`p-3 text-xs text-amber-300 border border-amber-400/40 bg-amber-400/10 ${box}`}>
@@ -166,7 +160,7 @@ function ChatList() {
             )}
             {/* Buscador de chats */}
             {friends.length > 0 && (
-              <div data-tour="chat-search" className={`flex items-center gap-2 px-3 py-2.5 bg-glass border ${isTech ? 'rounded-none border-accent/30' : 'rounded-2xl border-glass-border'}`}>
+              <div data-tour="chat-search" className={`flex items-center gap-2 px-3 py-2.5 bg-glass border rounded-2xl t-sq t-line-30`}>
                 <Search className="w-4 h-4 text-text-muted shrink-0" />
                 <input autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Buscar un chat')}
                        aria-label={tr('Buscar un chat')} className="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder-text-muted focus:outline-none" />
@@ -201,7 +195,7 @@ function ChatList() {
               </section>
             )}
             {/* Soporte FLOWI: conversaciones que abrió un administrador (aunque no sean amigos) */}
-            <SupportChats uid={uid} isAdmin={profile?.role === 'admin'} box={box} isTech={isTech} />
+            <SupportChats uid={uid} isAdmin={profile?.role === 'admin'} box={box} />
             {!ready ? (
               <div className="flex justify-center py-6"><div className="w-6 h-6 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>
             ) : q && !rows.length ? (
@@ -214,7 +208,7 @@ function ChatList() {
                   return (
                     <li key={f.uid}>
                       <Link href={`/amigos/chat?u=${f.uid}`} className="flex items-center gap-3 py-3">
-                        <Avatar p={f} isTech={isTech} />
+                        <Avatar p={f} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-baseline gap-2">
                             <p className={`text-sm truncate flex-1 ${unread ? 'font-bold text-text-primary' : 'font-semibold text-text-primary'}`}>{f.name}</p>
@@ -253,9 +247,6 @@ function ChatList() {
 
 // ── Conversación con un amigo ──
 function Conversation({ peerUid }: { peerUid: string }) {
-  const isTech = useIsTech();
-  const { theme } = useTheme();
-  const isLight = theme === 'light' || theme === 'nova';
   const { user, profile: myProfile } = useAuth();
   const { friends, ready } = useFriends();
   const { chats, blocked } = useChats();
@@ -397,7 +388,7 @@ function Conversation({ peerUid }: { peerUid: string }) {
     } finally { setSending(false); }
   };
 
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
   const canWrite = (!!friend || isSupport || amAdmin) && !isBlocked;
 
   return (
@@ -405,20 +396,20 @@ function Conversation({ peerUid }: { peerUid: string }) {
     <Header />
     <div className="fixed inset-x-0 flex flex-col"
          style={view ? { top: view.top + view.header, height: Math.max(200, view.h - view.header) } : { top: 64, height: 'calc(100dvh - 64px)' }}>
-      <main className={`relative flex-1 min-h-0 max-w-2xl mx-auto w-full px-4 pt-2 flex flex-col ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 min-h-0 max-w-2xl mx-auto w-full px-4 pt-2 flex flex-col t-mono`}>
         <div className="shrink-0 flex items-center gap-3 mb-3">
-          <Link href="/amigos/chat" aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/amigos/chat" aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
-          <Avatar p={person} isTech={isTech} />
+          <Avatar p={person} />
           <div className="min-w-0">
-            <h1 className={`text-base font-bold leading-tight truncate ${isTech ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{person.name}</h1>
+            <h1 className={`text-base font-bold leading-tight truncate t-title`}>{person.name}</h1>
             {supportView ? <p className="text-[11px] text-accent truncate">{tr('Equipo de FLOWI')}</p>
               : person.username && <p className="text-[11px] text-text-muted truncate">@{person.username}{amAdmin && (isSupport || !friend) ? ` · ${tr('Soporte')}` : ''}</p>}
           </div>
           {!user?.isAnonymous && !hidden && (
             <button type="button" onClick={() => setShowOptions(true)} aria-label={tr('Opciones del chat')}
-                    className={`ml-auto p-2 -mr-2 shrink-0 text-text-secondary hover:text-accent ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                    className={`ml-auto p-2 -mr-2 shrink-0 text-text-secondary hover:text-accent rounded-full t-sq`}>
               <MoreVertical className="w-5 h-5" />
             </button>
           )}
@@ -429,8 +420,8 @@ function Conversation({ peerUid }: { peerUid: string }) {
           </button>
         )}
 
-        {user?.isAnonymous ? <GuestNotice isTech={isTech} /> : hidden ? (
-          <div className="flex-1 min-h-0 overflow-y-auto"><ChatLockGate uid={uid} name={person.name} isTech={isTech} onUnlock={() => setUnlocked(true)} /></div>
+        {user?.isAnonymous ? <GuestNotice /> : hidden ? (
+          <div className="flex-1 min-h-0 overflow-y-auto"><ChatLockGate uid={uid} name={person.name} onUnlock={() => setUnlocked(true)} /></div>
         ) : (
           <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4" aria-live="polite">
           {/* Los mensajes se apilan desde abajo, junto a la barra para escribir */}
@@ -468,26 +459,26 @@ function Conversation({ peerUid }: { peerUid: string }) {
                   <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                     <div onClick={mine && canWrite ? () => setSelected(s => (s === m.id ? null : m.id)) : undefined}
                          role={mine && canWrite ? 'button' : undefined} aria-label={mine && canWrite ? tr('Opciones del mensaje') : undefined}
-                         className={`max-w-[80%] px-3 py-2 text-sm whitespace-pre-wrap break-words ${mine && canWrite ? 'cursor-pointer select-none' : ''} ${editing?.id === m.id || selected === m.id ? 'ring-2 ring-accent/50' : ''} ${isTech ? 'rounded-none' : 'rounded-2xl'} ${mine
-                      ? `bg-accent ${isLight ? 'text-white' : 'text-black'} ${isTech ? '' : 'rounded-br-md'}`
-                      : `glass-card glass-static text-text-primary ${isTech ? '' : 'rounded-bl-md'}`}`}>
+                         className={`max-w-[80%] px-3 py-2 text-sm whitespace-pre-wrap break-words ${mine && canWrite ? 'cursor-pointer select-none' : ''} ${editing?.id === m.id || selected === m.id ? 'ring-2 ring-accent/50' : ''} rounded-2xl t-sq ${mine
+                      ? `bg-accent t-on-accent rounded-br-md t-sq`
+                      : `glass-card glass-static text-text-primary rounded-bl-md t-sq`}`}>
                       {isChatImage(m.image) && (
                         <img src={m.image} alt={tr('Foto')} onClick={e => { e.stopPropagation(); setZoom(m.image!); }}
-                             className={`max-h-64 w-auto mb-1 cursor-zoom-in ${isTech ? 'rounded-none' : 'rounded-xl'}`} />
+                             className={`max-h-64 w-auto mb-1 cursor-zoom-in rounded-xl t-sq`} />
                       )}
                       {m.text}
                       <span className={`block text-[9px] mt-0.5 text-right ${mine ? 'opacity-70' : 'text-text-muted'}`}>{m.editedAt ? `${tr('Editado')} · ` : ''}{t ? new Date(t).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' }) : ''}</span>
                     </div>
                     {selected === m.id && (
-                      <div className={`mt-1 flex gap-1 p-1 glass-dropdown border border-glass-border/50 shadow-lg animate-slide-down ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                      <div className={`mt-1 flex gap-1 p-1 glass-dropdown border border-glass-border/50 shadow-lg animate-slide-down rounded-xl t-sq`}>
 {!m.image && (
                         <button type="button" onClick={() => startEdit(m)}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-glass ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-glass rounded-lg t-sq`}>
                           <Pencil className="w-3.5 h-3.5" /> {tr('Editar')}
                         </button>
                         )}
                         <button type="button" onClick={() => { setSelected(null); setToDelete(m); }}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-400/10 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-400/10 rounded-lg t-sq`}>
                           <Trash2 className="w-3.5 h-3.5" /> {tr('Eliminar')}
                         </button>
                       </div>
@@ -536,7 +527,7 @@ function Conversation({ peerUid }: { peerUid: string }) {
                   <>
                     <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
                     <button type="button" aria-label={tr('Enviar foto')} onClick={() => fileRef.current?.click()} disabled={!canWrite}
-                            className={`w-11 h-11 shrink-0 flex items-center justify-center border border-glass-border text-accent disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-full'}`}><ImagePlus className="w-5 h-5" /></button>
+                            className={`w-11 h-11 shrink-0 flex items-center justify-center border border-glass-border text-accent disabled:opacity-40 rounded-full t-sq`}><ImagePlus className="w-5 h-5" /></button>
                   </>
                 )}
                 <textarea ref={inputRef} value={text} onChange={e => setText(e.target.value.slice(0, MAX_CHAT_TEXT))} rows={1}
@@ -544,7 +535,7 @@ function Conversation({ peerUid }: { peerUid: string }) {
                           placeholder={tr('Escribe un mensaje…')} aria-label={tr('Mensaje')}
                           className={`flex-1 min-w-0 max-h-32 resize-none px-3 py-2.5 bg-glass border border-glass-border text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent/60 ${box}`} />
                 <button type="submit" disabled={(!text.trim() && !photo) || sending || !canWrite} aria-label={editing ? tr('Guardar cambio') : tr('Enviar')}
-                        className={`w-11 h-11 shrink-0 flex items-center justify-center bg-gradient-to-br from-accent to-accent-dim ${isLight ? 'text-white' : 'text-black'} disabled:opacity-40 ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                        className={`w-11 h-11 shrink-0 flex items-center justify-center bg-gradient-to-br from-accent to-accent-dim t-on-accent disabled:opacity-40 rounded-full t-sq`}>
                   {editing ? <Check className="w-5 h-5" /> : <Send className="w-5 h-5" />}
                 </button>
               </form>
@@ -573,7 +564,7 @@ function Conversation({ peerUid }: { peerUid: string }) {
         onCancel={() => setAskClear(false)} />
 
       {showOptions && uid && (
-        <ChatOptionsSheet uid={uid} peerName={person.name} locked={isLocked} ttl={ttl} blocked={isBlocked} isTech={isTech} onClose={() => setShowOptions(false)}
+        <ChatOptionsSheet uid={uid} peerName={person.name} locked={isLocked} ttl={ttl} blocked={isBlocked} onClose={() => setShowOptions(false)}
           onClear={chat ? () => { setShowOptions(false); setAskClear(true); } : undefined}
           onBlock={async (v) => { if (v) await blockUser(uid, peerUid); else await unblockUser(uid, peerUid); setShowOptions(false); }}
           onReport={async (reason, details, alsoBlock) => {

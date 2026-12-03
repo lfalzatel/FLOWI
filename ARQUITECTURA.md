@@ -111,7 +111,8 @@ autorización del dueño.
     `recordatorios` usan `useThemeKind()` solo para sus textos tech («SEARCH_QUERY >», «>_ TÍTULO»).
   - Lote 12 listo: `servicios/cuentas`, `servicios/negocio`, `AccountModals` (su `useStyles()` ya no devuelve
     `theme`/`isTech`).
-  - Faltan ~32 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 13 listo: `amigos/chat` (se quitó el hook `useIsTech`) y `ManageCategoriesModal`.
+  - Faltan ~30 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
