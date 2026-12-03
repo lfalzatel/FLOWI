@@ -51,7 +51,7 @@ const CFG_TOUR: Record<CfgKey, PageTourId> = {
 export default function ConfigPage() {
   const router = useRouter();
   const { t, lang, setLang } = useT();
-  const { isTech: isTechTheme } = useThemeKind(); // textos tech («MI_PERFIL»…) y piezas aún sin migrar
+  const { isTech: isTechTheme } = useThemeKind(); // textos tech («MI_PERFIL»…) y AiAssistantSettings
   const { user, profile, loading: authLoading } = useAuth();
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -481,7 +481,7 @@ export default function ConfigPage() {
           
           {openSections.cuenta && (
             <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
-            <button data-tour="set-perfil" onClick={() => setIsProfileModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
+            <button data-tour="set-perfil" onClick={() => setIsProfileModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-glass transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-accent/10 t-sq`}>
                   <User className={`w-4 h-4 text-accent`} />
@@ -494,7 +494,7 @@ export default function ConfigPage() {
               <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </button>
 
-            <a data-tour="set-tutorial" href="/?tour=1" className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
+            <a data-tour="set-tutorial" href="/?tour=1" className={`w-full flex items-center justify-between p-4 hover:bg-glass transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-accent/10 t-sq`}>
                   <Compass className="w-4 h-4 text-accent" />
@@ -519,7 +519,7 @@ export default function ConfigPage() {
               </div>
               <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider bg-glass-strong text-text-muted t-mono`}>{tr('Pronto')}</span>
             </div>
-            <div className="w-full flex items-center justify-between p-4 bg-white/[0.01]">
+            <div className="w-full flex items-center justify-between p-4">
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-purple-500/10 t-sq`}>
                   <Shield className="w-4 h-4 text-purple-400" />
@@ -606,13 +606,13 @@ export default function ConfigPage() {
               </button>
             </div>
 
-            <NotificationTest isTechTheme={isTechTheme} />
+            <NotificationTest />
 
             {/* Tono de Alerta de Notificación (Abre Modal) */}
             <button data-tour="set-noti-tono" 
               onClick={() => setSoundModalAction('notification')}
               disabled={!notificationsEnabled}
-              className={`w-full flex items-center justify-between p-4 transition-colors ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : 'hover:bg-white/[0.02]'}`}
+              className={`w-full flex items-center justify-between p-4 transition-colors ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : 'hover:bg-glass'}`}
             >
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
@@ -629,7 +629,7 @@ export default function ConfigPage() {
           )}
         </section>
 
-        <AppLockSettings isTechTheme={isTechTheme} open={openSections.seguridad} onToggle={() => toggleSection('seguridad')} />
+        <AppLockSettings open={openSections.seguridad} onToggle={() => toggleSection('seguridad')} />
 
         {/* 1.8 SECCIÓN DEDICADA: Sonidos y Animaciones (Organizada en Acordeones) */}
         <section className="space-y-3" data-tour="cfg-sonidos">
@@ -652,7 +652,7 @@ export default function ConfigPage() {
                 <button data-tour="set-son-acciones" 
                   onClick={() => toggleSoundSubSection('acciones')}
                   className={`w-full flex items-center justify-between p-4 text-left transition-colors ${
-                    openSoundSubSections.acciones ? 'bg-white/5 border-b border-white/10' : 'hover:bg-white/[0.02]'
+                    openSoundSubSections.acciones ? 'bg-glass border-b border-glass-border' : 'hover:bg-glass'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -668,10 +668,10 @@ export default function ConfigPage() {
                 </button>
 
                 {openSoundSubSections.acciones && (
-                  <div className="divide-y divide-white/5 bg-black/20">
+                  <div className="divide-y divide-glass-border bg-glass">
                     <button 
                       onClick={() => setSoundModalAction('ingreso')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
                     >
                       <div>
                         <p className={`text-xs font-bold text-emerald-400 t-mono t-up`}>{tr('Ingresos y Abonos')}</p>
@@ -682,7 +682,7 @@ export default function ConfigPage() {
 
                     <button 
                       onClick={() => setSoundModalAction('gasto')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
                     >
                       <div>
                         <p className={`text-xs font-bold text-rose-400 t-mono t-up`}>{tr('Gastos')}</p>
@@ -693,7 +693,7 @@ export default function ConfigPage() {
 
                     <button 
                       onClick={() => setSoundModalAction('edicion')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
                     >
                       <div>
                         <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Ediciones')}</p>
@@ -704,7 +704,7 @@ export default function ConfigPage() {
 
                     <button 
                       onClick={() => setSoundModalAction('eliminacion')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
                     >
                       <div>
                         <p className={`text-xs font-bold text-red-400 t-mono t-up`}>{tr('Eliminaciones')}</p>
@@ -723,7 +723,7 @@ export default function ConfigPage() {
                 <button data-tour="set-son-nav" 
                   onClick={() => toggleSoundSubSection('navegacion')}
                   className={`w-full flex items-center justify-between p-4 text-left transition-colors ${
-                    openSoundSubSections.navegacion ? 'bg-white/5 border-b border-white/10' : 'hover:bg-white/[0.02]'
+                    openSoundSubSections.navegacion ? 'bg-glass border-b border-glass-border' : 'hover:bg-glass'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -739,10 +739,10 @@ export default function ConfigPage() {
                 </button>
 
                 {openSoundSubSections.navegacion && (
-                  <div className="divide-y divide-white/5 bg-black/20">
+                  <div className="divide-y divide-glass-border bg-glass">
                     <button 
                       onClick={() => setSoundModalAction('ui_nav')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
                     >
                       <div>
                         <p className={`text-xs font-bold text-cyan-400 t-mono t-up`}>Menú Inferior & Navegación (PAE)</p>
@@ -753,7 +753,7 @@ export default function ConfigPage() {
 
                     <button 
                       onClick={() => setSoundModalAction('particles')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
                     >
                       <div>
                         <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Partículas Voladoras')}</p>
@@ -772,7 +772,7 @@ export default function ConfigPage() {
                 <button data-tour="set-son-anim" 
                   onClick={() => toggleSoundSubSection('animaciones')}
                   className={`w-full flex items-center justify-between p-4 text-left transition-colors ${
-                    openSoundSubSections.animaciones ? 'bg-white/5 border-b border-white/10' : 'hover:bg-white/[0.02]'
+                    openSoundSubSections.animaciones ? 'bg-glass border-b border-glass-border' : 'hover:bg-glass'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -788,9 +788,9 @@ export default function ConfigPage() {
                 </button>
 
                 {openSoundSubSections.animaciones && (
-                  <div className="p-4 space-y-3 bg-black/20 border-t border-white/5">
+                  <div className="p-4 space-y-3 bg-glass border-t border-glass-border">
                     {/* Toggle Tarjeta 3D Central */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
                       <div className="text-left pr-2">
                         <p className={`text-xs font-bold t-hi t-mono t-up`}>Tarjeta 3D Central (Power Card)</p>
                         <p className="text-[10px] text-text-muted">{tr('Efecto 3D holográfico en la tarjeta principal')}</p>
@@ -804,7 +804,7 @@ export default function ConfigPage() {
                     </div>
 
                     {/* Toggle Celebración y Confeti 🎉 */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
                       <div className="text-left pr-2">
                         <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Celebración y Confeti 🎉')}</p>
                         <p className="text-[10px] text-text-muted">{tr('Lluvia de confeti al guardar registros')}</p>
@@ -818,7 +818,7 @@ export default function ConfigPage() {
                     </div>
 
                     {/* Toggle Explosión de Partículas ✨ */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
                       <div className="text-left pr-2">
                         <p className={`text-xs font-bold text-cyan-400 t-mono t-up`}>{tr('Explosión de Partículas ✨')}</p>
                         <p className="text-[10px] text-text-muted">{tr('Trayectoria voladora hacia el menú y saldo')}</p>
@@ -832,7 +832,7 @@ export default function ConfigPage() {
                     </div>
 
                     {/* Toggle Voz Hablada de Confirmación 🔊 */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
                       <div className="text-left pr-2">
                         <p className={`text-xs font-bold text-emerald-400 t-mono t-up`}>{tr('Voz Hablada de Confirmación 🔊')}</p>
                         <p className="text-[10px] text-text-muted">{tr('Respuesta por voz al procesar comandos')}</p>
@@ -863,7 +863,7 @@ export default function ConfigPage() {
 
           {openSections.gestion && (
             <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
-            <button data-tour="set-cat-gestionar" onClick={() => setIsCategoriesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
+            <button data-tour="set-cat-gestionar" onClick={() => setIsCategoriesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-glass transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
                   <PieChart className="w-4 h-4 text-[var(--yellow)]" />
@@ -879,7 +879,7 @@ export default function ConfigPage() {
             {/* Admin only: Manage Users */}
             {profile?.role === 'admin' && (
               <>
-                <button onClick={() => setIsUsersModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
+                <button onClick={() => setIsUsersModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-glass transition-colors border-b t-line-15`}>
                   <div className="flex items-center gap-3">
                     <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-red-500/10 t-sq`}>
                       <Shield className="w-4 h-4 text-red-500" />
@@ -895,7 +895,7 @@ export default function ConfigPage() {
                 <button data-tour="set-cat-restaurar" 
                   onClick={handleRestoreBaseCategories} 
                   disabled={restoring}
-                  className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b disabled:opacity-50 t-line-15`}
+                  className={`w-full flex items-center justify-between p-4 hover:bg-glass transition-colors border-b disabled:opacity-50 t-line-15`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-cyan-500/10 t-sq`}>
@@ -930,7 +930,7 @@ export default function ConfigPage() {
             <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
             
             {/* Botón de Temas */}
-            <button data-tour="set-temas" onClick={() => setIsThemesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
+            <button data-tour="set-temas" onClick={() => setIsThemesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-glass transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-pink-500/10 t-sq`}>
                   <Palette className="w-4 h-4 text-pink-400" />
@@ -1000,7 +1000,7 @@ export default function ConfigPage() {
 
           {openSections.finanzas && (
             <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
-            <button data-tour="set-presupuesto" onClick={() => setIsBudgetModalOpen(true)} className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/[0.02] transition-colors t-line-15`}>
+            <button data-tour="set-presupuesto" onClick={() => setIsBudgetModalOpen(true)} className={`w-full flex items-center justify-between p-4 border-b hover:bg-glass transition-colors t-line-15`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-accent/10 t-sq`}>
                   <Wallet className="w-4 h-4 text-accent" />
@@ -1080,7 +1080,7 @@ export default function ConfigPage() {
           {openSections.privacidad && (
             <div className={`overflow-hidden transition-all glass-card border-red-500/20 rounded-2xl animate-fade-in t-sq`}>
             <button data-tour="set-legal" type="button" onClick={() => { try { sessionStorage.setItem(LEGAL_RETURN, String(Date.now())); } catch { /* nada */ } router.push('/legal'); }}
-                    className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/5 transition-colors t-line-15`}>
+                    className={`w-full flex items-center justify-between p-4 border-b hover:bg-glass transition-colors t-line-15`}>
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/10 t-sq`}>
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />

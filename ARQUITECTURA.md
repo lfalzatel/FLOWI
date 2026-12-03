@@ -126,7 +126,10 @@ autorización del dueño.
     títulos de cada fila ahora son todos del color de acento (antes cada uno tenía su color). Queda para el lote 20:
     los blancos/negros fijos (`hover:bg-white/5`, `bg-black/20`…) y pasar `isTech` a `NotificationTest`,
     `AppLockSettings` y `AiAssistantSettings` hasta migrarlos.
-  - Faltan ~27 archivos. No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+  - Lote 20 listo: `configuracion/page` sin blancos/negros fijos (ahora `bg-glass`, `border-glass-border`),
+    `NotificationTest` y `AppLockSettings` (su `isTechTheme` queda `@deprecated`). `AiAssistantSettings` queda para
+    después: es del asistente de voz.
+  - Faltan ~25 archivos. No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.

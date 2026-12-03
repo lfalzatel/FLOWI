@@ -11,7 +11,7 @@ import { testPush, PushTestResult } from '@/lib/push';
 import { askForNotifications } from '@/lib/notifPrompt';
 
 // Botón "Enviarme una notificación de prueba": dice en qué paso falla (permiso, celular o servidor)
-export function NotificationTest({ isTechTheme }: { isTechTheme: boolean }) {
+export function NotificationTest(_props: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTechTheme?: boolean } = {}) {
   const { user, profile } = useAuth();
   const { push: pushInApp } = useInAppNotifications();
 
@@ -79,14 +79,14 @@ export function NotificationTest({ isTechTheme }: { isTechTheme: boolean }) {
   }
 
   return (
-    <div className={`p-4 border-b space-y-3 ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+    <div className={`p-4 border-b space-y-3 t-line-15`}>
       <button type="button" onClick={run} disabled={busy}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-colors disabled:opacity-60 ${isTechTheme ? 'rounded-none font-mono uppercase text-xs border-accent text-accent hover:bg-accent/10' : 'rounded-xl border-[var(--yellow)]/40 text-text-primary hover:bg-[var(--yellow)]/10'}`}>
+              className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-colors disabled:opacity-60 rounded-xl border-[var(--yellow)]/40 text-text-primary hover:bg-[var(--yellow)]/10 t-sq t-mono t-up t-edge t-acc`}>
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4 text-[var(--yellow)]" />}
         {tr('Enviarme una notificación de prueba')}
       </button>
       <button type="button" onClick={showSmartAlertSamples}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-colors ${isTechTheme ? 'rounded-none font-mono uppercase text-xs border-accent text-accent hover:bg-accent/10' : 'rounded-xl border-glass-border text-text-primary hover:bg-white/5'}`}>
+              className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-colors rounded-xl border-glass-border text-text-primary hover:bg-glass t-sq t-mono t-up t-edge t-acc`}>
         <PiggyBank className="w-4 h-4 text-accent" />
         {tr('Ver ejemplos de alertas de presupuesto')}
       </button>
@@ -95,7 +95,7 @@ export function NotificationTest({ isTechTheme }: { isTechTheme: boolean }) {
           <p className={text.ok ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>{text.msg}</p>
           {text.tips?.map(t => <p key={t} className="text-text-secondary">• {t}</p>)}
           {result?.step === 'server' && result.details && (
-            <p className="text-[10px] text-text-muted font-mono break-words pt-1 border-t border-white/10">Detalles: {result.details}</p>
+            <p className="text-[10px] text-text-muted font-mono break-words pt-1 border-t border-glass-border">Detalles: {result.details}</p>
           )}
           {result?.step === 'permission' && result.state !== 'unsupported' && (
             <button type="button" onClick={() => askForNotifications({ force: true })} className="text-accent underline">{tr('Cómo activarlas')}</button>
