@@ -41,4 +41,25 @@ s = C.getCommitments(claroNov, claroRems, [], now);
 eq('Claro: tres pendientes con su valor', s.pending.map(c => `${c.title}:${c.amount}`).sort(), ['Claro celular:55000', 'Claro hogar:90000', 'Claro panorama:70000']);
 s = C.getCommitments([...claroNov, g(55000, '2026-12-02', 'Internet', 'Claro celular')], claroRems, [], now);
 eq('Claro: pagado el celular, faltan dos', titles(s), ['Claro hogar', 'Claro panorama']);
+// Caso de Luis: un recordatorio "Arriendo"; la matrícula (UNADE) ya cubre el arriendo y luego se marca
+// como fijo otro arriendo distinto (transferencia a Viviana, 37.500): no debe reemplazar al primero
+const remA = { id: 'arrL', userId: 'u', title: 'Arriendo', category: 'Arriendo', type: 'monthly', dayOfMonth: 1, active: true, kind: 'payment' };
+const unade = g(1500000, '2026-12-01T09:00:00', 'Arriendo', 'Matrícula UNADE');
+const vivi = g(37500, '2026-12-08T18:00:00', 'Arriendo', 'Transferencia a Viviana');
+const prev = [g(1500000, '2026-11-01T12:00:00', 'Arriendo', 'Matrícula UNADE')];
+s = C.getCommitments([...prev, unade], [remA], [], now);
+eq('antes: el arriendo lo cubre la matrícula', s.paid.map(p => `${p.title}:${p.amount}`), ['Arriendo:1500000']);
+s = C.getCommitments([vivi, unade, ...prev], [remA], [], now); // como en la app: lo más reciente primero
+eq('después: el arriendo sigue cubierto por la matrícula', s.paid.find(p => p.key === 'r:arrL')?.amount, 1500000);
+eq('después: el de Viviana aparece aparte', s.paid.some(p => p.title === 'Transferencia a Viviana' && p.amount === 37500), true);
+eq('después: no lo toma como pago repetido', s.paid.every(p => !p.repeats), true);
+eq('después: nada pendiente', s.pending.length, 0);
+// Sin pago del mes pasado (recordatorio sin valor): se queda con el primero del mes, no con el último
+s = C.getCommitments([vivi, unade], [remA], [], now);
+eq('sin mes pasado: el arriendo es la matrícula', s.paid.find(p => p.key === 'r:arrL')?.amount, 1500000);
+eq('sin mes pasado: Viviana aparte', s.paid.some(p => p.title === 'Transferencia a Viviana'), true);
+// Un pago repetido de verdad (mismo valor) sí se avisa
+const dup = g(1500000, '2026-12-03', 'Arriendo', 'Arriendo');
+s = C.getCommitments([...prev, unade, dup], [remA], [], now);
+eq('repetido de verdad se avisa', !!s.paid.find(p => p.key === 'r:arrL')?.repeats, true);
 done();
