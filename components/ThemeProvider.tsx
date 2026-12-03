@@ -25,7 +25,7 @@ const ThemeContext = createContext<ThemeContextType>({
 // Color que FLOWI le da al celular para la barra de arriba (hora, batería) y la de navegación: el del
 // fondo de cada tema, para que se vean integradas (antes era el verde de la marca en todos los temas)
 const BAR_COLOR: Record<Theme, string> = {
-  glassmorphism: '#05202E', obsidiana: '#07080A', nova: '#F8F2E9', light: '#F8FAFC', carbon: '#121110',
+  glassmorphism: '#05202E', obsidiana: '#07080A', nova: '#ECE3D5', light: '#E8EBEF', carbon: '#121110',
   dark: '#0A0A0F', nebula: '#0A0618', cyberpunk: '#0A0A16', kiloCode: '#0A0A16',
 };
 function applyBarColor(t: Theme) {
