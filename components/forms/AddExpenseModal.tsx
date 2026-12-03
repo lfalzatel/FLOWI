@@ -44,7 +44,7 @@ import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { useFriends } from '@/components/FriendsProvider';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
 import { cleanExpr, displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
-import { CalendarDays, ChevronDown, Lock, Send } from 'lucide-react';
+import { CalendarDays, ChevronDown, Clock, Lock, Send } from 'lucide-react';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { useT, currentLocale, tr } from '@/lib/i18n';
@@ -794,12 +794,30 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             const odd = !isToday && !transactionToEdit;
             return (
               <div className="space-y-2 mt-3">{/* margen propio: dentro del fieldset "contents" no llega el espacio del contenedor */}
-                <button type="button" onClick={() => setShowDate(v => !v)} aria-expanded={showDate}
-                        className={`max-w-full flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
-                  <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{dayText} · {timeText}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 shrink-0 opacity-60 transition-transform ${showDate ? 'rotate-180' : ''}`} />
-                </button>
+                {/* Fecha y hora en dos botones a lo ancho (antes uno solo dejaba medio renglón vacío) */}
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <button type="button" onClick={() => setShowDate(v => !v)} aria-expanded={showDate}
+                          className={`min-w-0 flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
+                    <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate flex-1 text-left">{dayText}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 opacity-60 transition-transform ${showDate ? 'rotate-180' : ''}`} />
+                  </button>
+                  <button type="button" aria-label={tr('Hora')}
+                          onClick={() => {
+                            // Abre la hora directo (el reloj del celular), sin tener que buscarla abajo
+                            setShowDate(true);
+                            setTimeout(() => {
+                              const el = document.getElementById('tx-time') as HTMLInputElement | null;
+                              if (!el) return;
+                              el.focus();
+                              try { el.showPicker?.(); } catch { /* sin selector nativo */ }
+                            }, 60);
+                          }}
+                          className={`flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border border-glass-border text-text-secondary ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}>
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>{timeText}</span>
+                  </button>
+                </div>
                 {showDate && (
                   <div className="space-y-2">
                     <div className="flex gap-1.5">
