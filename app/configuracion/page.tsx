@@ -35,6 +35,7 @@ import {
   Calendar, PieChart, Download, Trash2, 
   FileText, Settings, Volume2, Smartphone, MessageSquare, Music, Compass, Languages } from 'lucide-react';
 import { useT, tr, trTech, LANGS, LANG_NAMES } from '@/lib/i18n';
+import { previewRankAward } from '@/components/ranking/RankAwardCelebration';
 
 // Título y tutorial de cada sección de Configuración
 const CFG_TITLE: Record<CfgKey, string> = {
@@ -643,6 +644,18 @@ export default function ConfigPage() {
 
           {openSections.sonidos && (
             <div className="space-y-3 animate-fade-in">
+              {/* Probador del premio del ranking (oro, plata y bronce) */}
+              <div className={`p-4 space-y-3 ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'}`}>
+                <p className={`text-xs font-bold uppercase tracking-widest text-accent ${isTechTheme ? 'font-mono' : ''}`}>🏆 {tr('Probar el premio del ranking')}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {([[1, '🥇', tr('Oro')], [2, '🥈', tr('Plata')], [3, '🥉', tr('Bronce')]] as const).map(([p, e, l]) => (
+                    <button key={p} type="button" onClick={() => previewRankAward(p)}
+                            className={`py-2.5 text-sm font-bold border border-accent/30 bg-accent/5 text-text-primary hover:bg-accent/15 active:scale-95 transition ${isTechTheme ? 'rounded-none font-mono uppercase' : 'rounded-xl'}`}>
+                      {e} {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {/* ACORDEÓN 1: Sonidos por Acción */}
               <div className={`overflow-hidden border transition-all ${
                 isTechTheme ? 'border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'

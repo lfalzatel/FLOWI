@@ -41,3 +41,28 @@ export function daysLeftInMonth(now = new Date()): number {
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return last - now.getDate() + 1;
 }
+
+/** Mes AAAA-MM movido n meses (n puede ser negativo). */
+export function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Ganadores de un mes (fl_rank_awards/{mes}). */
+export interface RankWinner { uid: string; place: number; days: number; name: string; photo?: string | null; username?: string }
+export interface RankAwardsMonth { month: string; winners: RankWinner[] }
+export interface MedalRow { uid: string; name: string; photo?: string | null; gold: number; silver: number; bronze: number }
+
+/** Medallero del año: medallas por persona, ordenado por oros, luego platas, luego bronces. */
+export function medalTally(months: RankAwardsMonth[]): MedalRow[] {
+  const by = new Map<string, MedalRow>();
+  for (const m of months) for (const w of m.winners || []) {
+    const r = by.get(w.uid) || { uid: w.uid, name: w.name, photo: w.photo, gold: 0, silver: 0, bronze: 0 };
+    if (w.name) r.name = w.name;
+    if (w.photo) r.photo = w.photo;
+    if (w.place === 1) r.gold++; else if (w.place === 2) r.silver++; else if (w.place === 3) r.bronze++;
+    by.set(w.uid, r);
+  }
+  return [...by.values()].sort((a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || a.name.localeCompare(b.name));
+}

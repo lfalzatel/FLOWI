@@ -4,7 +4,7 @@ import { collection, doc, getDoc, getDocs, query, updateDoc, where } from 'fireb
 import { db } from './firebase';
 import { getLocalDateString } from './dateUtils';
 import { updateUserProfile } from './firestore';
-import { RankEntry, sortRank } from './rankingCore';
+import { RankAwardsMonth, RankEntry, sortRank } from './rankingCore';
 
 export const currentMonth = () => getLocalDateString().slice(0, 7);
 
@@ -24,4 +24,11 @@ export async function loadMyRank(uid: string, month = currentMonth()): Promise<R
 export async function setRankingVisible(uid: string, visible: boolean, month = currentMonth()) {
   await updateUserProfile(uid, { rankingVisible: visible });
   await updateDoc(doc(db, 'fl_rank', `${month}_${uid}`), { visible }).catch(() => { /* aún no tiene días este mes */ });
+}
+
+/** Ganadores de cada mes del año (los meses sin premio no salen). */
+export async function loadAwardsYear(year: number): Promise<RankAwardsMonth[]> {
+  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+  const docs = await Promise.all(months.map(m => getDoc(doc(db, 'fl_rank_awards', m)).catch(() => null)));
+  return docs.filter(d => d?.exists()).map(d => d!.data() as RankAwardsMonth);
 }

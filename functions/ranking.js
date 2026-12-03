@@ -94,7 +94,7 @@ function setup({ admin, db, onDocumentCreated, onSchedule, logger, pushTo, msg }
           rankAward: { month, place, days: d.count, until: admin.firestore.Timestamp.fromDate(until), seen: false },
         }, { merge: true });
       });
-      winners.push({ uid: d.uid, place, days: d.count, name: d.name || '' });
+      winners.push({ uid: d.uid, place, days: d.count, name: d.name || '', photo: d.photo || null, username: d.username || '' });
       await pushTo(d.uid, (lang) => ({
         title: msg(lang, '🏆 ¡Quedaste #{a} en el ranking del mes!', { a: place }),
         body: msg(lang, 'Por tu uso constante ganaste una semana de Premium.'),
