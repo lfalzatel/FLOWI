@@ -3658,4 +3658,8 @@ export const PT: Record<string, string> = {
   '¡Felicitaciones! Ocupaste el puesto {a} en {b}. Ganaste una semana de Premium.': 'Parabéns! Ficaste com o {a} em {b}. Ganhaste uma semana de Premium.',
   '¡Gracias!': 'Obrigado!',
   '¡Quedé en el puesto {a} ({b}) del ranking de FLOWI en {c}! Registré mis finanzas {d} días. 💪': 'Fiquei em #{a} ({b}) no ranking do FLOWI em {c}! Registei as minhas finanças {d} dias. 💪',
+  'Detalle del usuario': 'Detalhe do utilizador',
+  'Buscar por nombre, correo o @usuario': 'Pesquisar por nome, e-mail ou @utilizador',
+  'Buscar usuario': 'Pesquisar utilizador',
+  'Nadie coincide con «{a}».': 'Ninguém corresponde a «{a}».',
 };
