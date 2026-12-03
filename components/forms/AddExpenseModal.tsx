@@ -114,7 +114,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [isBusiness, setIsBusiness] = useState(() => initialBusiness ||
     (initialVoiceParsed?.category ? isBusinessCategory(initialVoiceParsed.category, initialVoiceParsed.type === 'ingreso' ? 'ingreso' : initialType) : false));
   const [date, setDate] = useState(restoreDraft?.date || initialValues?.date || getLocalDateString());
-  const [showDate, setShowDate] = useState(false);
   // Registro rápido en el celular: monto (teclado propio) → en qué fue (opcional) → categoría → con qué pagaste.
   // Cada paso lleva la pantalla a lo que toca. "Añadir" aparece al llegar a la forma de pago (ya con categoría),
   // para que no se guarden gastos sin categoría por tocarlo antes de tiempo.
@@ -478,6 +477,12 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const showFooter = !inFlow || step !== 'amount';
   const needsCategory = !transactionToEdit && !hideCategory && !category.trim();
   const noCategoryOk = useRef(false);
+  // Registro rápido (celular): mientras escribes en qué fue o eliges la categoría, el pie dice "Siguiente"
+  // (descripción → categoría → cuenta); "Guardar" sale cuando llegas a la cuenta. Antes, si la descripción
+  // sugería una categoría sola, salía "Guardar gasto" sin haber pasado por la categoría ni la cuenta.
+  const flowNext = inFlow && !transactionToEdit && (step === 'description' || step === 'category')
+    ? () => { descRef.current?.blur(); goStep(step === 'description' && !category && !hideCategory ? 'category' : 'payment'); }
+    : null;
   // Tus amigos de FLOWI primero; luego las personas con las que ya compartiste
   const { friends } = useFriends();
   const peopleNames = useMemo(() => {
@@ -793,46 +798,26 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             const timeText = when.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
             const odd = !isToday && !transactionToEdit;
             return (
-              <div className="space-y-2 mt-3">{/* margen propio: dentro del fieldset "contents" no llega el espacio del contenedor */}
-                {/* Fecha y hora en dos botones a lo ancho (antes uno solo dejaba medio renglón vacío) */}
+              <div className="mt-3">{/* margen propio: dentro del fieldset "contents" no llega el espacio del contenedor */}
+                {/* Fecha y hora: cada botón abre directo el calendario o el reloj del celular (el campo real va
+                    invisible encima del botón, así el toque llega a él; antes se abrían otra vez los dos campos abajo) */}
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <button type="button" onClick={() => setShowDate(v => !v)} aria-expanded={showDate}
-                          className={`min-w-0 flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
+                  <label className={`min-w-0 cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
                     <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate flex-1 text-left">{dayText}</span>
-                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 opacity-60 transition-transform ${showDate ? 'rotate-180' : ''}`} />
-                  </button>
-                  <button type="button" aria-label={tr('Hora')}
-                          onClick={() => {
-                            // Abre la hora directo (el reloj del celular), sin tener que buscarla abajo
-                            setShowDate(true);
-                            setTimeout(() => {
-                              const el = document.getElementById('tx-time') as HTMLInputElement | null;
-                              if (!el) return;
-                              el.focus();
-                              try { el.showPicker?.(); } catch { /* sin selector nativo */ }
-                            }, 60);
-                          }}
-                          className={`flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border border-glass-border text-text-secondary ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}>
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                    <input autoComplete="off" id="tx-date" type="date" aria-label={tr('Fecha')} value={date} required
+                           onChange={(e) => { if (e.target.value) setDate(e.target.value); }} onClick={(e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.(); } catch { /* el celular abre su selector solo */ } }}
+                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'}`} />
+                  </label>
+                  <label className={`cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border ${isTechTheme ? 'rounded-none' : 'rounded-full'} border-glass-border text-text-secondary`}>
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>{timeText}</span>
-                  </button>
+                    <input autoComplete="off" id="tx-time" type="time" aria-label={tr('Hora')} value={time} required
+                           onChange={(e) => { if (e.target.value) setTime(e.target.value); }} onClick={(e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.(); } catch { /* el celular abre su selector solo */ } }}
+                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'}`} />
+                  </label>
                 </div>
-                {showDate && (
-                  <div className="space-y-2">
-                    <div className="flex gap-1.5">
-                      {[{ l: t('Hoy'), d: getLocalDateString() }, { l: t('Ayer'), d: yesterday }].map(o => (
-                        <button key={o.l} type="button" onClick={() => { setDate(o.d); setShowDate(false); }} className={`${chipClass(date === o.d)} normal-case`}>{o.l}</button>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                      <input autoComplete="off" id="tx-date" type="date" aria-label={tr('Fecha')} value={date} onChange={(e) => { setDate(e.target.value); if (e.target.value) setShowDate(false); }} required
-                             className={`w-full bg-glass border py-2.5 px-3 text-text-primary focus:outline-none ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'} ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono text-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />
-                      <input autoComplete="off" id="tx-time" type="time" aria-label={tr('Hora')} value={time} onChange={(e) => setTime(e.target.value)} onBlur={() => setShowDate(false)} required
-                             className={`w-[8.5rem] bg-glass border py-2.5 px-2.5 text-text-primary focus:outline-none ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'} ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono text-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />
-                    </div>
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -1175,7 +1160,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           })()}
           {/* Submit siempre visible, con fondo sólido para que no se transparente la barra inferior de la app */}
           {showFooter && <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
-            {needsCategory && (
+            {needsCategory && !flowNext && (
               <div className="mb-2 flex items-center justify-between gap-2 text-[11px] normal-case">
                 <span className="text-amber-300">{t('Elige una categoría arriba o escribe en qué fue.')}</span>
                 <button type="submit" disabled={loading || !(amountNum > 0)}
@@ -1185,7 +1170,12 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 </button>
               </div>
             )}
-            {draftNext ? (
+            {!draftNext && flowNext ? (
+              <button type="button" onClick={flowNext} disabled={!(amountNum > 0)}
+                      className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`}>
+                {t('Siguiente')} →
+              </button>
+            ) : draftNext ? (
               // Agregando un producto: un solo botón que salta al siguiente campo (nombre → cantidad → precio → agregar)
               <div className="flex justify-end">
                 <button type="button" onClick={() => draftNext()}
