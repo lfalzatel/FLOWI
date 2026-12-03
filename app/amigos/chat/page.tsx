@@ -68,6 +68,54 @@ function timeLabel(ms: number) {
     : d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' });
 }
 
+// ── Chats de Soporte FLOWI (fuera de la lista de amigos) ──
+function SupportChats({ uid, isAdmin, box, isTech }: { uid: string; isAdmin: boolean; box: string; isTech: boolean }) {
+  const { chats } = useChats();
+  const { friends } = useFriends();
+  const list = useMemo(() => chats
+    .filter(c => c.support && !friends.some(f => f.uid === chatPeer(c, uid)))
+    .sort((a, b) => chatTime(b.lastAt) - chatTime(a.lastAt)), [chats, friends, uid]);
+  // El administrador ve el nombre de cada persona; los demás ven "Soporte FLOWI"
+  const [names, setNames] = useState<Record<string, PublicProfile>>({});
+  useEffect(() => {
+    if (!isAdmin) return;
+    const missing = list.map(c => chatPeer(c, uid)).filter(p => !names[p]);
+    if (!missing.length) return;
+    Promise.all(missing.map(p => getPublicProfile(p).catch(() => null)))
+      .then(ps => setNames(n => ({ ...n, ...Object.fromEntries(ps.filter(Boolean).map(p => [p!.uid, p!])) })));
+  }, [list, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!list.length) return null;
+  return (
+    <section className="space-y-1.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">{tr('Soporte FLOWI')}</p>
+      <ul className={`glass-card px-3 divide-y divide-glass-border ${box}`}>
+        {list.map(c => {
+          const peer = chatPeer(c, uid);
+          const unread = isUnread(c, uid);
+          const p = isAdmin ? (names[peer] || { uid: peer, name: tr('Usuario'), username: '' }) : { uid: peer, name: tr('Soporte FLOWI'), photo: '/icons/icon-192.png', username: '' };
+          return (
+            <li key={c.id}>
+              <Link href={`/amigos/chat?u=${peer}`} className="flex items-center gap-3 py-3">
+                <Avatar p={p} isTech={isTech} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <p className={`text-sm truncate flex-1 ${unread ? 'font-bold' : 'font-semibold'} text-text-primary`}>{p.name}</p>
+                    <span className={`text-[10px] shrink-0 ${unread ? 'text-accent font-semibold' : 'text-text-muted'}`}>{timeLabel(chatTime(c.lastAt))}</span>
+                  </div>
+                  <p className={`text-xs truncate ${unread ? 'text-text-primary' : 'text-text-muted'}`}>
+                    {lastExpired(c) ? tr('Mensaje temporal vencido') : `${c.lastFrom === uid ? `${tr('Tú')}: ` : ''}${c.lastText || ''}`}
+                  </p>
+                </div>
+                {unread && <span className="w-2.5 h-2.5 rounded-full bg-accent shrink-0" aria-label={tr('Mensaje nuevo')} />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 // ── Lista de conversaciones ──
 function ChatList() {
   const isTech = useIsTech();
@@ -152,6 +200,8 @@ function ChatList() {
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted pt-2">{tr('Amigos')}</p>
               </section>
             )}
+            {/* Soporte FLOWI: conversaciones que abrió un administrador (aunque no sean amigos) */}
+            <SupportChats uid={uid} isAdmin={profile?.role === 'admin'} box={box} isTech={isTech} />
             {!ready ? (
               <div className="flex justify-center py-6"><div className="w-6 h-6 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>
             ) : q && !rows.length ? (
@@ -221,6 +271,10 @@ function Conversation({ peerUid }: { peerUid: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const chat = chats.find(c => c.id === chatId);
+  // Soporte FLOWI: el administrador puede escribirle a cualquiera; la otra persona ve "Soporte FLOWI" y responde ahí
+  const amAdmin = myProfile?.role === 'admin';
+  const isSupport = !!chat?.support;
+  const supportView = isSupport && !amAdmin;
   // Tocar un mensaje propio muestra Editar / Eliminar
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
@@ -282,7 +336,8 @@ function Conversation({ peerUid }: { peerUid: string }) {
     if (friend || !ready || !uid) return;
     getPublicProfile(peerUid).then(setProfile).catch(() => {});
   }, [friend, ready, peerUid, uid]);
-  const person: PublicProfile = friend || profile || { uid: peerUid, name: tr('Amigo'), username: '' };
+  const person: PublicProfile = supportView ? { uid: peerUid, name: tr('Soporte FLOWI'), photo: '/icons/icon-192.png', username: '' }
+    : friend || profile || { uid: peerUid, name: tr('Amigo'), username: '' };
 
   // Mientras está abierta, no se avisa de sus mensajes
   useEffect(() => {
@@ -333,7 +388,7 @@ function Conversation({ peerUid }: { peerUid: string }) {
     }
     setText('');
     const img = photo; setPhoto(null);
-    try { await sendChatMessage(uid, peerUid, t, ttl, img || undefined); }
+    try { await sendChatMessage(uid, peerUid, t, ttl, img || undefined, !friend && amAdmin && !isSupport); }
     catch (e: any) {
       setText(t); setPhoto(img);
       setError(e?.code === 'permission-denied'
@@ -343,7 +398,7 @@ function Conversation({ peerUid }: { peerUid: string }) {
   };
 
   const box = isTech ? 'rounded-none' : 'rounded-2xl';
-  const canWrite = !!friend && !isBlocked;
+  const canWrite = (!!friend || isSupport || amAdmin) && !isBlocked;
 
   return (
     <>
@@ -358,7 +413,8 @@ function Conversation({ peerUid }: { peerUid: string }) {
           <Avatar p={person} isTech={isTech} />
           <div className="min-w-0">
             <h1 className={`text-base font-bold leading-tight truncate ${isTech ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{person.name}</h1>
-            {person.username && <p className="text-[11px] text-text-muted truncate">@{person.username}</p>}
+            {supportView ? <p className="text-[11px] text-accent truncate">{tr('Equipo de FLOWI')}</p>
+              : person.username && <p className="text-[11px] text-text-muted truncate">@{person.username}{amAdmin && (isSupport || !friend) ? ` · ${tr('Soporte')}` : ''}</p>}
           </div>
           {!user?.isAnonymous && !hidden && (
             <button type="button" onClick={() => setShowOptions(true)} aria-label={tr('Opciones del chat')}

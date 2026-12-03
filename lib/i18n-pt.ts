@@ -3662,4 +3662,11 @@ export const PT: Record<string, string> = {
   'Buscar por nombre, correo o @usuario': 'Pesquisar por nome, e-mail ou @utilizador',
   'Buscar usuario': 'Pesquisar utilizador',
   'Nadie coincide con «{a}».': 'Ninguém corresponde a «{a}».',
+  'Buscar por nombre, @usuario o correo': 'Pesquisar por nome, @utilizador ou e-mail',
+  'Equipo de FLOWI': 'Equipa FLOWI',
+  'Escribir como Soporte FLOWI': 'Escrever como Suporte FLOWI',
+  'Para buscar por correo escríbelo completo, por ejemplo nombre@gmail.com.': 'Para pesquisar por e-mail escreve-o completo, por exemplo nome@gmail.com.',
+  'Puede que aún no la tenga, o que no deje que la encuentren.': 'Pode ainda não a ter, ou não deixar que a encontrem.',
+  'Soporte': 'Suporte',
+  'Soporte FLOWI': 'Suporte FLOWI',
 };

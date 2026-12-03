@@ -6,7 +6,8 @@ import { getISOWeekString, getLocalDateString } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/format';
 import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { X, Shield, User as UserIcon, ChevronLeft, Search } from 'lucide-react';
+import { X, Shield, User as UserIcon, ChevronLeft, Search, LifeBuoy } from 'lucide-react';
+import Link from 'next/link';
 import { FriendActions } from '@/components/friends/FriendActions';
 import { getPublicProfile } from '@/lib/friends';
 import Image from 'next/image';
@@ -355,6 +356,13 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                   </div>
 
                   {!selectedUser.isGuest && !selectedUser.noProfile && <FriendActions uid={selectedUser.id} isTech={isTechTheme} />}
+                  {/* Soporte FLOWI: el administrador le escribe aunque no sean amigos (le llega como "Soporte FLOWI") */}
+                  {!selectedUser.isGuest && !isMe && (
+                    <Link href={`/amigos/chat?u=${selectedUser.id}`} onClick={onClose}
+                          className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border border-glass-border bg-glass text-text-primary hover:bg-glass-hover ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                      <LifeBuoy className="w-4 h-4 text-accent" />{tr('Escribir como Soporte FLOWI')}
+                    </Link>
+                  )}
 
                   {/* Rol con botones (sin la lista blanca del sistema) */}
                   <div className={`${box} flex items-center justify-between gap-2`}>

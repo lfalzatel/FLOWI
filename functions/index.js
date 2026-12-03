@@ -299,6 +299,21 @@ exports.revisarPagoManual = onCall({ region: 'us-central1' }, async (req) => {
 // Firebase con su nombre, foto y si son invitados de verdad (anónimos, sin Google). La lista de la
 // app se armaba solo con los perfiles de Firestore (users/{uid}), que pueden faltar o tener el nombre
 // "Invitado" aunque la persona ya haya entrado con Google; con esto se cruzan las dos fuentes.
+// Amigos: buscar a una persona por su correo COMPLETO y exacto (lib/friends.ts searchPeople).
+// Los correos no son públicos: solo responde si la persona deja que la encuentren, y solo con su perfil
+// público (nombre, foto, @usuario), nunca el correo ni nada más. Escribir parte del correo no encuentra a nadie.
+exports.buscarPorCorreo = onCall({ region: 'us-central1' }, async (req) => {
+  if (!req.auth || req.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const email = String(req.data?.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return { found: false };
+  let uid;
+  try { uid = (await admin.auth().getUserByEmail(email)).uid; } catch { return { found: false }; }
+  if (uid === req.auth.uid) return { found: false };
+  const p = await db.collection('fl_profiles').doc(uid).get();
+  if (!p.exists || p.get('searchable') === false) return { found: false };
+  return { found: true, profile: { uid, name: p.get('name') || '', photo: p.get('photo') || null, username: p.get('username') || '' } };
+});
+
 exports.listarUsuarios = onCall({ region: 'us-central1', timeoutSeconds: 120 }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Inicia sesión.');
   const me = await db.collection('users').doc(req.auth.uid).get();
@@ -548,15 +563,19 @@ exports.avisarMensajeChat = onDocumentCreated({ document: 'fl_chats/{chatId}/mes
   const users = String(chatId).split('_');
   const to = users.find(u => u !== m.from);
   if (!to || users.length !== 2) return;
-  const [sender, receiver] = await Promise.all([
+  const [sender, receiver, chat, senderUser] = await Promise.all([
     db.collection('fl_profiles').doc(m.from).get().catch(() => null),
     db.collection('users').doc(to).get().catch(() => null),
+    db.collection('fl_chats').doc(chatId).get().catch(() => null),
+    db.collection('users').doc(m.from).get().catch(() => null),
   ]);
-  const name = sender?.exists ? sender.get('name') : '';
+  // Chat de soporte escrito por un administrador: el aviso dice "Soporte FLOWI"
+  const fromSupport = chat?.exists && chat.get('support') === true && senderUser?.exists && senderUser.get('role') === 'admin';
+  const name = fromSupport ? 'Soporte FLOWI' : sender?.exists ? sender.get('name') : '';
   // Chat bloqueado por quien recibe: la notificación no muestra el texto
   const locked = ((receiver?.exists && receiver.get('lockedChats')) || []).includes(chatId);
   await pushTo(to, (lang) => ({
-    title: msg(lang, '💬 {a} te escribió', { a: firstName(name, lang) }),
+    title: msg(lang, '💬 {a} te escribió', { a: fromSupport ? name : firstName(name, lang) }),
     body: locked ? msg(lang, '🔒 Mensaje en un chat bloqueado') : (m.text ? m.text.slice(0, 140) : msg(lang, '📷 Foto')),
     url: `/amigos/chat?u=${m.from}`,
     tag: `chat-${chatId}`, // los mensajes seguidos de la misma persona se juntan en un solo aviso

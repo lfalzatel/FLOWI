@@ -18,7 +18,7 @@ import { Avatar } from '@/components/friends/Avatar';
 import { LinkAccountModal } from '@/components/layout/GuestBanner';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import {
-  HANDLE_MAX, HANDLE_MIN, PublicProfile, answerFriendRequest, cleanHandle, friendWhatsapp, inviteLink, profileFromLink, validHandle, removeFriendship, searchPeople, sendFriendRequest,
+  HANDLE_MAX, HANDLE_MIN, PublicProfile, answerFriendRequest, cleanHandle, friendWhatsapp, inviteLink, profileFromLink, validHandle, looksLikeEmail, removeFriendship, searchPeople, sendFriendRequest,
 } from '@/lib/friends';
 
 // Amigos: buscar personas en FLOWI, enviar y aceptar solicitudes, invitar por WhatsApp a quien no la tiene.
@@ -223,7 +223,7 @@ export default function AmigosPage() {
         {/* Buscador */}
         <div className={`flex items-center gap-2 px-3 py-2.5 bg-glass border ${isTech ? 'rounded-none border-accent/30' : 'rounded-2xl border-glass-border'}`}>
           <Search className="w-4 h-4 text-text-muted shrink-0" />
-          <input autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Buscar por nombre o @usuario')}
+          <input autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Buscar por nombre, @usuario o correo')}
                  className="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder-text-muted focus:outline-none" aria-label={tr('Buscar amigos')} />
           {q && <button type="button" onClick={() => setQ('')} aria-label={tr('Borrar búsqueda')} className="text-text-muted"><X className="w-4 h-4" /></button>}
         </div>
@@ -250,7 +250,7 @@ export default function AmigosPage() {
             ) : (
               <div className="py-4 text-center space-y-2">
                 <p className="text-sm text-text-secondary">{tr('No encontramos a «{q}» en FLOWI.', { q: q.trim() })}</p>
-                <p className="text-[11px] text-text-muted">{tr('Puede que aún no la tenga, o que no deje que la encuentren por el nombre.')}</p>
+                <p className="text-[11px] text-text-muted">{q.includes('@') && !q.trim().startsWith('@') && !looksLikeEmail(q) ? tr('Para buscar por correo escríbelo completo, por ejemplo nombre@gmail.com.') : tr('Puede que aún no la tenga, o que no deje que la encuentren.')}</p>
                 <a href={friendWhatsapp(me?.name || '', me?.username || me?.uid || '', q.trim(), false)} target="_blank" rel="noopener noreferrer"
                    className={`${btn} mx-auto border-emerald-500/40 bg-emerald-500/15 text-emerald-400`}><MessageCircle className="w-3.5 h-3.5" /> {tr('Invitar a FLOWI por WhatsApp')}</a>
               </div>
