@@ -14,7 +14,6 @@ import { VoiceAssistantModal } from '@/components/forms/VoiceAssistantModal';
 import { ParsedVoiceResult, parseVoiceTransaction } from '@/lib/voiceParser';
 import { takeSharedInbox, amountFromBankText, descriptionFromBankText } from '@/lib/shareInbox';
 import { getAiKey } from '@/lib/aiAssist';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { NoteModal } from '@/components/notes/NoteModal';
 import { InvestmentFormModal } from '@/components/investments/InvestmentFormModal';
@@ -154,10 +153,6 @@ export function BottomNav({ onSuccess }: { onSuccess?: () => void }) {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const isLight = (theme === 'light' || theme === 'nova');
-
   return (
     <>
       <style>{`
@@ -186,10 +181,10 @@ export function BottomNav({ onSuccess }: { onSuccess?: () => void }) {
           className={`pointer-events-auto flex-1 flex items-center justify-between px-1 py-1.5 mr-2
                      shadow-2xl shadow-black/10
                      glass-dropdown
-                     ${isTechTheme ? 'rounded-none border-accent/30' : 'rounded-[28px]'}`}
+                     rounded-[28px] t-sq t-line-30`}
         >
           {/* Inner highlight */}
-          <div className={`absolute inset-0 pointer-events-none overflow-hidden ${isTechTheme ? 'rounded-none' : 'rounded-[28px]'}`}>
+          <div className={`absolute inset-0 pointer-events-none overflow-hidden rounded-[28px] t-sq`}>
             <div className="absolute top-0 left-4 right-4 h-px bg-gradient-to-r
                             from-transparent via-white/20 to-transparent" />
           </div>
@@ -199,8 +194,6 @@ export function BottomNav({ onSuccess }: { onSuccess?: () => void }) {
               key={item.href} 
               {...item} 
               active={pathname === item.href} 
-              isTechTheme={isTechTheme} 
-              isLight={isLight} 
             />
           ))}
         </nav>
@@ -229,15 +222,15 @@ export function BottomNav({ onSuccess }: { onSuccess?: () => void }) {
                       w-14 h-14
                       bg-gradient-to-br from-accent to-accent-dim
                       shadow-xl shadow-accent/50 transition-all active:scale-95
-                      ${isTechTheme ? 'rounded-none border-2 border-black' : 'rounded-full'}
-                      ${isLight ? 'text-white' : 'text-black'}`}
+                      rounded-full t-sq t-blk
+                      t-on-accent`}
           style={{
             animation: 'float-bounce 2.2s ease-in-out infinite',
           }}
         >
           <span className="relative">
             <Plus className="w-7 h-7 stroke-[2.5]" />
-            <Mic className={`absolute -bottom-1.5 -right-2 w-3.5 h-3.5 stroke-[3] p-[1px] ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${isLight ? 'bg-accent-dim text-white' : 'bg-accent-dim text-black'}`} />
+            <Mic className={`absolute -bottom-1.5 -right-2 w-3.5 h-3.5 stroke-[3] p-[1px] rounded-full t-sq bg-accent-dim t-on-accent`} />
           </span>
         </button>
 
@@ -335,21 +328,21 @@ export function BottomNav({ onSuccess }: { onSuccess?: () => void }) {
   );
 }
 
-function NavItem({ icon: Icon, label, href, id, active, isTechTheme, isLight }: any) {
+function NavItem({ icon: Icon, label, href, id, active }: any) {
   const { t } = useT();
   return (
     <Link 
       id={id}
       href={href}
       className={`relative flex flex-col items-center justify-center flex-1 gap-0.5 py-1.5
-                  transition-all duration-200 ${isTechTheme ? 'rounded-none' : 'rounded-[20px]'}
+                  transition-all duration-200 rounded-[20px] t-sq
                   ${active
-                    ? `bg-accent ${isLight ? 'text-white' : 'text-black'} shadow-lg shadow-accent/35 animate-[push-and-settle_0.45s_cubic-bezier(0.175,0.885,0.32,1.275)_forwards] ${isTechTheme ? 'border border-black' : ''}`
-                    : `text-accent hover:opacity-80 ${isLight ? 'active:text-accent-dim' : 'active:text-white'}`
+                    ? `bg-accent t-on-accent shadow-lg shadow-accent/35 animate-[push-and-settle_0.45s_cubic-bezier(0.175,0.885,0.32,1.275)_forwards] t-blk1`
+                    : 'text-accent hover:opacity-80 t-press'
                   }`}
     >
       <Icon className={`w-[18px] h-[18px] relative z-10 ${active ? 'animate-[micro-bounce_0.4s_infinite_alternate] [animation-delay:0.45s]' : ''}`} />
-      <span className={`text-[8px] relative z-10 leading-none nav-label text-center max-w-full overflow-hidden text-ellipsis whitespace-nowrap px-0.5 ${isTechTheme ? 'font-mono font-bold uppercase tracking-wide' : 'font-medium'}`}>{t(label)}</span>
+      <span className={`text-[8px] relative z-10 leading-none nav-label text-center max-w-full overflow-hidden text-ellipsis whitespace-nowrap px-0.5 font-medium t-mono t-bold t-up t-wide`}>{t(label)}</span>
     </Link>
   );
 }

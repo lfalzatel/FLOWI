@@ -192,3 +192,17 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-or7 { color: rgb(251 146 60 / 0.7); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-or5 { color: rgb(251 146 60 / 0.5); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-cut { border-radius: 0 !important; clip-path: polygon(0 20px, 20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
+/* Lote 11:
+     t-scrim-strong → fondo oscuro fuerte detrás del tutorial (más claro en Día y Nova); --scrim-strong sirve
+                      también para sombras en línea: rgb(0 0 0 / var(--scrim-strong))
+     t-blk / t-blk1 → solo en Cyber/Kilo, borde negro (2 px / 1 px) en botones de acento
+     t-press        → color al presionar un ícono de la barra de abajo
+     t-lbar         → solo en Cyber/Kilo, franja de acento a la izquierda de la tarjeta */
+:root { --scrim-strong: 0.72; }
+:is([data-theme='light'], [data-theme='nova']) { --scrim-strong: 0.5; }
+.t-scrim-strong { background-color: rgb(0 0 0 / var(--scrim-strong)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-blk { border: 2px solid #000; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-blk1 { border: 1px solid #000; }
+.t-press:active { color: #fff; }
+:is([data-theme='light'], [data-theme='nova']) .t-press:active { color: rgb(var(--accent-dim)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-lbar { border-left: 4px solid rgb(var(--accent)); }

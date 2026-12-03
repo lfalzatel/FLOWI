@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Bell, Clock, Edit2, Trash2, Pause, Check, Plus, ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { useReminders } from '@/hooks/useReminders';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useData } from '@/components/DataProvider';
@@ -30,8 +30,6 @@ import { useTourAction } from '@/components/tour/useTourEdit';
 export default function RecordatoriosPage() {
   const { user, profile, loading: authLoading } = useAuth();
   const { reminders, loading: remindersLoading, refresh } = useReminders();
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
 
   // Estados locales
@@ -118,14 +116,14 @@ export default function RecordatoriosPage() {
         {/* Header de página */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1 flex items-center gap-3">
-            <Link href="/servicios" className={`p-2 -ml-2 shrink-0 bg-glass border hover:bg-white/[0.05] transition-colors ${isTechTheme ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+            <Link href="/servicios" className={`p-2 -ml-2 shrink-0 bg-glass border hover:bg-white/[0.05] transition-colors rounded-full t-sq t-hi t-line-30`}>
               <ChevronLeft className="w-5 h-5" />
             </Link>
             <div className="min-w-0">
-              <h1 className={`${isTechTheme ? 'font-mono font-bold text-xl sm:text-2xl leading-tight text-accent uppercase tracking-wider' : 'font-syne font-bold text-xl sm:text-2xl leading-tight text-text-primary'} break-words`}>
+              <h1 className={`font-bold text-xl sm:text-2xl leading-tight t-title t-mono t-wide break-words`}>
                 {tr('Recordatorios')}
               </h1>
-              <p className={`mt-1 ${isTechTheme ? 'font-mono text-accent/70 tracking-wide text-[10px] sm:text-xs uppercase' : 'text-text-secondary text-xs sm:text-sm'}`}>
+              <p className={`mt-1 text-text-secondary text-xs sm:text-sm t-mono t-sub t-wide t-up`}>
                 {tr('Citas, fechas importantes y tus pagos del mes')}
               </p>
             </div>
@@ -137,10 +135,10 @@ export default function RecordatoriosPage() {
               onClick={() => { setEditingReminder(null); setShowForm(true); }}
               aria-label={tr('Nuevo recordatorio')} title={tr('Nuevo recordatorio')}
               className={`flex items-center justify-center w-10 h-10 bg-gradient-to-br from-accent to-accent-dim
-                          ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}
+                          t-on-accent
                           font-semibold text-sm shadow-lg shadow-accent/20
                           hover:opacity-90 active:scale-[0.97] transition-all
-                          ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}
+                          rounded-2xl t-sq`}
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -148,11 +146,11 @@ export default function RecordatoriosPage() {
         </div>
 
         {/* Pestañas */}
-        <div role="tablist" className={`grid grid-cols-2 p-1 bg-glass border border-glass-border ${isTechTheme ? 'rounded-none font-mono' : 'rounded-2xl'}`}>
+        <div role="tablist" className={`grid grid-cols-2 p-1 bg-glass border border-glass-border rounded-2xl t-sq t-mono`}>
           {([['recordatorios', `${tr('Recordatorios')}${reminders.length ? ` (${reminders.length})` : ''}`], ['pagos', tr('Pagos del mes')]] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                    className={`py-2 text-sm font-semibold transition-colors ${isTechTheme ? 'rounded-none uppercase text-xs' : 'rounded-xl'} ${
-                      tab === k ? (isTechTheme ? 'bg-accent/15 text-accent border border-accent/50' : 'bg-accent text-black') : 'text-text-secondary hover:text-text-primary'}`}>
+                    className={`py-2 text-sm font-semibold transition-colors rounded-xl t-sq t-up t-xs ${
+                      tab === k ? 'bg-accent text-black t-tint t-dialog t-acc' : 'text-text-secondary hover:text-text-primary'}`}>
               {label}
             </button>
           ))}
@@ -162,7 +160,7 @@ export default function RecordatoriosPage() {
 
         {/* Banner de permiso si no está concedido */}
         {tab === 'recordatorios' && !permissionGranted && (
-          <div className={`glass-card p-4 flex gap-3 border ${isTechTheme ? 'border-yellow-500/30 rounded-none' : 'border-yellow-500/10 rounded-2xl'}`}>
+          <div className={`glass-card p-4 flex gap-3 border border-yellow-500/10 rounded-2xl t-sq`}>
             <Bell className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <p className="text-sm text-text-primary font-medium">{tr('Alertas del sistema desactivadas')}</p>
@@ -183,11 +181,11 @@ export default function RecordatoriosPage() {
         {tab !== 'recordatorios' ? null : remindersLoading ? (
           <div className="space-y-2">
             {[1, 2, 3].map(i => (
-              <div key={i} className={`glass-card h-20 animate-pulse ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`} />
+              <div key={i} className={`glass-card h-20 animate-pulse rounded-2xl t-sq`} />
             ))}
           </div>
         ) : reminders.length === 0 ? (
-          <div className={`glass-card p-8 text-center ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+          <div className={`glass-card p-8 text-center rounded-2xl t-sq`}>
             <Bell className="w-10 h-10 text-accent/40 mx-auto mb-3" />
             <p className="text-text-primary font-medium">{tr('Sin recordatorios')}</p>
             <p className="text-text-muted text-sm mt-1">{tr('Crea alertas personalizadas para estar al día con tus pagos recurrentes.')}</p>
@@ -204,7 +202,6 @@ export default function RecordatoriosPage() {
                 due={getPendingDue(r, new Date(), transactions, isCategoryShared(r, reminders))}
                 lastPay={r.amount ? null : lastPaymentFor(r, transactions, isCategoryShared(r, reminders))}
                 onPay={setPayingDue}
-                isTechTheme={isTechTheme}
                 delay={i * 0.08}
               />
             ))}
@@ -236,7 +233,7 @@ export default function RecordatoriosPage() {
   );
 }
 
-function ReminderCard({ reminder, onEdit, onToggle, onDelete, isTechTheme, delay, due, onPay, lastPay }: {
+function ReminderCard({ reminder, onEdit, onToggle, onDelete, delay, due, onPay, lastPay }: {
   lastPay?: { amount: number; date: Date } | null;
   reminder: Reminder;
   due: ReminderDue | null;
@@ -244,7 +241,6 @@ function ReminderCard({ reminder, onEdit, onToggle, onDelete, isTechTheme, delay
   onEdit: () => void;
   onToggle: () => void;
   onDelete: () => void;
-  isTechTheme: boolean;
   delay: number;
 }) {
   const typeLabel = {
@@ -277,6 +273,7 @@ function ReminderCard({ reminder, onEdit, onToggle, onDelete, isTechTheme, delay
     return '';
   };
 
+  const { isTech: isTechTheme } = useThemeKind(); // solo para el texto (>_ TÍTULO)
   const displayLabel = isTechTheme 
     ? `>_ ${reminder.title.toUpperCase().replace(/\s+/g, '_')}`
     : reminder.title;
@@ -284,7 +281,7 @@ function ReminderCard({ reminder, onEdit, onToggle, onDelete, isTechTheme, delay
   return (
     <div
       className={`glass-card p-4 cursor-pointer animate-card-mix hover:bg-white/[0.04] transition-colors
-                 ${isTechTheme ? 'rounded-none border-y border-r border-glass-border border-l-4 border-l-accent' : 'rounded-2xl'}`}
+                 rounded-2xl t-sq t-lbar`}
       style={{ animationDelay: `${delay}s` }}
     >
       <div className="flex items-start gap-3">
@@ -295,7 +292,7 @@ function ReminderCard({ reminder, onEdit, onToggle, onDelete, isTechTheme, delay
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className={`font-semibold text-sm text-text-primary min-w-0 [overflow-wrap:anywhere] ${isTechTheme ? 'font-mono tracking-wide' : ''}`}>
+            <p className={`font-semibold text-sm text-text-primary min-w-0 [overflow-wrap:anywhere] t-wide t-mono`}>
               {displayLabel}
             </p>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">
@@ -355,14 +352,14 @@ function ReminderCard({ reminder, onEdit, onToggle, onDelete, isTechTheme, delay
         </div>
       </div>
       {due && (
-        <div className={`mt-3 flex items-center justify-between gap-3 px-3 py-2.5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${due.daysLeft < 0 ? 'bg-red-500/10 border border-red-500/25' : 'bg-accent/5 border border-accent/15'}`}>
+        <div className={`mt-3 flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl t-sq ${due.daysLeft < 0 ? 'bg-red-500/10 border border-red-500/25' : 'bg-accent/5 border border-accent/15'}`}>
           <span className={`text-xs font-semibold ${due.daysLeft < 0 ? 'text-red-400' : 'text-text-secondary'}`}>
             {(isPaymentReminder(reminder) ? dueLabel : eventDueLabel)(due.daysLeft)} · {due.dueDate.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}
             {(reminder.amount || lastPay?.amount) ? <span className="text-text-muted font-normal"> · ${(reminder.amount || lastPay!.amount).toLocaleString(currentLocale())}</span> : null}
           </span>
           <button
             onClick={(e) => { e.stopPropagation(); onPay(due); }}
-            className={`shrink-0 px-4 py-2 text-xs font-bold ${isTechTheme ? 'rounded-none border border-accent text-accent uppercase' : 'rounded-lg bg-accent/15 text-accent hover:bg-accent/25'}`}
+            className={`shrink-0 px-4 py-2 text-xs font-bold rounded-lg bg-accent/15 text-accent hover:bg-accent/25 t-sq t-edge t-up`}
           >
             {isPaymentReminder(reminder) ? tr('Ya lo pagué') : tr('Listo ✓')}
           </button>
