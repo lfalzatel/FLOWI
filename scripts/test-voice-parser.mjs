@@ -87,6 +87,38 @@ for (const [frase, exp] of remCases) {
 }
 failed += remFailed;
 
+// Depositar en una inversión por voz (lib/voiceInvest.ts)
+transpile('lib/voiceInvest.ts', 'voiceInvest.mjs', [
+  [/from ['"]\.\/categories['"]/, "from './categories.mjs'"],
+  [/from ['"]\.\/voiceParser['"]/, "from './voiceParser.mjs'"],
+]);
+const { detectInvestDeposit, pickOption, spokenAmount } = await import(pathToFileURL(path.join(outDir, 'voiceInvest.mjs')).href);
+const names = ['CDT Bancolombia', 'CDT Davivienda', 'Nu · Cajita viaje'];
+const invCases = [
+  ['depositar en un CDT', () => detectInvestDeposit('depositar en un CDT')?.kind, 'cdt'],
+  ['agregar 200 mil a mi cajita', () => JSON.stringify(detectInvestDeposit('agregar 200 mil a mi cajita') && [detectInvestDeposit('agregar 200 mil a mi cajita').kind, detectInvestDeposit('agregar 200 mil a mi cajita').amount]), '["ahorro",200000]'],
+  ['depositar en una inversión', () => JSON.stringify(detectInvestDeposit('depositar en una inversión')?.kind), 'null'],
+  ['invertir', () => !!detectInvestDeposit('invertir'), true],
+  ['me depositaron los intereses del CDT (es ingreso)', () => detectInvestDeposit('me depositaron los intereses del CDT'), null],
+  ['gasté 20 mil en almuerzo (no es inversión)', () => detectInvestDeposit('gasté 20 mil en almuerzo'), null],
+  ['meterle a la pensión voluntaria', () => detectInvestDeposit('meterle 100 mil a la pensión voluntaria')?.kind, 'pension'],
+  ['"la 2"', () => pickOption('la 2', names), 1],
+  ['"la segunda"', () => pickOption('la segunda', names), 1],
+  ['"número tres"', () => pickOption('número tres', names), 2],
+  ['"Davivienda"', () => pickOption('Davivienda', names), 1],
+  ['"la de Nu"', () => pickOption('la de Nu', names), 2],
+  ['"no sé"', () => pickOption('no sé', names), null],
+  ['"200 mil"', () => spokenAmount('200 mil'), 200000],
+  ['"doscientos mil pesos"', () => spokenAmount('doscientos mil pesos'), 200000],
+  ['"1,5 millones"', () => spokenAmount('1,5 millones'), 1500000],
+  ['"500"', () => spokenAmount('500'), 500],
+];
+for (const [label, run, exp] of invCases) {
+  const got = run();
+  if (got !== exp) { failed++; console.log(`✗ inversión ${label}: ${JSON.stringify(got)}, se esperaba ${JSON.stringify(exp)}`); }
+  else console.log(`✓ inversión ${label} → ${JSON.stringify(got)}`);
+}
+
 fs.rmSync(outDir, { recursive: true, force: true });
 console.log(`\n${cases.length + remCases.length - failed}/${cases.length + remCases.length} frases correctas`);
 process.exit(failed ? 1 : 0);

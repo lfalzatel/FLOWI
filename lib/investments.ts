@@ -188,6 +188,22 @@ export function investmentValue(inv: Investment, now = new Date()): InvestmentVa
   return { invested: inv.amount, value: inv.amount + s.earnedToDate, earned: s.earnedToDate, isEstimate: s.isEstimate };
 }
 
+/**
+ * Lo que cambia en una inversión al depositarle (botón "Depositar" y asistente de voz).
+ * Ahorro: queda en los depósitos y gana intereses desde ese día. Fondos y pensión: sube también el valor actual.
+ * CDT: un abono que sube el capital del periodo.
+ */
+export function depositPatch(inv: Investment, value: number, accountId: string | null, now = new Date()): Partial<Investment> {
+  const k = kindOf(inv);
+  const at = now.toISOString();
+  if (k === 'cdt') {
+    return { amount: inv.amount + value, fundings: [...(inv.fundings || []), { at, amount: value, accountId, kind: 'abono' }] };
+  }
+  const data: Partial<Investment> = { fundings: [...(inv.fundings || []), { at, amount: value, accountId, kind: 'deposito' }] };
+  if (k !== 'ahorro') data.currentValue = Math.max(0, investmentValue(inv, now).value + value);
+  return data;
+}
+
 export function formatDay(s: string): string {
   return parseDay(s).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }

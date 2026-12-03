@@ -3588,4 +3588,19 @@ export const PT: Record<string, string> = {
   'Cuenta del abono': 'Conta do pagamento',
   'Por confirmar': 'Por confirmar',
   'Cuenta del gasto': 'Conta da despesa',
+
+  // ── Asistente de voz: depositar en una inversión ──
+  'Aún no tienes inversiones. Créala primero en Inversiones y luego le depositas con la voz.': 'Ainda não tens investimentos. Cria um primeiro em Investimentos e depois deposita com a voz.',
+  'No te entendí.': 'Não percebi.',
+  'No tienes {a} activos.': 'Não tens {a} ativos.',
+  '¿En qué quieres depositar?': 'Onde queres depositar?',
+  '¿En cuál?': 'Em qual?',
+  '¿Cuánto quieres depositar en {a}?': 'Quanto queres depositar em {a}?',
+  'Vas a depositar {a} en {b}. Elige de qué cuenta sale y toca Guardar.': 'Vais depositar {a} em {b}. Escolhe de que conta sai e toca em Guardar.',
+  'Depósito guardado en {a}': 'Depósito guardado em {a}',
+  'Di "CDT" o "la 1"': 'Diz "Depósito a prazo" ou "o 1"',
+  'Di "la 2" o el nombre': 'Diz "o 2" ou o nome',
+  'Di "200 mil"': 'Diz "200 mil"',
+  'Depositar en {a}': 'Depositar em {a}',
+  'En un CDT el depósito se suma al capital del periodo.': 'Num depósito a prazo, o depósito soma-se ao capital do período.',
 };

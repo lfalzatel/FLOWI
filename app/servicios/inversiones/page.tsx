@@ -23,7 +23,7 @@ import { SavingsFormModal } from '@/components/investments/SavingsFormModal';
 import { InvestmentKindSheet, KIND_ICON } from '@/components/investments/InvestmentKindSheet';
 import { Investment, InvestmentKind, addExpense, deleteInvestment, updateInvestment } from '@/lib/firestore';
 import { defaultCurrency, formatCurrency } from '@/lib/format';
-import { KIND_INFO, dayKey, formatDay, investmentStatus, investmentValue, kindOf, parseDay, portfolioSummary, whenText } from '@/lib/investments';
+import { KIND_INFO, dayKey, depositPatch,formatDay, investmentStatus, investmentValue, kindOf, parseDay, portfolioSummary, whenText } from '@/lib/investments';
 
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
@@ -117,12 +117,11 @@ export default function InversionesPage() {
         const adjustments = [...(inv.adjustments || []), { at: now.toISOString(), from: Math.round(v.value * 100) / 100, to: value }];
         if (k === 'ahorro') await updateInvestment(id, { amount: value, startDate: dayKey(now), adjustments });
         else await updateInvestment(id, { currentValue: value, valueAt: now.toISOString(), adjustments });
+      } else if (mode === 'deposito') {
+        await updateInvestment(id, depositPatch(inv, value, moveAccount ?? null, now));
       } else {
-        const entry = { at: now.toISOString(), amount: value, accountId: moveAccount ?? null, kind: mode };
-        const data: Partial<Investment> = mode === 'deposito'
-          ? { fundings: [...(inv.fundings || []), entry] }
-          : { payouts: [...(inv.payouts || []), entry] };
-        if (k !== 'ahorro') data.currentValue = Math.max(0, v.value + (mode === 'deposito' ? value : -value));
+        const data: Partial<Investment> = { payouts: [...(inv.payouts || []), { at: now.toISOString(), amount: value, accountId: moveAccount ?? null, kind: mode }] };
+        if (k !== 'ahorro') data.currentValue = Math.max(0, v.value - value);
         await updateInvestment(id, data);
       }
       setMoving(null);
