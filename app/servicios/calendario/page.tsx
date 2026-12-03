@@ -11,7 +11,7 @@ import { useRealMoney } from '@/hooks/useRealMoney';
 import { Header } from '@/components/layout/Header';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { PageTourButton } from '@/components/tour/PageTourButton';
-import { Card, useThemeKind } from '@/components/ui';
+import { Card } from '@/components/ui';
 import { defaultCurrency, formatCurrency } from '@/lib/format';
 import { formatCompactCOP } from '@/lib/chartFormat';
 import { getDateFromISOWeek, getISOWeekString, getLocalDateString, getLocalMonthString } from '@/lib/dateUtils';
@@ -29,7 +29,6 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 
 export default function CalendarioPage() {
   const router = useRouter();
-  const { isTech } = useThemeKind();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
   const commitments = useCommitments(transactions);
@@ -105,9 +104,9 @@ export default function CalendarioPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-4 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-4 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div className="min-w-0">
@@ -155,7 +154,7 @@ export default function CalendarioPage() {
                     const isSel = dayKey(d.date) === dayKey(cursor);
                     return (
                       <button key={dayKey(d.date)} type="button" onClick={() => setCursor(d.date)}
-                              className={`min-h-[3.4rem] p-1 flex flex-col items-center border transition-all ${isTech ? 'rounded-none' : 'rounded-lg'} ${isSel ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'} ${inMonth ? '' : 'opacity-35'}`}>
+                              className={`min-h-[3.4rem] p-1 flex flex-col items-center border transition-all rounded-lg t-sq ${isSel ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'} ${inMonth ? '' : 'opacity-35'}`}>
                         <span className={`text-[11px] font-bold ${isToday ? 'text-accent' : 'text-text-secondary'}`}>{d.date.getDate()}</span>
                         {v && <span className={`text-[9px] font-semibold tabular-nums leading-tight ${v.cls}`}>{v.text}</span>}
                         <span className="flex gap-0.5 mt-auto">
@@ -177,7 +176,7 @@ export default function CalendarioPage() {
                   const isSel = dayKey(d.date) === dayKey(cursor);
                   return (
                     <button key={dayKey(d.date)} type="button" onClick={() => { setCursor(d.date); setView('dia'); }}
-                            className={`w-full flex items-center gap-3 p-3 text-left border ${isTech ? 'rounded-none' : 'rounded-xl'} ${isSel ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
+                            className={`w-full flex items-center gap-3 p-3 text-left border rounded-xl t-sq ${isSel ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
                       <span className="w-12 shrink-0 text-center">
                         <span className="block text-[10px] text-text-muted uppercase">{d.date.toLocaleDateString(loc, { weekday: 'short' }).replace('.', '')}</span>
                         <span className={`block text-lg font-bold ${dayKey(d.date) === dayKey(today) ? 'text-accent' : 'text-text-primary'}`}>{d.date.getDate()}</span>
