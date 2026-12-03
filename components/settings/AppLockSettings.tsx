@@ -21,7 +21,7 @@ const TITLES: Record<Step, { title: string; text: string }> = lazyT(() => ({
 }));
 
 // Sección de Configuración: bloquear FLOWI con PIN y huella o rostro en este celular
-export function AppLockSettings({ isTechTheme, open = true, onToggle }: { isTechTheme: boolean; open?: boolean; onToggle?: () => void }) {
+export function AppLockSettings({ open = true, onToggle }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTechTheme?: boolean; open?: boolean; onToggle?: () => void }) {
   const { user, profile } = useAuth();
   const uid = user?.uid ?? null;
   const [lock, setLock] = useState<LockConfig | null>(null);
@@ -72,11 +72,11 @@ export function AppLockSettings({ isTechTheme, open = true, onToggle }: { isTech
     } finally { setBusy(false); }
   };
 
-  const mono = isTechTheme ? 'font-mono' : '';
-  const row = `w-full flex items-center justify-between gap-3 p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`;
-  const icon = `w-8 h-8 shrink-0 flex items-center justify-center ${isTechTheme ? 'border border-accent/20 rounded-none bg-accent/5' : 'rounded-xl bg-accent/10'}`;
+  const mono = 't-mono';
+  const row = `w-full flex items-center justify-between gap-3 p-4 border-b t-line-15`;
+  const icon = `w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-accent/10 t-sq`;
   const sw = (on: boolean) => (
-    <span className={`w-12 h-6 shrink-0 rounded-full transition-colors relative ${on ? (isTechTheme ? 'bg-accent border border-accent' : 'bg-accent') : (isTechTheme ? 'bg-black/50 border border-accent/20' : 'bg-gray-600')}`}>
+    <span className={`w-12 h-6 shrink-0 rounded-full transition-colors relative ${on ? 'bg-accent' : 'bg-gray-600 t-off'}`}>
       <span className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${on ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
     </span>
   );
@@ -84,13 +84,13 @@ export function AppLockSettings({ isTechTheme, open = true, onToggle }: { isTech
   return (
     <section className="space-y-3" data-tour="cfg-seguridad">
       {onToggle && (
-        <button onClick={onToggle} className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}>
-          <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Seguridad')}</h2>
-          {open ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+        <button onClick={onToggle} className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}>
+          <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Seguridad')}</h2>
+          {open ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
         </button>
       )}
       {(!onToggle || open) && (
-        <div className={`overflow-hidden animate-fade-in ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'}`}>
+        <div className={`overflow-hidden animate-fade-in glass-card rounded-2xl t-flat`}>
           <button type="button" data-tour="lock-pin" onClick={() => go(lock ? 'verify-off' : 'new')} className={row}>
             <div className="flex items-center gap-3">
               <div className={icon}><Lock className="w-4 h-4 text-accent" /></div>
@@ -128,7 +128,7 @@ export function AppLockSettings({ isTechTheme, open = true, onToggle }: { isTech
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-tour="lock-delay">
                   {DELAYS.map(d => (
                     <button key={d.sec} type="button" onClick={() => uid && setDelay(uid, d.sec)}
-                            className={`px-2 py-2 text-xs font-medium border transition-colors ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${lock.delaySec === d.sec ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
+                            className={`px-2 py-2 text-xs font-medium border transition-colors rounded-xl t-sq ${lock.delaySec === d.sec ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
                       {d.label}
                     </button>
                   ))}
@@ -147,9 +147,9 @@ export function AppLockSettings({ isTechTheme, open = true, onToggle }: { isTech
       )}
 
       {step && createPortal(
-        <div className="fixed inset-0 z-[9000] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={() => go(null)}>
+        <div className="fixed inset-0 z-[9000] t-scrim-strong backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={() => go(null)}>
           <div onClick={e => e.stopPropagation()}
-               className={`relative w-full sm:max-w-sm bg-deep border border-glass-border p-6 pb-8 space-y-5 ${isTechTheme ? 'rounded-none' : 'rounded-t-3xl sm:rounded-3xl'}`}
+               className={`relative w-full sm:max-w-sm bg-deep border border-glass-border p-6 pb-8 space-y-5 rounded-t-3xl sm:rounded-3xl t-sq`}
                style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
             <button type="button" onClick={() => go(null)} aria-label={tr('Cerrar')} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-glass flex items-center justify-center">
               <X className="w-4 h-4 text-text-muted" />
@@ -164,7 +164,7 @@ export function AppLockSettings({ isTechTheme, open = true, onToggle }: { isTech
                 <p className="text-sm text-text-secondary">{tr('Tu PIN quedó listo. También puedes entrar con la huella o el rostro de este celular.')}</p>
                 {bioError && <p className="text-xs text-red-400">{bioError}</p>}
                 <button type="button" disabled={busy} onClick={turnOnBio}
-                        className={`w-full py-3 font-bold bg-accent text-black disabled:opacity-60 ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+                        className={`w-full py-3 font-bold bg-accent t-on-accent disabled:opacity-60 rounded-2xl t-sq`}>
                   {tr('Activar huella o rostro')}
                 </button>
                 <button type="button" onClick={() => go(null)} className="w-full py-2 text-sm text-text-muted">{tr('Ahora no')}</button>
