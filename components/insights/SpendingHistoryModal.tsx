@@ -20,12 +20,12 @@ const monthName = (k: string, long = false) => {
 };
 
 // Historial de una subcategoría de gasto hormiga o de una suscripción: gráfica por mes y lista
-export function SpendingHistoryModal({ target, transactions, resolve, fmt, isTech, onClose, onEdit }: {
+export function SpendingHistoryModal({ target, transactions, resolve, fmt, onClose, onEdit }: {
   target: HistoryTarget;
   transactions: Transaction[];
   resolve: Resolver;
   fmt: (n: number) => string;
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   onClose: () => void;
   onEdit?: (t: Transaction) => void;
 }) {
@@ -64,14 +64,14 @@ export function SpendingHistoryModal({ target, transactions, resolve, fmt, isTec
   };
 
   const listMonths = (selected ? months.filter(m => m.month === selected) : months).filter(m => m.items.length).slice().reverse();
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
 
   return createPortal(
     <div className="fixed inset-0 z-[9000] flex items-center justify-center p-4" onClick={onClose}>
       {/* Mismo fondo que las demás ventanas: se opaca y las luces del tema pasan difuminadas */}
       <div className="ui-backdrop backdrop-blur-md" aria-hidden="true" />
       <div onClick={e => e.stopPropagation()}
-           className={`relative w-full sm:max-w-lg glass-dropdown border border-glass-border max-h-[min(88dvh,calc(100dvh_-_2*max(1rem,env(safe-area-inset-top))))] flex flex-col animate-fade-in-up ${isTech ? 'rounded-none font-mono' : 'rounded-3xl'}`}>
+           className={`relative w-full sm:max-w-lg glass-dropdown border border-glass-border max-h-[min(88dvh,calc(100dvh_-_2*max(1rem,env(safe-area-inset-top))))] flex flex-col animate-fade-in-up rounded-3xl t-sq t-mono`}>
         {/* Encabezado */}
         <div className="flex items-center gap-3 p-5 pb-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${c.color}18` }}>

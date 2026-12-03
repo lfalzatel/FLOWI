@@ -86,7 +86,7 @@ export function NotificationDialog({ kind, context, onConfirm, onCancel }: Props
             <Icon className={`w-5 h-5 ${kind === 'ask' ? 'animate-pulse' : ''}`} />
           </div>
           <div>
-            <span className={`block text-[10px] tracking-widest font-bold uppercase ${accent === 'amber' ? 'text-amber-400' : 'text-accent'} ${isTechTheme ? '' : 'font-syne'}`}>{copy.badge}</span>
+            <span className={`block text-[10px] tracking-widest font-bold uppercase ${accent === 'amber' ? 'text-amber-400' : 'text-accent'} t-syne`}>{copy.badge}</span>
             <h3 className={`text-base font-bold leading-tight ${isTechTheme ? 'text-accent uppercase' : isLight ? 'text-gray-900 font-syne' : 'text-white font-syne'}`}>{copy.title}</h3>
           </div>
         </div>

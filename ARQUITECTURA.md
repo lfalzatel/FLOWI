@@ -91,7 +91,10 @@ autorización del dueño.
     Las cajas de texto en Cyber/Kilo usan `t-line-30 t-sq t-mono`.
   - Lote 5 listo: `DateFilter`, `BizConversation`, `ReadingTips`, `SupportProject`, `PlanCard`, `TaxPrepSection`,
     `ExpenseChart`, `MonthSummaryCard`, `PowerAnimation` (clases nuevas `t-acc`, `t-edge`, `t-bb`, `t-bold`).
-  - Faltan ~70 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 6 listo: `LangMenu`, `PhotoSourceSheet`, `FriendActions`, `FriendCelebration`, `SpendingHistoryModal`,
+    `SharedPaymentModal`. `ConfirmDialog` y `NotificationDialog` quedan para el paso 2: en Cyber/Kilo tienen otro
+    diseño y otros textos («[ EXEC // … ]», fondo rojo); se rehacen con la ventana común de `components/ui`.
+  - Faltan ~65 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
