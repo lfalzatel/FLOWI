@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, ChevronLeft, FileSpreadsheet, Info, RefreshCw, Upload } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useCategories } from '@/hooks/useCategories';
@@ -20,8 +19,6 @@ import { PageTourButton } from '@/components/tour/PageTourButton';
 const MAX_ROWS = 1000;
 
 export default function ImportarPage() {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, refresh } = useExpenses();
@@ -132,8 +129,8 @@ export default function ImportarPage() {
     }
   }
 
-  const card = isTechTheme ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
-  const select = `w-full px-2.5 py-2 text-xs bg-black/30 border border-glass-border text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`;
+  const card = 'rounded-3xl t-sq glass-card t-flat';
+  const select = `w-full px-2.5 py-2 text-xs bg-black/30 border border-glass-border text-text-primary rounded-xl t-sq`;
   const headers = sheet && map ? (sheet[map.headerRow] || []).map((h, i) => String(h ?? '').trim() || tr('Columna {a}', { a: i + 1 })) : [];
   const colSelect = (label: string, value: number | null, onChange: (v: number | null) => void, optional = false) => (
     <label className="block">
@@ -148,12 +145,12 @@ export default function ImportarPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTechTheme ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTechTheme ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
-          <h1 className={`text-2xl font-bold leading-tight ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Importar extracto')}</h1>
+          <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Importar extracto')}</h1>
           <PageTourButton id="importar" className="ml-auto" />
         </div>
 
@@ -179,22 +176,22 @@ export default function ImportarPage() {
           <input ref={fileRef} type="file" accept=".csv,.txt,.xls,.xlsx,.pdf,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden"
                  onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
           <button type="button" onClick={() => fileRef.current?.click()} disabled={reading || !!saving}
-                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs tracking-wider' : `rounded-xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} text-sm`}`}>
+                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent t-on-accent text-sm t-cta t-xs t-wide`}>
             {reading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             {reading ? tr('Leyendo…') : fileName ? tr('Elegir otro archivo') : tr('Elegir archivo')}
           </button>
-          {reading && <ReadingOverlay isTech={isTechTheme} title={tr('Leyendo tu extracto')} label="Leyendo tus movimientos…" />}
+          {reading && <ReadingOverlay title={tr('Leyendo tu extracto')} label="Leyendo tus movimientos…" />}
           {fileName && <p className="text-[11px] text-text-muted truncate">{tr('Archivo:')} {fileName}</p>}
           {pdfNeedsPass && (
             <form onSubmit={(e) => { e.preventDefault(); if (pdfPass.trim()) handlePdf(pdfNeedsPass, pdfPass.trim()); }}
-                  className={`p-3 space-y-2 border border-accent/30 bg-accent/5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                  className={`p-3 space-y-2 border border-accent/30 bg-accent/5 rounded-xl t-sq`}>
               <p className="text-xs text-text-secondary">{tr('Este PDF tiene clave. En Nequi suele ser tu número de documento. Solo se usa para abrirlo aquí en tu celular.')}</p>
               <div className="flex gap-2">
                 <input type="password" inputMode="numeric" autoComplete="off" value={pdfPass} onChange={(e) => setPdfPass(e.target.value)}
                        placeholder={tr('Clave del PDF')} aria-label={tr('Clave del PDF')}
-                       className={`flex-1 min-w-0 bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                       className={`flex-1 min-w-0 bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent rounded-lg t-sq`} />
                 <button type="submit" disabled={!pdfPass.trim() || reading}
-                        className={`px-4 py-2 text-sm font-bold bg-accent disabled:opacity-50 ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`}>
+                        className={`px-4 py-2 text-sm font-bold bg-accent disabled:opacity-50 t-on-accent rounded-lg t-sq`}>
                   {tr('Abrir')}
                 </button>
               </div>
@@ -293,7 +290,7 @@ export default function ImportarPage() {
 
             <div className="sticky bottom-24 z-10">
               <button type="button" onClick={importSelected} disabled={!selected.length || !!saving}
-                      className={`w-full flex items-center justify-center gap-2 py-3.5 font-bold shadow-xl transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-deep border border-accent text-accent uppercase text-xs tracking-wider' : `rounded-xl bg-accent ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'} text-sm`}`}>
+                      className={`w-full flex items-center justify-center gap-2 py-3.5 font-bold shadow-xl transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent t-on-accent text-sm t-cta t-xs t-wide`}>
                 {saving ? <><RefreshCw className="w-4 h-4 animate-spin" /> Guardando {saving.done} de {saving.total}…</> : `Importar ${selected.length} movimientos`}
               </button>
             </div>

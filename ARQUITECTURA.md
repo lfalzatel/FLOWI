@@ -97,7 +97,9 @@ autorización del dueño.
   - Lote 7 listo: `CommitmentsCard`, `NetWorthCard`, `MoneyInfoModal`, `CategoryPickerSheet`, `BankPickerSheet`,
     `PageTourButton`, `servicios/calendario`, `deudas` (clases nuevas `t-soft`, `t-div`, `t-scrim`, `t-or`/`t-or7`/`t-or5`,
     `t-cut`). En `deudas` queda `useThemeKind()` solo para escribir el nombre como `NOMBRE_EN_MAYÚSCULAS`.
-  - Faltan ~57 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 8 listo: páginas `ingresos`, `amigos`, `servicios/hormiga`, `servicios/compartidos`, `servicios/renta`,
+    `servicios/importar`.
+  - Faltan ~51 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

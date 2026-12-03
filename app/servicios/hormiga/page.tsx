@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bug, ChevronLeft, ChevronRight, Lightbulb, Repeat } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { useCategories } from '@/hooks/useCategories';
@@ -28,8 +27,6 @@ import {
 const shortDate = (d: Date) => d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' });
 
 export default function HormigaPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
@@ -65,7 +62,7 @@ export default function HormigaPage() {
   const maxAnt = (period ? period.ants[0]?.total : top?.monthly) || 1;
   const periodName = filterType === 'month' ? 'este mes' : filterType === 'week' ? 'esta semana' : 'este día';
 
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
+  const card = 'rounded-3xl t-sq glass-card t-flat';
   const icon = (label: string) => findCatalogEntry(label) || { label, icon: '💡', color: '#6B7280' };
   const row = `w-full flex items-center gap-3 text-left rounded-2xl -mx-2 px-2 py-1.5 hover:bg-glass transition-colors`;
 
@@ -118,7 +115,7 @@ export default function HormigaPage() {
   const head = (Icon: typeof Repeat, tint: string, title: string) => (
     <div className="flex items-center gap-2">
       <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${tint}`}><Icon className="w-4 h-4" /></div>
-      <h2 className={`font-bold text-text-primary ${isTech ? 'uppercase text-sm' : 'font-syne'}`}>{title}</h2>
+      <h2 className={`font-bold text-text-primary t-syne t-up`}>{title}</h2>
     </div>
   );
   const tip = (text: string) => (
@@ -131,13 +128,13 @@ export default function HormigaPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl lg:max-w-6xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl lg:max-w-6xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Suscripciones y gastos hormiga')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Suscripciones y gastos hormiga')}</h1>
             <p className="text-xs text-text-muted">{tr('Lo pequeño que se repite y, sumado, pesa. Toca uno para ver su historial.')}</p>
           </div>
           <PageTourButton id="hormiga" className="ml-auto" />
@@ -160,7 +157,7 @@ export default function HormigaPage() {
                   <>
                     <div>
                       <p className="text-[11px] text-text-muted">Cobros de suscripciones {periodName}</p>
-                      <p className={`text-2xl font-bold text-rose-500 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={period.subTotal} format={fmt} /></p>
+                      <p className={`text-2xl font-bold text-rose-500 t-syne`}><AnimatedNumber value={period.subTotal} format={fmt} /></p>
                     </div>
                     <ul className="space-y-1">
                       {period.subs.map(s => subRow(s.key, s.name, s.category,
@@ -174,7 +171,7 @@ export default function HormigaPage() {
                 <>
                   <div>
                     <p className="text-[11px] text-text-muted">{tr('Las que se cobran cada mes te cuestan')}</p>
-                    <p className={`text-2xl font-bold text-rose-500 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={subsMonthly} format={fmt} /> <span className="text-sm font-medium text-text-muted">{tr('al mes')}</span></p>
+                    <p className={`text-2xl font-bold text-rose-500 t-syne`}><AnimatedNumber value={subsMonthly} format={fmt} /> <span className="text-sm font-medium text-text-muted">{tr('al mes')}</span></p>
                     <p className="text-xs text-text-secondary">Son {fmt(subsMonthly * 12)} al año.</p>
                   </div>
                   <ul className="space-y-1">
@@ -200,7 +197,7 @@ export default function HormigaPage() {
                   <>
                     <div>
                       <p className="text-[11px] text-text-muted">Compras de {fmt(ANT_MAX_AMOUNT)} o menos {periodName}</p>
-                      <p className={`text-2xl font-bold text-amber-500 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={period.antTotal} format={fmt} /></p>
+                      <p className={`text-2xl font-bold text-amber-500 t-syne`}><AnimatedNumber value={period.antTotal} format={fmt} /></p>
                     </div>
                     <ul className="space-y-2">
                       {period.ants.map(g => antRow(g.key, g.label,
@@ -215,7 +212,7 @@ export default function HormigaPage() {
                 <>
                   <div>
                     <p className="text-[11px] text-text-muted">Compras de {fmt(ANT_MAX_AMOUNT)} o menos que se repiten</p>
-                    <p className={`text-2xl font-bold text-amber-500 ${isTech ? '' : 'font-syne'}`}><AnimatedNumber value={ant.monthly} format={fmt} /> <span className="text-sm font-medium text-text-muted">{tr('al mes')}</span></p>
+                    <p className={`text-2xl font-bold text-amber-500 t-syne`}><AnimatedNumber value={ant.monthly} format={fmt} /> <span className="text-sm font-medium text-text-muted">{tr('al mes')}</span></p>
                     <p className="text-xs text-text-secondary">A este ritmo son {fmt(ant.yearly)} al año. Promedio de los últimos {ant.days} días.</p>
                   </div>
                   <ul className="space-y-2">
@@ -238,7 +235,7 @@ export default function HormigaPage() {
 
       {/* Al editar una compra se oculta el historial (la ventana de edición queda debajo) y vuelve al cerrar */}
       {target && !editing && (
-        <SpendingHistoryModal target={target} transactions={transactions} resolve={resolve} fmt={fmt} isTech={isTech}
+        <SpendingHistoryModal target={target} transactions={transactions} resolve={resolve} fmt={fmt}
                               onClose={() => setTarget(null)} onEdit={(t) => setEditing(t)} />
       )}
       {editing && <AddExpenseModal transactionToEdit={editing} onClose={() => setEditing(null)} onSuccess={() => setEditing(null)} />}

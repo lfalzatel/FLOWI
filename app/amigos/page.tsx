@@ -6,7 +6,6 @@ import { REPEAT_DAYS, friendRepeatOn, setFriendRepeatOn } from '@/lib/friendCele
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Search, UserPlus, Check, X, MessageCircle, Share2, Clock, UserMinus, Users, Pencil, Loader2 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useFriends } from '@/components/FriendsProvider';
 import { useChats } from '@/components/ChatsProvider';
@@ -24,8 +23,6 @@ import {
 // Amigos: buscar personas en FLOWI, enviar y aceptar solicitudes, invitar por WhatsApp a quien no la tiene.
 // De cada persona solo se ve nombre, foto y @usuario.
 export default function AmigosPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { me, friends, incoming, outgoing, all, ready, unavailable, setSearchable, setUsername } = useFriends();
@@ -109,8 +106,8 @@ export default function AmigosPage() {
     finally { setBusy(null); }
   };
 
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
-  const btn = `px-3 py-1.5 text-xs font-semibold border inline-flex items-center gap-1.5 shrink-0 ${isTech ? 'rounded-none' : 'rounded-full'}`;
+  const box = 'rounded-2xl t-sq';
+  const btn = `px-3 py-1.5 text-xs font-semibold border inline-flex items-center gap-1.5 shrink-0 rounded-full t-sq`;
 
   // Abre la conversación con ese amigo (con un punto si escribió y no se ha leído)
   const ChatButton = ({ uid }: { uid: string }) => (
@@ -143,7 +140,7 @@ export default function AmigosPage() {
 
   const PersonRow = ({ p, children }: { p: PublicProfile; children?: React.ReactNode }) => (
     <li className="flex items-center gap-3 py-2.5">
-      <Avatar p={p} isTech={isTech} />
+      <Avatar p={p} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-text-primary truncate">{p.name}</p>
         <p className="text-[11px] text-text-muted truncate">@{p.username}</p>
@@ -186,19 +183,19 @@ export default function AmigosPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
           {/* Atrás: a la página de donde vino (Servicios, Inicio…); si se abrió directo con un enlace, a Servicios */}
           <button type="button" onClick={() => { if (prevPath()) router.back(); else router.push('/servicios'); }}
-                  aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+                  aria-label={tr('Volver')} className={`p-2 -ml-2 shrink-0 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0">
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Amigos')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Amigos')}</h1>
             <p className="text-xs text-text-muted">{tr('Busca a tus amigos para chatear y compartir gastos. Solo ven tu nombre y tu foto.')}</p>
           </div>
           <div className="ml-auto flex items-center gap-2 shrink-0">
-            <Link href="/amigos/chat" aria-label={tr('Chats')} className={`relative w-10 h-10 flex items-center justify-center bg-glass border text-accent ${isTech ? 'border-accent/30 rounded-none' : 'border-glass-border rounded-full'}`}>
+            <Link href="/amigos/chat" aria-label={tr('Chats')} className={`relative w-10 h-10 flex items-center justify-center bg-glass border text-accent rounded-full t-sq t-line-30`}>
               <MessageCircle className="w-5 h-5" />
               {unreadCount > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-accent text-black text-[9px] font-bold flex items-center justify-center">{unreadCount > 9 ? '9+' : unreadCount}</span>}
             </Link>
@@ -221,7 +218,7 @@ export default function AmigosPage() {
         )}
 
         {/* Buscador */}
-        <div className={`flex items-center gap-2 px-3 py-2.5 bg-glass border ${isTech ? 'rounded-none border-accent/30' : 'rounded-2xl border-glass-border'}`}>
+        <div className={`flex items-center gap-2 px-3 py-2.5 bg-glass border rounded-2xl t-sq t-line-30`}>
           <Search className="w-4 h-4 text-text-muted shrink-0" />
           <input autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Buscar por nombre, @usuario o correo')}
                  className="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder-text-muted focus:outline-none" aria-label={tr('Buscar amigos')} />
@@ -315,7 +312,7 @@ export default function AmigosPage() {
         {me && (
           <section className={`glass-card p-3 space-y-3 ${box}`}>
             <div className="flex items-center gap-3">
-              <Avatar p={me} isTech={isTech} />
+              <Avatar p={me} />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-text-primary truncate">{me.name}</p>
                 {editHandle === null ? (
@@ -331,7 +328,7 @@ export default function AmigosPage() {
             {editHandle !== null && (
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <div className={`flex-1 min-w-0 flex items-center gap-1 px-3 py-2 bg-glass border border-accent/40 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                  <div className={`flex-1 min-w-0 flex items-center gap-1 px-3 py-2 bg-glass border border-accent/40 rounded-xl t-sq`}>
                     <span className="text-text-muted text-sm">@</span>
                     <input autoFocus value={editHandle} maxLength={HANDLE_MAX} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                            onChange={e => { setEditHandle(cleanHandle(e.target.value)); setHandleMsg(''); }}

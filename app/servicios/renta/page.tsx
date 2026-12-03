@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Crown, Info, Lock } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { Header } from '@/components/layout/Header';
@@ -21,8 +20,6 @@ import { TAX_LABELS, TAX_ORDER, taxYear, TOPE_INGRESOS_UVT, TOPE_PATRIMONIO_UVT 
 // Así va tu declaración de renta (Colombia). Gratis: si te toca declarar (topes de ingresos y consumos).
 // Premium: el detalle por cédula y los gastos que pueden servir como beneficio tributario.
 export default function RentaPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
@@ -41,8 +38,8 @@ export default function RentaPage() {
     if (!user) return;
     updateUserProfile(user.uid, { taxPrep: { [year]: { overrides: { [key]: n === null ? deleteField() : n } } } }).catch(e => console.error('Declaración:', e));
   };
-  const calcInput = `w-full bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary text-right focus:outline-none focus:border-accent ${isTech ? 'rounded-none' : 'rounded-xl'}`;
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
+  const calcInput = `w-full bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary text-right focus:outline-none focus:border-accent rounded-xl t-sq`;
+  const card = 'rounded-3xl t-sq glass-card t-flat';
 
   const Bar = ({ label, value, tope }: { label: string; value: number; tope: number }) => {
     const pct = Math.min(100, Math.round((value / tope) * 100));
@@ -58,13 +55,13 @@ export default function RentaPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-2xl mx-auto w-full p-4 pb-32 space-y-5 animate-fade-in-up t-mono`}>
         <div className="flex items-center gap-3">
-          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+          <Link href="/servicios" aria-label={tr('Volver a Servicios')} className={`p-2 -ml-2 bg-glass border rounded-full t-sq t-hi t-line-30`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Declaración de renta')}</h1>
+            <h1 className={`text-2xl font-bold leading-tight t-title t-wide`}>{tr('Declaración de renta')}</h1>
             <p className="text-xs text-text-muted">{tr('Así va tu año según lo que registras en FLOWI')}</p>
           </div>
         </div>
@@ -78,7 +75,7 @@ export default function RentaPage() {
             <div className="grid grid-cols-2 gap-2">
               {[now - 1, now].map(v => (
                 <button key={v} type="button" onClick={() => setYear(v)}
-                        className={`py-2 text-sm font-semibold border ${isTech ? 'rounded-none' : 'rounded-xl'} ${year === v ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary'}`}>
+                        className={`py-2 text-sm font-semibold border rounded-xl t-sq ${year === v ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary'}`}>
                   {tr('Año {a}', { a: v })}{v === now ? ` · ${tr('en curso')}` : ''}
                 </button>
               ))}
@@ -87,7 +84,7 @@ export default function RentaPage() {
             {/* ¿Te toca declarar? (gratis) */}
             <section className={`${card} p-5 space-y-4`}>
               <div>
-                <p className={`text-lg font-bold ${y.mustFile ? 'text-amber-400' : 'text-accent'} ${isTech ? '' : 'font-syne'}`}>
+                <p className={`text-lg font-bold ${y.mustFile ? 'text-amber-400' : 'text-accent'} t-syne`}>
                   {y.mustFile ? tr('Según lo registrado, te toca declarar') : tr('Por ahora no llegas a los topes')}
                 </p>
                 <p className="text-xs text-text-muted">
@@ -110,7 +107,7 @@ export default function RentaPage() {
                   <div key={k} className="border-b border-glass-border/50 last:border-0">
                     <CalcValue label={tr(TAX_LABELS[k])} value={y.byKind[k]} auto={yRaw.byKind[k]} edited={ov[`tax:${k}`] !== undefined}
                                onSave={n => setOverride(`tax:${k}`, n)} onReset={() => setOverride(`tax:${k}`, null)}
-                               isTech={isTech} input={calcInput} emphasis={k !== 'no_renta'} />
+                               input={calcInput} emphasis={k !== 'no_renta'} />
                   </div>
                 ))}
                 <p className="text-sm font-bold text-text-primary pt-3">{tr('Gastos que te pueden servir')}</p>
@@ -118,7 +115,7 @@ export default function RentaPage() {
                   <div key={h.label} className="border-b border-glass-border/50 last:border-0">
                     <CalcValue label={tr(h.label)} note={tr(h.note)} value={h.amount} auto={yRaw.helpful[i].amount} edited={ov[`help:${h.label}`] !== undefined}
                                onSave={n => setOverride(`help:${h.label}`, n)} onReset={() => setOverride(`help:${h.label}`, null)}
-                               isTech={isTech} input={calcInput} />
+                               input={calcInput} />
                   </div>
                 ))}
               </div>
@@ -126,14 +123,14 @@ export default function RentaPage() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 p-4 text-center">
                   <Lock className="w-6 h-6 text-amber-400" />
                   <p className="text-sm font-semibold text-text-primary">{tr('El detalle por cédula es Premium')}</p>
-                  <button type="button" onClick={() => router.push('/planes')} className={`px-4 py-2 text-sm font-semibold bg-accent text-black flex items-center gap-1.5 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                  <button type="button" onClick={() => router.push('/planes')} className={`px-4 py-2 text-sm font-semibold bg-accent text-black flex items-center gap-1.5 rounded-xl t-sq`}>
                     <Crown className="w-4 h-4" /> {tr('Ver Premium')}
                   </button>
                 </div>
               )}
             </section>
 
-            <TaxPrepSection y={y} premium={premium} isTech={isTech} card={card} overrides={ov} setOverride={setOverride} />
+            <TaxPrepSection y={y} premium={premium} card={card} overrides={ov} setOverride={setOverride} />
 
             <p className="text-[11px] text-text-muted text-center leading-snug">
               {tr('Es una guía con lo que registraste en FLOWI: no reemplaza a un contador ni a la DIAN. Los ingresos se clasifican por su categoría; las categorías propias cuentan como rentas no laborales.')}
