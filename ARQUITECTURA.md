@@ -112,7 +112,8 @@ autorización del dueño.
   - Lote 12 listo: `servicios/cuentas`, `servicios/negocio`, `AccountModals` (su `useStyles()` ya no devuelve
     `theme`/`isTech`).
   - Lote 13 listo: `amigos/chat` (se quitó el hook `useIsTech`) y `ManageCategoriesModal`.
-  - Faltan ~30 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+  - Lote 14 listo: `BudgetProjection` (tarjetas, franja de aviso y las tres ventanas de detalle).
+  - Faltan ~29 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
     `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.

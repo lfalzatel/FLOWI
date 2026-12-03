@@ -4,7 +4,6 @@ import { currentLocale, tr } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { formatCurrency } from '@/lib/format';
 import { AlertCircle, CheckCircle2, Calculator, Calendar, X, Wallet, Info } from 'lucide-react';
@@ -31,10 +30,7 @@ interface Props {
 export function BudgetProjection({ filterType, filterValue, transactions, onRefresh, pendingCommitments = 0 }: Props) {
   const { investments } = useInvestments();
   const realMoney = useRealMoney();
-  const { theme } = useTheme();
   const { profile } = useAuth();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const isCyber = isTechTheme; // temas tech (verde y kilo): tarjetas de Inicio (esquinas abiertas, sin fondo encendido)
 
   const [activeModal, setActiveModal] = useState<'fijos' | 'disponible' | 'diario' | null>(null);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -109,13 +105,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
   return (
     <>
       {/* Un solo componente para Inicio y Presupuestos; en el tema verde usa la misma tarjeta que el resto de Inicio (esquinas abiertas) */}
-      <div className={`mt-4 p-5 animate-fade-in-up transition-all ${
-        isTechTheme
-          ? 'glass-card glass-static font-mono'
-          : isTechTheme
-          ? 'border border-accent/30 rounded-none bg-black/40 font-mono' 
-          : 'glass-card rounded-3xl shadow-sm border border-glass-border'
-      }`}>
+      <div className={`mt-4 p-5 animate-fade-in-up transition-all glass-card rounded-3xl shadow-sm border border-glass-border t-sq t-mono`}>
         {/* Cabecera */}
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/5">
           <div className="flex items-center gap-2.5">
@@ -125,12 +115,10 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
               <Calculator className="w-4 h-4" />
             </div>
             <div>
-              <h4 className={`text-xs font-bold uppercase tracking-wider ${
-                isTechTheme ? 'font-mono text-accent' : 'font-syne text-text-primary'
-              }`}>
+              <h4 className={`text-xs font-bold uppercase tracking-wider t-hi t-mono t-syne`}>
                 {isCurrentMonth ? tr('Control y Proyección Mensual') : tr('Resumen del Mes')}
               </h4>
-              <p className={`text-[11px] ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+              <p className={`text-[11px] text-text-muted t-muted`}>
                 {totalIngresos > 0 
                   ? tr('Base: Ingresos del mes ({a})', { a: formatCurrency(totalIngresos, profile?.currency) }) 
                   : profile?.budget 
@@ -142,9 +130,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
           </div>
 
           {isCurrentMonth && (
-            <div className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg ${
-              isTechTheme ? 'bg-accent/10 border border-accent/20 text-accent' : 'bg-accent/10 text-accent'
-            }`}>
+            <div className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-accent/10 text-accent t-sq`}>
               <Calendar className="w-3 h-3" />
               <span>{tr('Quedan {n} días', { n: diasRestantes })}</span>
             </div>
@@ -158,29 +144,19 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             type="button"
             onClick={() => setActiveModal('fijos')}
             className={`p-3 rounded-2xl text-left transition-all active:scale-[0.97] hover:border-orange-500/50 group ${
-              isCyber
-                ? 'glass-card'
-                : isTechTheme
-                ? 'bg-accent/5 border border-accent/20 hover:bg-accent/10'
-                : 'bg-white/5 border border-white/10 hover:bg-white/10 shadow-sm'
+              'bg-white/5 border border-white/10 hover:bg-white/10 shadow-sm'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className={`text-[10px] uppercase font-bold tracking-wider ${
-                isTechTheme ? 'text-accent/70' : 'text-text-muted'
-              }`}>
+              <span className={`text-[10px] uppercase font-bold tracking-wider t-muted`}>
                 {tr('Gastos Fijos')}
               </span>
               <Info className="w-3 h-3 text-orange-400 opacity-60 group-hover:opacity-100 transition-opacity" />
             </div>
-            <p className={`text-xs sm:text-sm font-bold truncate ${
-              isTechTheme ? 'text-orange-400 font-mono' : 'text-orange-400 font-syne'
-            }`}>
+            <p className={`text-xs sm:text-sm font-bold truncate text-orange-400 t-mono t-syne`}>
               <AnimatedNumber value={gastosFijos} format={(n: number) => formatCurrency(n, profile?.currency)} />
             </p>
-            <span className={`block text-[9px] mt-0.5 truncate ${
-              isTechTheme ? 'text-accent/50' : 'text-text-muted'
-            }`}>
+            <span className={`block text-[9px] mt-0.5 truncate text-text-muted t-muted`}>
               {tr('{n} ítems • Ver detalle', { n: fixedTransactionsList.length })}
             </span>
           </button>
@@ -190,17 +166,11 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             type="button"
             onClick={() => setActiveModal('disponible')}
             className={`p-3 rounded-2xl text-left transition-all active:scale-[0.97] hover:border-emerald-500/50 group ${
-              isCyber
-                ? 'glass-card'
-                : isTechTheme
-                ? 'bg-accent/5 border border-accent/20 hover:bg-accent/10'
-                : 'bg-white/5 border border-white/10 hover:bg-white/10 shadow-sm'
+              'bg-white/5 border border-white/10 hover:bg-white/10 shadow-sm'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className={`text-[10px] uppercase font-bold tracking-wider ${
-                isTechTheme ? 'text-accent/70' : 'text-text-muted'
-              }`}>
+              <span className={`text-[10px] uppercase font-bold tracking-wider t-muted`}>
                 {tr('Disponible Libre')}
               </span>
               <Info className="w-3 h-3 text-emerald-400 opacity-60 group-hover:opacity-100 transition-opacity" />
@@ -208,13 +178,11 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             <p className={`text-xs sm:text-sm font-bold truncate ${
               disponibleParaGastar < 0 
                 ? 'text-red-400 font-syne' 
-                : isTechTheme ? 'text-accent font-mono' : 'text-emerald-400 font-syne'
+                : 'text-emerald-400 font-syne t-acc t-mono'
             }`}>
               <AnimatedNumber value={disponibleParaGastar} format={(n: number) => formatCurrency(n, profile?.currency)} />
             </p>
-            <span className={`block text-[9px] mt-0.5 truncate ${
-              isTechTheme ? 'text-accent/50' : 'text-text-muted'
-            }`}>
+            <span className={`block text-[9px] mt-0.5 truncate text-text-muted t-muted`}>
               {tr('Fórmula y desglose')}
             </span>
           </button>
@@ -224,11 +192,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             type="button"
             onClick={() => setActiveModal('diario')}
             className={`p-3 rounded-2xl text-left transition-all active:scale-[0.97] hover:border-accent group ${
-              isCyber
-                ? 'glass-card'
-                : isTechTheme
-                ? 'bg-accent/10 border border-accent/40 hover:bg-accent/20'
-                : 'bg-accent/10 border border-accent/20 hover:bg-accent/20 shadow-sm'
+              'bg-accent/10 border border-accent/20 hover:bg-accent/20 shadow-sm'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
@@ -237,9 +201,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
               </span>
               <Info className="w-3 h-3 text-accent opacity-60 group-hover:opacity-100 transition-opacity" />
             </div>
-            <p className={`text-xs sm:text-sm font-bold truncate ${
-              isTechTheme ? 'text-accent font-mono' : 'text-accent font-syne'
-            }`}>
+            <p className={`text-xs sm:text-sm font-bold truncate text-accent t-mono t-syne`}>
               {isCurrentMonth 
                 ? <AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} /> 
                 : <AnimatedNumber value={baseLimit > 0 ? baseLimit / daysInMonth : 0} format={(n: number) => formatCurrency(n, profile?.currency)} />
@@ -253,9 +215,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
 
         {/* Banner Explicativo / Alerta */}
         <div className={`p-3.5 rounded-2xl flex items-start gap-2.5 ${
-          isCyber
-            ? `glass-card ${isWarning ? 'text-red-400' : baseLimit === 0 ? 'text-blue-400' : 'text-emerald-400'}`
-            : isWarning 
+          isWarning
             ? 'bg-red-500/10 border border-red-500/20 text-red-400' 
             : baseLimit === 0 
               ? 'bg-blue-500/10 border border-blue-500/20 text-blue-400' 
@@ -268,7 +228,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             )}
           </div>
-          <p className={`text-[12px] leading-relaxed ${isTechTheme ? 'font-mono' : ''}`}>
+          <p className={`text-[12px] leading-relaxed t-mono`}>
             {baseLimit === 0 ? (
               tr('Ingresa tus pagos del mes para habilitar el dinero libre disponible y tu presupuesto diario recomendado.')
             ) : isWarning ? (
@@ -292,14 +252,12 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
 
       {/* Modal Interactivo de Detalle RENDERIZADO VÍA PORTAL DIRECTO EN DOCUMENT.BODY */}
       {activeModal && typeof document !== 'undefined' && createPortal(
-        <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono text-sm' : ''}`}>
+        <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
           {/* Backdrop */}
           <ModalBackdrop onClick={() => setActiveModal(null)} />
 
           <div 
-            className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[90vh] overflow-y-auto p-5 sm:p-6 glass-dropdown flex flex-col ${
-              isTechTheme ? 'rounded-none border border-accent/50 bg-deep uppercase' : 'rounded-3xl'
-            }`}
+            className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[90vh] overflow-y-auto p-5 sm:p-6 glass-dropdown flex flex-col rounded-3xl t-sq t-dialog t-deep t-up`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Cabecera del Modal */}
@@ -317,12 +275,12 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                   {activeModal === 'diario' && <Calendar className="w-5 h-5" />}
                 </div>
                 <div>
-                  <h3 className={`font-bold ${isTechTheme ? 'font-mono text-accent text-base' : 'font-syne text-lg text-text-primary'}`}>
+                  <h3 className={`font-bold font-syne text-lg text-text-primary t-mono t-acc`}>
                     {activeModal === 'fijos' && tr('Detalle de Gastos Fijos')}
                     {activeModal === 'disponible' && tr('Desglose de Disponible Libre')}
                     {activeModal === 'diario' && tr('Cálculo de Límite Diario')}
                   </h3>
-                  <p className={`text-xs ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+                  <p className={`text-xs text-text-muted t-muted`}>
                     {activeModal === 'fijos' && tr('Obligaciones y suscripciones del mes')}
                     {activeModal === 'disponible' && tr('Balance de presupuesto libre')}
                     {activeModal === 'diario' && tr('Proyección para no superar ingresos')}
@@ -333,9 +291,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className={`p-2 rounded-xl transition-colors ${
-                  isTechTheme ? 'hover:bg-accent/10 text-accent' : 'hover:bg-white/10 text-text-muted hover:text-text-primary'
-                }`}
+                className={`p-2 rounded-xl transition-colors hover:bg-white/10 text-text-muted hover:text-text-primary t-acc`}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -344,22 +300,22 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             {/* CONTENIDO 1: GASTOS FIJOS */}
             {activeModal === 'fijos' && (
               <div className="space-y-4">
-                <div className={`p-4 rounded-2xl ${isTechTheme ? 'bg-accent/10 border border-accent/30' : 'bg-orange-500/10 border border-orange-500/20'}`}>
-                  <span className={`text-xs block font-semibold ${isTechTheme ? 'text-accent' : 'text-orange-400'}`}>{tr('Total Gastos Fijos')}</span>
-                  <p className={`text-2xl font-bold mt-1 ${isTechTheme ? 'text-accent font-mono' : 'text-orange-400 font-syne'}`}>
+                <div className={`p-4 rounded-2xl bg-orange-500/10 border border-orange-500/20 t-tint`}>
+                  <span className={`text-xs block font-semibold text-orange-400 t-acc`}>{tr('Total Gastos Fijos')}</span>
+                  <p className={`text-2xl font-bold mt-1 text-orange-400 font-syne t-acc t-mono`}>
                     <AnimatedNumber value={gastosFijos} format={(n: number) => formatCurrency(n, profile?.currency)} />
                   </p>
-                  <p className={`text-xs mt-1 ${isTechTheme ? 'text-accent/70' : 'text-text-secondary'}`}>
+                  <p className={`text-xs mt-1 t-sub`}>
                     Corresponde a {fixedTransactionsList.length} pagos recurrentes en este período.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className={`text-xs font-bold uppercase tracking-wider ${isTechTheme ? 'text-accent/80' : 'text-text-muted'}`}>
+                  <h4 className={`text-xs font-bold uppercase tracking-wider text-text-muted t-sub`}>
                     {tr('Listado de Pagos Fijos')}
                   </h4>
                   {fixedTransactionsList.length === 0 ? (
-                    <p className={`text-xs text-center py-6 ${isTechTheme ? 'text-accent/50' : 'text-text-muted'}`}>
+                    <p className={`text-xs text-center py-6 text-text-muted t-muted`}>
                       {tr('No hay gastos fijos registrados en este mes.')}
                     </p>
                   ) : (
@@ -367,20 +323,18 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                       <div
                         key={tx.id || `${tx.category}-${tx.amount}`}
                         onClick={() => setEditingTx(tx)}
-                        className={`p-3 rounded-2xl flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
-                          isTechTheme ? 'bg-accent/5 border border-accent/20 hover:bg-accent/10' : 'glass-card hover:bg-white/10'
-                        }`}
+                        className={`p-3 rounded-2xl flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] glass-card hover:bg-white/10 t-soft`}
                       >
                         <div className="flex items-center gap-3">
                           <CategoryIcon icon={(findCatalogEntry(tx.merchant || '') || findCatalogEntry(tx.category))?.icon || '🧾'} label={tx.category} className="w-8 h-8 text-xl flex items-center justify-center flex-shrink-0" />
                           <div>
-                            <p className={`text-xs font-bold ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>{tx.category}</p>
-                            <p className={`text-[10px] ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+                            <p className={`text-xs font-bold t-hi`}>{tx.category}</p>
+                            <p className={`text-[10px] text-text-muted t-muted`}>
                               {tx.description || tr('Gasto Fijo')} • {formatDateLabel(tx.date)}
                             </p>
                           </div>
                         </div>
-                        <span className={`text-xs font-bold ${isTechTheme ? 'text-orange-400 font-mono' : 'text-orange-400 font-syne'}`}>
+                        <span className={`text-xs font-bold text-orange-400 t-mono t-syne`}>
                           <AnimatedNumber value={tx.amount} format={(n: number) => formatCurrency(n, profile?.currency)} />
                         </span>
                       </div>
@@ -394,9 +348,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             {activeModal === 'disponible' && (
               <div className="space-y-4">
                 {/* Caja de Fórmula Visual */}
-                <div className={`p-4 rounded-2xl space-y-2.5 ${
-                  isTechTheme ? 'bg-black/50 border border-accent/30 font-mono' : 'bg-white/5 border border-white/10'
-                }`}>
+                <div className={`p-4 rounded-2xl space-y-2.5 bg-white/5 border border-white/10 t-line-30 t-mono`}>
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-emerald-400 font-semibold">{tr('(+) Ingresos del Mes')}</span>
                     <span className="font-bold text-emerald-400">+<AnimatedNumber value={totalIngresos} format={(n: number) => formatCurrency(n, profile?.currency)} /></span>
@@ -413,7 +365,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                   </div>
 
                   <div className="pt-2.5 border-t border-white/10 flex justify-between items-center">
-                    <span className={`text-xs font-bold uppercase ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+                    <span className={`text-xs font-bold uppercase t-hi`}>
                       (=) Disponible Libre Restante
                     </span>
                     <span className={`text-base font-bold ${disponibleParaGastar < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
@@ -424,11 +376,11 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
 
                 {/* Lista de Gastos Variables */}
                 <div className="space-y-2">
-                  <h4 className={`text-xs font-bold uppercase tracking-wider ${isTechTheme ? 'text-accent/80' : 'text-text-muted'}`}>
+                  <h4 className={`text-xs font-bold uppercase tracking-wider text-text-muted t-sub`}>
                     Gastos Variables de Consumo Diario ({variableTransactionsList.length})
                   </h4>
                   {variableTransactionsList.length === 0 ? (
-                    <p className={`text-xs text-center py-6 ${isTechTheme ? 'text-accent/50' : 'text-text-muted'}`}>
+                    <p className={`text-xs text-center py-6 text-text-muted t-muted`}>
                       {tr('No has realizado gastos variables en este período.')}
                     </p>
                   ) : (
@@ -437,20 +389,18 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                         <div
                           key={tx.id || `${tx.category}-${tx.amount}`}
                           onClick={() => setEditingTx(tx)}
-                          className={`p-2.5 rounded-xl flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
-                            isTechTheme ? 'bg-accent/5 border border-accent/10 hover:bg-accent/10' : 'glass-card hover:bg-white/10'
-                          }`}
+                          className={`p-2.5 rounded-xl flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] glass-card hover:bg-white/10 t-soft`}
                         >
                           <div className="flex items-center gap-2.5">
                             <CategoryIcon icon={(findCatalogEntry(tx.merchant || '') || findCatalogEntry(tx.category))?.icon || '🧾'} label={tx.category} className="w-6 h-6 text-base flex items-center justify-center flex-shrink-0" />
                             <div>
-                              <p className={`text-xs font-semibold ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>{tx.category}</p>
-                              <p className={`text-[10px] ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+                              <p className={`text-xs font-semibold t-hi`}>{tx.category}</p>
+                              <p className={`text-[10px] text-text-muted t-muted`}>
                                 {tx.description || tr('Gasto variable')} • {formatDateLabel(tx.date)}
                               </p>
                             </div>
                           </div>
-                          <span className={`text-xs font-bold ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary font-syne'}`}>
+                          <span className={`text-xs font-bold t-hi t-mono t-syne`}>
                             <AnimatedNumber value={tx.amount} format={(n: number) => formatCurrency(n, profile?.currency)} />
                           </span>
                         </div>
@@ -464,12 +414,12 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             {/* CONTENIDO 3: LÍMITE DIARIO */}
             {activeModal === 'diario' && (
               <div className="space-y-4">
-                <div className={`p-4 rounded-2xl ${isTechTheme ? 'bg-accent/10 border border-accent/30' : 'bg-accent/10 border border-accent/20'}`}>
+                <div className={`p-4 rounded-2xl bg-accent/10 border border-accent/20 t-line-30`}>
                   <span className="text-xs block font-bold text-accent uppercase tracking-wider">{tr('Cuota Diaria Recomendada')}</span>
-                  <p className={`text-3xl font-bold mt-1 text-accent ${isTechTheme ? 'font-mono' : 'font-syne'}`}>
+                  <p className={`text-3xl font-bold mt-1 text-accent t-mono t-syne`}>
                     <AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} /> <span className="text-sm font-normal">{tr('/ día')}</span>
                   </p>
-                  <p className={`text-xs mt-1 ${isTechTheme ? 'text-accent/80' : 'text-text-secondary'}`}>
+                  <p className={`text-xs mt-1 text-text-secondary t-sub`}>
                     Basado en tus {diasRestantes} días restantes del mes, contando hoy.
                     {hoy && hoy.spentToday > 0 && <> {tr('Hoy llevas')} <AnimatedNumber value={hoy.spentToday} format={(n: number) => formatCurrency(n, profile?.currency)} /> {tr('de esta cuota.')}</>}
                   </p>
@@ -486,7 +436,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                     </div>
                   );
                   return (
-                    <div className={`p-3 ${isTechTheme ? 'rounded-none bg-accent/5 border border-accent/20' : 'rounded-2xl bg-white/5 border border-white/5'}`}>
+                    <div className={`p-3 rounded-2xl bg-white/5 border border-white/5 t-soft`}>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">{tr('Así se calcula')}</p>
                       {line(totalIngresos > 0 ? tr('Ingresos del mes') : tr('Tu presupuesto del mes'), `+ ${fm(baseLimit)}`, MONEY_TEXT.pos)}
                       {line(tr('Gastos fijos'), `− ${fm(gastosFijos)}`, MONEY_TEXT.neg)}
@@ -506,26 +456,26 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
 
                 {/* Métricas secundarias */}
                 <div className="grid grid-cols-2 gap-2">
-                  <div className={`p-3 rounded-xl ${isTechTheme ? 'bg-accent/5 border border-accent/20' : 'bg-white/5 border border-white/5'}`}>
-                    <span className={`text-[10px] block font-semibold ${isTechTheme ? 'text-accent/70' : 'text-text-muted'}`}>
+                  <div className={`p-3 rounded-xl bg-white/5 border border-white/5 t-soft`}>
+                    <span className={`text-[10px] block font-semibold t-muted`}>
                       {tr('Gasto Diario Promedio Real')}
                     </span>
-                    <p className={`text-sm font-bold mt-0.5 ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary font-syne'}`}>
+                    <p className={`text-sm font-bold mt-0.5 t-hi t-mono t-syne`}>
                       <AnimatedNumber value={promedioGastoDiarioActual} format={(n: number) => formatCurrency(n, profile?.currency)} /> / día
                     </p>
-                    <span className={`text-[9px] ${isTechTheme ? 'text-accent/50' : 'text-text-muted'}`}>
+                    <span className={`text-[9px] text-text-muted t-muted`}>
                       En los últimos {daysPassed} días
                     </span>
                   </div>
 
-                  <div className={`p-3 rounded-xl ${isTechTheme ? 'bg-accent/5 border border-accent/20' : 'bg-white/5 border border-white/5'}`}>
-                    <span className={`text-[10px] block font-semibold ${isTechTheme ? 'text-accent/70' : 'text-text-muted'}`}>
+                  <div className={`p-3 rounded-xl bg-white/5 border border-white/5 t-soft`}>
+                    <span className={`text-[10px] block font-semibold t-muted`}>
                       {tr('Disponible Total')}
                     </span>
                     <p className={`text-sm font-bold mt-0.5 ${disponibleParaGastar < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
                       <AnimatedNumber value={disponibleParaGastar} format={(n: number) => formatCurrency(n, profile?.currency)} />
                     </p>
-                    <span className={`text-[9px] ${isTechTheme ? 'text-accent/50' : 'text-text-muted'}`}>
+                    <span className={`text-[9px] text-text-muted t-muted`}>
                       {compromisos > 0
                         ? tr('Menos {a} de compromisos por pagar', { a: formatCurrency(compromisos, profile?.currency) })
                         : tr('Para repartir en {a} días', { a: diasRestantes })}
