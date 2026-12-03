@@ -24,13 +24,19 @@ const KEY = 'flowi-lang';
 /** ¿Es una variante del español? ('es' o 'es-ES'). */
 export const isSpanish = (l: Lang) => l === 'es' || l === 'es-ES';
 
+/** ¿La zona horaria del celular es la de Colombia? Muchos celulares traen "Español (España)" aunque la persona viva aquí. */
+export function inColombiaTz(): boolean {
+  try { return (Intl.DateTimeFormat().resolvedOptions().timeZone || '') === 'America/Bogota'; } catch { return false; }
+}
+
 export function detectLang(): Lang {
   try {
     const saved = localStorage.getItem(KEY) as Lang | null;
     if (saved && LANGS.includes(saved)) return saved;
   } catch { /* sin almacenamiento: se detecta */ }
   const nav = (typeof navigator !== 'undefined' ? (navigator.languages?.[0] || navigator.language || 'es') : 'es').toLowerCase();
-  if (nav.startsWith('es-es')) return 'es-ES';
+  // Celular en "español de España" pero con la hora de Colombia: es de aquí → español de Colombia
+  if (nav.startsWith('es-es')) return inColombiaTz() ? 'es' : 'es-ES';
   if (nav.startsWith('es')) return 'es';
   if (nav.startsWith('pt')) return 'pt';
   return 'en';

@@ -14,6 +14,7 @@ import { useChats } from '@/components/ChatsProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { chatPeer, isUnread } from '@/lib/chat';
 import { GuestBanner } from '@/components/layout/GuestBanner';
+import { RegionNotice } from '@/components/layout/RegionNotice';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
 import { IncomingShared } from '@/components/shared/IncomingShared';
 import { answerFriendRequest } from '@/lib/friends';
@@ -510,6 +511,7 @@ export function Header() {
       )}
     </header>
     <GuestBanner />
+    <RegionNotice />
     {payingDue && <MarkPaidDialog due={payingDue} onClose={() => setPayingDue(null)} />}
     </>
   );
