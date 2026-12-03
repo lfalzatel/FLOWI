@@ -210,3 +210,10 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-noimg { background-image: none; }
 /* Lote 17: t-bline → solo en Cyber/Kilo, raya inferior de acento al 20 % (sin tocar el relleno) */
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-bline { border-bottom: 1px solid rgb(var(--accent) / 0.2); }
+/* Lote 19 (configuración):
+     t-flush → solo en Cyber/Kilo, sin sangría (ml/pr 0) en los encabezados de sección
+     t-accbg → solo en Cyber/Kilo, fondo de acento (interruptor encendido)
+     t-off   → solo en Cyber/Kilo, interruptor apagado: fondo oscuro con borde de acento */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-flush { margin-left: 0; padding-right: 0; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-accbg { background-color: rgb(var(--accent)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-off { background-color: rgb(0 0 0 / 0.5); border: 1px solid rgb(var(--accent) / 0.2); }

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { Header } from '@/components/layout/Header';
 import { ProfileModal } from '@/components/forms/ProfileModal';
@@ -50,9 +50,8 @@ const CFG_TOUR: Record<CfgKey, PageTourId> = {
 
 export default function ConfigPage() {
   const router = useRouter();
-  const { theme, setTheme, allowedThemes, setAllowedThemes } = useTheme();
   const { t, lang, setLang } = useT();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isTechTheme } = useThemeKind(); // textos tech («MI_PERFIL»…) y piezas aún sin migrar
   const { user, profile, loading: authLoading } = useAuth();
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -436,32 +435,32 @@ export default function ConfigPage() {
         {/* Header section */}
         {active ? (
           <div className="flex items-center gap-3">
-            <button onClick={backToTiles} aria-label={tr('Volver a Configuración')} className={`p-2 -ml-2 rounded-xl transition-colors ${isTechTheme ? 'text-accent hover:bg-accent/10' : 'text-text-secondary hover:bg-glass'}`}>
+            <button onClick={backToTiles} aria-label={tr('Volver a Configuración')} className={`p-2 -ml-2 rounded-xl transition-colors text-text-secondary hover:bg-glass t-acc`}>
               <ArrowLeft className="w-6 h-6" />
             </button>
             {/* Como en las demás páginas: título arriba y la descripción debajo */}
             <div className="min-w-0 flex-1">
-              <h1 className={`truncate leading-tight ${isTechTheme ? 'font-mono font-bold text-xl sm:text-2xl text-accent uppercase tracking-wider' : 'font-syne font-bold text-xl sm:text-2xl text-text-primary'}`}>{tr(CFG_TITLE[active])}</h1>
-              <p className={`mt-1 truncate ${isTechTheme ? 'font-mono text-accent/70 tracking-wide text-[10px] sm:text-xs uppercase' : 'text-text-secondary text-xs sm:text-sm'}`}>{tr('Configuración')}</p>
+              <h1 className={`truncate leading-tight font-bold text-xl sm:text-2xl t-title t-mono t-wide`}>{tr(CFG_TITLE[active])}</h1>
+              <p className={`mt-1 truncate text-text-secondary text-xs sm:text-sm t-mono t-sub t-wide t-up`}>{tr('Configuración')}</p>
             </div>
             <PageTourButton id={CFG_TOUR[active]} className="shrink-0" autoStart={autoTour === active} />
           </div>
         ) : (
         <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className={`p-2 -ml-2 rounded-xl transition-colors ${isTechTheme ? 'text-accent hover:bg-accent/10' : 'text-text-secondary hover:bg-glass'}`}>
+          <button onClick={() => router.back()} className={`p-2 -ml-2 rounded-xl transition-colors text-text-secondary hover:bg-glass t-acc`}>
             <ArrowLeft className="w-6 h-6" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className={`truncate leading-tight ${isTechTheme ? 'font-mono font-bold text-xl sm:text-2xl text-accent uppercase tracking-wider' : 'font-syne font-bold text-xl sm:text-2xl text-text-primary'}`}>{tr('Configuración')}</h1>
-            <p className={`mt-1 ${isTechTheme ? 'font-mono text-accent/70 tracking-wide text-[10px] sm:text-xs uppercase' : 'text-text-secondary text-xs sm:text-sm'}`}>{tr('Tu cuenta, seguridad, apariencia y más')}</p>
+            <h1 className={`truncate leading-tight font-bold text-xl sm:text-2xl t-title t-mono t-wide`}>{tr('Configuración')}</h1>
+            <p className={`mt-1 text-text-secondary text-xs sm:text-sm t-mono t-sub t-wide t-up`}>{tr('Tu cuenta, seguridad, apariencia y más')}</p>
           </div>
           <PageTourButton id="configuracion" className="shrink-0" />
         </div>
         )}
 
         {/* Tu plan (Gratis / Premium) con acceso a Planes */}
-        {!active && <div data-tour="cfg-plan"><PlanCard isTechTheme={isTechTheme} /></div>}
-        {!active && <SettingsHub onOpen={openTile} isTech={isTechTheme} />}
+        {!active && <div data-tour="cfg-plan"><PlanCard /></div>}
+        {!active && <SettingsHub onOpen={openTile} />}
 
         {/* En PC, las secciones en dos columnas; en el celular, una sola en el mismo orden */}
         {active && (
@@ -474,63 +473,63 @@ export default function ConfigPage() {
         <section className="space-y-3" data-tour="cfg-cuenta">
           <button 
             onClick={() => toggleSection('cuenta')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Cuenta y Perfil')}</h2>
-            {openSections.cuenta ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Cuenta y Perfil')}</h2>
+            {openSections.cuenta ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
           </button>
           
           {openSections.cuenta && (
-            <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep animate-fade-in' : 'glass-card rounded-2xl animate-fade-in'}`}>
-            <button data-tour="set-perfil" onClick={() => setIsProfileModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
+            <button data-tour="set-perfil" onClick={() => setIsProfileModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-accent/30 rounded-none bg-accent/5' : 'rounded-xl bg-accent/10'}`}>
-                  <User className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-accent'}`} />
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-accent/10 t-sq`}>
+                  <User className={`w-4 h-4 text-accent`} />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('MI_PERFIL', 'Mi perfil') : tr('Mi perfil')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('EDITAR_NOMBRE_FOTO_Y_TELEFONO', 'Editar nombre, foto y teléfono') : tr('Editar nombre, foto y teléfono')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('MI_PERFIL', 'Mi perfil') : tr('Mi perfil')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('EDITAR_NOMBRE_FOTO_Y_TELEFONO', 'Editar nombre, foto y teléfono') : tr('Editar nombre, foto y teléfono')}</p>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </button>
 
-            <a data-tour="set-tutorial" href="/?tour=1" className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <a data-tour="set-tutorial" href="/?tour=1" className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-accent/30 rounded-none bg-accent/5' : 'rounded-xl bg-accent/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-accent/10 t-sq`}>
                   <Compass className="w-4 h-4 text-accent" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('VER_TUTORIAL', 'Ver tutorial 🔊') : tr('Ver tutorial 🔊')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('REGISTRAR_Y_LEER_TU_INICIO', 'Cómo registrar y leer tu inicio, con voz opcional') : tr('Cómo registrar y leer tu inicio, con voz opcional')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('VER_TUTORIAL', 'Ver tutorial 🔊') : tr('Ver tutorial 🔊')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('REGISTRAR_Y_LEER_TU_INICIO', 'Cómo registrar y leer tu inicio, con voz opcional') : tr('Cómo registrar y leer tu inicio, con voz opcional')}</p>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </a>
 
-            <div className={`w-full flex items-center justify-between p-4 border-b opacity-50 cursor-not-allowed ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div className={`w-full flex items-center justify-between p-4 border-b opacity-50 cursor-not-allowed t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-blue-500/20 rounded-none bg-blue-500/5' : 'rounded-xl bg-blue-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-blue-500/10 t-sq`}>
                   <Key className="w-4 h-4 text-blue-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-blue-400/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('CAMBIAR_CONTRASENA', 'Cambiar contraseña') : tr('Cambiar contraseña')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-blue-400/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('ENVIAR_EMAIL_DE_RECUPERACION', 'Enviar email de recuperación') : tr('Enviar email de recuperación')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('CAMBIAR_CONTRASENA', 'Cambiar contraseña') : tr('Cambiar contraseña')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('ENVIAR_EMAIL_DE_RECUPERACION', 'Enviar email de recuperación') : tr('Enviar email de recuperación')}</p>
                 </div>
               </div>
-              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider ${isTechTheme ? 'font-mono border border-blue-500/30 text-blue-400 bg-blue-500/5' : 'bg-glass-strong text-text-muted'}`}>{tr('Pronto')}</span>
+              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider bg-glass-strong text-text-muted t-mono`}>{tr('Pronto')}</span>
             </div>
             <div className="w-full flex items-center justify-between p-4 bg-white/[0.01]">
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-purple-500/20 rounded-none bg-purple-500/5' : 'rounded-xl bg-purple-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-purple-500/10 t-sq`}>
                   <Shield className="w-4 h-4 text-purple-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-purple-400/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('ROL_DE_LA_CUENTA', 'Rol de la cuenta') : tr('Rol de la cuenta')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-purple-400/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('NIVEL_DE_ACCESO_ACTUAL', 'Nivel de acceso actual') : tr('Nivel de acceso actual')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('ROL_DE_LA_CUENTA', 'Rol de la cuenta') : tr('Rol de la cuenta')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('NIVEL_DE_ACCESO_ACTUAL', 'Nivel de acceso actual') : tr('Nivel de acceso actual')}</p>
                 </div>
               </div>
-              <span className={`text-[10px] px-2 py-0.5 ${isTechTheme ? 'font-mono bg-accent/10 text-accent border border-accent/20 rounded-none' : 'bg-glass-strong text-text-secondary rounded-full'}`}>{profile?.role || tr('Usuario')}</span>
+              <span className={`text-[10px] px-2 py-0.5 bg-glass-strong text-text-secondary rounded-full t-sq t-mono t-acc`}>{profile?.role || tr('Usuario')}</span>
             </div>
           </div>
           )}
@@ -540,68 +539,68 @@ export default function ConfigPage() {
         <section className="space-y-3" data-tour="cfg-notificaciones">
           <button 
             onClick={() => toggleSection('notificaciones')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Notificaciones')}</h2>
-            {openSections.notificaciones ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Notificaciones')}</h2>
+            {openSections.notificaciones ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
           </button>
 
           {openSections.notificaciones && (
-            <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep animate-fade-in' : 'glass-card rounded-2xl animate-fade-in'}`}>
+            <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
             {/* Activar Notificaciones (Master) */}
-            <div data-tour="set-noti-on" className={`w-full flex items-center justify-between p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div data-tour="set-noti-on" className={`w-full flex items-center justify-between p-4 border-b t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-[var(--yellow)]/30 rounded-none bg-[var(--yellow)]/5' : 'rounded-xl bg-[var(--yellow)]/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
                   <Bell className="w-4 h-4 text-[var(--yellow)]" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('ACTIVAR_NOTIFICACIONES', 'Activar Notificaciones') : tr('Activar Notificaciones')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('TODOS_LOS_AVISOS_EN_ESTE_CELULAR', 'Todos los avisos en este celular') : tr('Todos los avisos en este celular')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('ACTIVAR_NOTIFICACIONES', 'Activar Notificaciones') : tr('Activar Notificaciones')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('TODOS_LOS_AVISOS_EN_ESTE_CELULAR', 'Todos los avisos en este celular') : tr('Todos los avisos en este celular')}</p>
                 </div>
               </div>
               <button 
                 onClick={toggleNotifications}
-                className={`w-12 h-6 rounded-full transition-colors relative ${notificationsEnabled ? (isTechTheme ? 'bg-accent border border-accent' : 'bg-[var(--yellow)]') : (isTechTheme ? 'bg-black/50 border border-accent/20' : 'bg-gray-600')}`}
+                className={`w-12 h-6 rounded-full transition-colors relative ${notificationsEnabled ? 'bg-[var(--yellow)] t-accbg' : 'bg-gray-600 t-off'}`}
               >
                 <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${notificationsEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
               </button>
             </div>
 
             {/* Notificación Push */}
-            <div data-tour="set-noti-push" className={`w-full flex items-center justify-between p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'} ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
+            <div data-tour="set-noti-push" className={`w-full flex items-center justify-between p-4 border-b t-line-15 ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-[var(--yellow)]/30 rounded-none bg-[var(--yellow)]/5' : 'rounded-xl bg-[var(--yellow)]/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
                   <Smartphone className="w-4 h-4 text-[var(--yellow)]" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('NOTIFICACION_PUSH', 'Notificación Push') : tr('Notificación Push')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('EN_LA_BARRA_AUN_CON_LA_APP_CERRADA', 'En la barra del celular, aun con FLOWI cerrada') : tr('En la barra del celular, aun con FLOWI cerrada')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('NOTIFICACION_PUSH', 'Notificación Push') : tr('Notificación Push')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('EN_LA_BARRA_AUN_CON_LA_APP_CERRADA', 'En la barra del celular, aun con FLOWI cerrada') : tr('En la barra del celular, aun con FLOWI cerrada')}</p>
                 </div>
               </div>
               <button 
                 onClick={togglePush}
                 disabled={!notificationsEnabled}
-                className={`w-12 h-6 rounded-full transition-colors relative ${pushEnabled ? (isTechTheme ? 'bg-accent border border-accent' : 'bg-[var(--yellow)]') : (isTechTheme ? 'bg-black/50 border border-accent/20' : 'bg-gray-600')}`}
+                className={`w-12 h-6 rounded-full transition-colors relative ${pushEnabled ? 'bg-[var(--yellow)] t-accbg' : 'bg-gray-600 t-off'}`}
               >
                 <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${pushEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
               </button>
             </div>
 
             {/* Notificación In-App */}
-            <div data-tour="set-noti-inapp" className={`w-full flex items-center justify-between p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'} ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
+            <div data-tour="set-noti-inapp" className={`w-full flex items-center justify-between p-4 border-b t-line-15 ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-[var(--yellow)]/30 rounded-none bg-[var(--yellow)]/5' : 'rounded-xl bg-[var(--yellow)]/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
                   <MessageSquare className="w-4 h-4 text-[var(--yellow)]" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('NOTIFICACION_IN_APP', 'Notificación In-App') : tr('Notificación In-App')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('MENSAJE_Y_CAMPANA_CON_LA_APP_ABIERTA', 'Mensaje y campana con FLOWI abierta') : tr('Mensaje y campana con FLOWI abierta')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('NOTIFICACION_IN_APP', 'Notificación In-App') : tr('Notificación In-App')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('MENSAJE_Y_CAMPANA_CON_LA_APP_ABIERTA', 'Mensaje y campana con FLOWI abierta') : tr('Mensaje y campana con FLOWI abierta')}</p>
                 </div>
               </div>
               <button 
                 onClick={toggleInApp}
                 disabled={!notificationsEnabled}
-                className={`w-12 h-6 rounded-full transition-colors relative ${inAppEnabled ? (isTechTheme ? 'bg-accent border border-accent' : 'bg-[var(--yellow)]') : (isTechTheme ? 'bg-black/50 border border-accent/20' : 'bg-gray-600')}`}
+                className={`w-12 h-6 rounded-full transition-colors relative ${inAppEnabled ? 'bg-[var(--yellow)] t-accbg' : 'bg-gray-600 t-off'}`}
               >
                 <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${inAppEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
               </button>
@@ -616,15 +615,15 @@ export default function ConfigPage() {
               className={`w-full flex items-center justify-between p-4 transition-colors ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : 'hover:bg-white/[0.02]'}`}
             >
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-[var(--yellow)]/30 rounded-none bg-[var(--yellow)]/5' : 'rounded-xl bg-[var(--yellow)]/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
                   <Music className="w-4 h-4 text-[var(--yellow)]" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('TONO_DE_ALERTA', 'Tono de Alerta') : tr('Tono de Alerta')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{getSoundName(notificationSound)}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('TONO_DE_ALERTA', 'Tono de Alerta') : tr('Tono de Alerta')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{getSoundName(notificationSound)}</p>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </button>
             </div>
           )}
@@ -636,21 +635,21 @@ export default function ConfigPage() {
         <section className="space-y-3" data-tour="cfg-sonidos">
           <button 
             onClick={() => toggleSection('sonidos')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Sonidos y Animaciones')}</h2>
-            {openSections.sonidos ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Sonidos y Animaciones')}</h2>
+            {openSections.sonidos ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
           </button>
 
           {openSections.sonidos && (
             <div className="space-y-3 animate-fade-in">
               {/* Probador del premio del ranking (oro, plata y bronce) */}
-              <div className={`p-4 space-y-3 ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'}`}>
-                <p className={`text-xs font-bold uppercase tracking-widest text-accent ${isTechTheme ? 'font-mono' : ''}`}>🏆 {tr('Probar el premio del ranking')}</p>
+              <div className={`p-4 space-y-3 glass-card rounded-2xl t-flat`}>
+                <p className={`text-xs font-bold uppercase tracking-widest text-accent t-mono`}>🏆 {tr('Probar el premio del ranking')}</p>
                 <div className="grid grid-cols-3 gap-2">
                   {([[1, '🥇', tr('Oro')], [2, '🥈', tr('Plata')], [3, '🥉', tr('Bronce')]] as const).map(([p, e, l]) => (
                     <button key={p} type="button" onClick={() => previewRankAward(p)}
-                            className={`py-2.5 text-sm font-bold border border-accent/30 bg-accent/5 text-text-primary hover:bg-accent/15 active:scale-95 transition ${isTechTheme ? 'rounded-none font-mono uppercase' : 'rounded-xl'}`}>
+                            className={`py-2.5 text-sm font-bold border border-accent/30 bg-accent/5 text-text-primary hover:bg-accent/15 active:scale-95 transition rounded-xl t-sq t-mono t-up`}>
                       {e} {l}
                     </button>
                   ))}
@@ -658,7 +657,7 @@ export default function ConfigPage() {
               </div>
               {/* ACORDEÓN 1: Sonidos por Acción */}
               <div className={`overflow-hidden border transition-all ${
-                isTechTheme ? 'border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'
+                'glass-card rounded-2xl t-sq t-flat'
               }`}>
                 <button data-tour="set-son-acciones" 
                   onClick={() => toggleSoundSubSection('acciones')}
@@ -667,12 +666,12 @@ export default function ConfigPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-emerald-500/30 rounded-none bg-emerald-500/5' : 'rounded-xl bg-emerald-500/10'}`}>
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/10 t-sq`}>
                       <Music className="w-4 h-4 text-emerald-400" />
                     </div>
                     <div>
-                      <p className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent uppercase' : 'font-syne text-text-primary'}`}>{tr('Sonidos por Acción')}</p>
-                      <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{tr('Ingresos, Gastos, Ediciones y Eliminaciones')}</p>
+                      <p className={`text-sm font-bold t-title t-mono`}>{tr('Sonidos por Acción')}</p>
+                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{tr('Ingresos, Gastos, Ediciones y Eliminaciones')}</p>
                     </div>
                   </div>
                   {openSoundSubSections.acciones ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
@@ -685,7 +684,7 @@ export default function ConfigPage() {
                       className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
                     >
                       <div>
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-emerald-400 uppercase' : 'text-emerald-400'}`}>{tr('Ingresos y Abonos')}</p>
+                        <p className={`text-xs font-bold text-emerald-400 t-mono t-up`}>{tr('Ingresos y Abonos')}</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundIngreso)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-text-muted" />
@@ -696,7 +695,7 @@ export default function ConfigPage() {
                       className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
                     >
                       <div>
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-rose-400 uppercase' : 'text-rose-400'}`}>{tr('Gastos')}</p>
+                        <p className={`text-xs font-bold text-rose-400 t-mono t-up`}>{tr('Gastos')}</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundGasto)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-text-muted" />
@@ -707,7 +706,7 @@ export default function ConfigPage() {
                       className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
                     >
                       <div>
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-purple-400 uppercase' : 'text-purple-400'}`}>{tr('Ediciones')}</p>
+                        <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Ediciones')}</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundEdicion)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-text-muted" />
@@ -718,7 +717,7 @@ export default function ConfigPage() {
                       className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
                     >
                       <div>
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-red-400 uppercase' : 'text-red-400'}`}>{tr('Eliminaciones')}</p>
+                        <p className={`text-xs font-bold text-red-400 t-mono t-up`}>{tr('Eliminaciones')}</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundEliminacion)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-text-muted" />
@@ -729,7 +728,7 @@ export default function ConfigPage() {
 
               {/* ACORDEÓN 2: Navegación y Efectos Auditivos */}
               <div className={`overflow-hidden border transition-all ${
-                isTechTheme ? 'border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'
+                'glass-card rounded-2xl t-sq t-flat'
               }`}>
                 <button data-tour="set-son-nav" 
                   onClick={() => toggleSoundSubSection('navegacion')}
@@ -738,12 +737,12 @@ export default function ConfigPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-cyan-500/30 rounded-none bg-cyan-500/5' : 'rounded-xl bg-cyan-500/10'}`}>
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-cyan-500/10 t-sq`}>
                       <Volume2 className="w-4 h-4 text-cyan-400" />
                     </div>
                     <div>
-                      <p className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent uppercase' : 'font-syne text-text-primary'}`}>{tr('Navegación y Efectos')}</p>
-                      <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{tr('Menú inferior y partículas voladoras')}</p>
+                      <p className={`text-sm font-bold t-title t-mono`}>{tr('Navegación y Efectos')}</p>
+                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{tr('Menú inferior y partículas voladoras')}</p>
                     </div>
                   </div>
                   {openSoundSubSections.navegacion ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
@@ -756,7 +755,7 @@ export default function ConfigPage() {
                       className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
                     >
                       <div>
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-cyan-400 uppercase' : 'text-cyan-400'}`}>Menú Inferior & Navegación (PAE)</p>
+                        <p className={`text-xs font-bold text-cyan-400 t-mono t-up`}>Menú Inferior & Navegación (PAE)</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundUINav)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-text-muted" />
@@ -767,7 +766,7 @@ export default function ConfigPage() {
                       className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-white/5 transition-colors text-left"
                     >
                       <div>
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-purple-400 uppercase' : 'text-purple-400'}`}>{tr('Partículas Voladoras')}</p>
+                        <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Partículas Voladoras')}</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundParticles)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-text-muted" />
@@ -778,7 +777,7 @@ export default function ConfigPage() {
 
               {/* ACORDEÓN 3: Animaciones Visuales y Voz */}
               <div className={`overflow-hidden border transition-all ${
-                isTechTheme ? 'border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'
+                'glass-card rounded-2xl t-sq t-flat'
               }`}>
                 <button data-tour="set-son-anim" 
                   onClick={() => toggleSoundSubSection('animaciones')}
@@ -787,12 +786,12 @@ export default function ConfigPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-amber-500/30 rounded-none bg-amber-500/5' : 'rounded-xl bg-amber-500/10'}`}>
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-amber-500/10 t-sq`}>
                       <Sparkles className="w-4 h-4 text-amber-400" />
                     </div>
                     <div>
-                      <p className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent uppercase' : 'font-syne text-text-primary'}`}>{tr('Animaciones Visuales y Voz')}</p>
-                      <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{tr('Tarjeta 3D, confeti, explosiones y asistente')}</p>
+                      <p className={`text-sm font-bold t-title t-mono`}>{tr('Animaciones Visuales y Voz')}</p>
+                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{tr('Tarjeta 3D, confeti, explosiones y asistente')}</p>
                     </div>
                   </div>
                   {openSoundSubSections.animaciones ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
@@ -803,12 +802,12 @@ export default function ConfigPage() {
                     {/* Toggle Tarjeta 3D Central */}
                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
                       <div className="text-left pr-2">
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-accent uppercase' : 'text-text-primary'}`}>Tarjeta 3D Central (Power Card)</p>
+                        <p className={`text-xs font-bold t-hi t-mono t-up`}>Tarjeta 3D Central (Power Card)</p>
                         <p className="text-[10px] text-text-muted">{tr('Efecto 3D holográfico en la tarjeta principal')}</p>
                       </div>
                       <button 
                         onClick={toggleAnimCard}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animCardEnabled ? (isTechTheme ? 'bg-accent border border-accent' : 'bg-accent') : 'bg-gray-600'}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animCardEnabled ? 'bg-accent' : 'bg-gray-600'}`}
                       >
                         <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${animCardEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
                       </button>
@@ -817,12 +816,12 @@ export default function ConfigPage() {
                     {/* Toggle Celebración y Confeti 🎉 */}
                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
                       <div className="text-left pr-2">
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-purple-400 uppercase' : 'text-purple-400'}`}>{tr('Celebración y Confeti 🎉')}</p>
+                        <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Celebración y Confeti 🎉')}</p>
                         <p className="text-[10px] text-text-muted">{tr('Lluvia de confeti al guardar registros')}</p>
                       </div>
                       <button 
                         onClick={toggleAnimConfetti}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animConfettiEnabled ? (isTechTheme ? 'bg-purple-400 border border-purple-400' : 'bg-purple-500') : 'bg-gray-600'}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animConfettiEnabled ? 'bg-purple-500' : 'bg-gray-600'}`}
                       >
                         <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${animConfettiEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
                       </button>
@@ -831,12 +830,12 @@ export default function ConfigPage() {
                     {/* Toggle Explosión de Partículas ✨ */}
                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
                       <div className="text-left pr-2">
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-cyan-400 uppercase' : 'text-cyan-400'}`}>{tr('Explosión de Partículas ✨')}</p>
+                        <p className={`text-xs font-bold text-cyan-400 t-mono t-up`}>{tr('Explosión de Partículas ✨')}</p>
                         <p className="text-[10px] text-text-muted">{tr('Trayectoria voladora hacia el menú y saldo')}</p>
                       </div>
                       <button 
                         onClick={toggleAnimBurst}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animBurstEnabled ? (isTechTheme ? 'bg-cyan-400 border border-cyan-400' : 'bg-cyan-500') : 'bg-gray-600'}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animBurstEnabled ? 'bg-cyan-500' : 'bg-gray-600'}`}
                       >
                         <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${animBurstEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
                       </button>
@@ -845,12 +844,12 @@ export default function ConfigPage() {
                     {/* Toggle Voz Hablada de Confirmación 🔊 */}
                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
                       <div className="text-left pr-2">
-                        <p className={`text-xs font-bold ${isTechTheme ? 'font-mono text-emerald-400 uppercase' : 'text-emerald-400'}`}>{tr('Voz Hablada de Confirmación 🔊')}</p>
+                        <p className={`text-xs font-bold text-emerald-400 t-mono t-up`}>{tr('Voz Hablada de Confirmación 🔊')}</p>
                         <p className="text-[10px] text-text-muted">{tr('Respuesta por voz al procesar comandos')}</p>
                       </div>
                       <button 
                         onClick={toggleSoundSpeech}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${soundSpeechEnabled ? (isTechTheme ? 'bg-emerald-400 border border-emerald-400' : 'bg-emerald-500') : 'bg-gray-600'}`}
+                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${soundSpeechEnabled ? 'bg-emerald-500' : 'bg-gray-600'}`}
                       >
                         <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${soundSpeechEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
                       </button>
@@ -866,58 +865,58 @@ export default function ConfigPage() {
         <section className="space-y-3" data-tour="cfg-gestion">
           <button 
             onClick={() => toggleSection('gestion')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Gestión')}</h2>
-            {openSections.gestion ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Gestión')}</h2>
+            {openSections.gestion ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
           </button>
 
           {openSections.gestion && (
-            <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep animate-fade-in' : 'glass-card rounded-2xl animate-fade-in'}`}>
-            <button data-tour="set-cat-gestionar" onClick={() => setIsCategoriesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
+            <button data-tour="set-cat-gestionar" onClick={() => setIsCategoriesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-[var(--yellow)]/30 rounded-none bg-[var(--yellow)]/5' : 'rounded-xl bg-[var(--yellow)]/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
                   <PieChart className="w-4 h-4 text-[var(--yellow)]" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('GESTIONAR_CATEGORIAS', 'Gestionar Categorías') : tr('Gestionar Categorías')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('COLORES_E_ICONOS_DE_GASTOS', 'Colores e iconos de gastos') : tr('Colores e iconos de gastos')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('GESTIONAR_CATEGORIAS', 'Gestionar Categorías') : tr('Gestionar Categorías')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('COLORES_E_ICONOS_DE_GASTOS', 'Colores e iconos de gastos') : tr('Colores e iconos de gastos')}</p>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </button>
             
             {/* Admin only: Manage Users */}
             {profile?.role === 'admin' && (
               <>
-                <button onClick={() => setIsUsersModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+                <button onClick={() => setIsUsersModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-red-500/30 rounded-none bg-red-500/5' : 'rounded-xl bg-red-500/10'}`}>
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-red-500/10 t-sq`}>
                       <Shield className="w-4 h-4 text-red-500" />
                     </div>
                     <div className="text-left">
-                      <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-red-400 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('GESTIONAR_USUARIOS', 'Gestionar Usuarios') : tr('Gestionar Usuarios')}</p>
-                      <p className={`text-[10px] ${isTechTheme ? 'font-mono text-red-400/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('CAMBIAR_ROLES_Y_ADMINISTRAR_ACCESOS', 'Cambiar roles y administrar accesos') : tr('Cambiar roles y administrar accesos')}</p>
+                      <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('GESTIONAR_USUARIOS', 'Gestionar Usuarios') : tr('Gestionar Usuarios')}</p>
+                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('CAMBIAR_ROLES_Y_ADMINISTRAR_ACCESOS', 'Cambiar roles y administrar accesos') : tr('Cambiar roles y administrar accesos')}</p>
                     </div>
                   </div>
-                  <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+                  <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
                 </button>
 
                 <button data-tour="set-cat-restaurar" 
                   onClick={handleRestoreBaseCategories} 
                   disabled={restoring}
-                  className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b disabled:opacity-50 ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}
+                  className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b disabled:opacity-50 t-line-15`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-cyan-500/30 rounded-none bg-cyan-500/5' : 'rounded-xl bg-cyan-500/10'}`}>
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-cyan-500/10 t-sq`}>
                       <RefreshCw className={`w-4 h-4 text-cyan-400 ${restoring ? 'animate-spin' : ''}`} />
                     </div>
                     <div className="text-left">
-                      <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-cyan-400 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('RESTAURAR_CATEGORIAS_BASE', 'Restaurar Categorías Base') : tr('Restaurar Categorías Base')}</p>
-                      <p className={`text-[10px] ${isTechTheme ? 'font-mono text-cyan-400/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('VOLVER_A_VER_LAS_CATEGORIAS_POR_DEFECTO_OCULTAS', 'Volver a ver las categorías por defecto ocultas') : tr('Volver a ver las categorías por defecto ocultas')}</p>
+                      <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('RESTAURAR_CATEGORIAS_BASE', 'Restaurar Categorías Base') : tr('Restaurar Categorías Base')}</p>
+                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('VOLVER_A_VER_LAS_CATEGORIAS_POR_DEFECTO_OCULTAS', 'Volver a ver las categorías por defecto ocultas') : tr('Volver a ver las categorías por defecto ocultas')}</p>
                     </div>
                   </div>
-                  <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+                  <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
                 </button>
               </>
             )}
@@ -931,65 +930,65 @@ export default function ConfigPage() {
         <section className="space-y-3" data-tour="cfg-apariencia">
           <button 
             onClick={() => toggleSection('apariencia')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Apariencia')}</h2>
-            {openSections.apariencia ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Apariencia')}</h2>
+            {openSections.apariencia ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
           </button>
 
           {openSections.apariencia && (
-            <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep animate-fade-in' : 'glass-card rounded-2xl animate-fade-in'}`}>
+            <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
             
             {/* Botón de Temas */}
-            <button data-tour="set-temas" onClick={() => setIsThemesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <button data-tour="set-temas" onClick={() => setIsThemesModalOpen(true)} className={`w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors border-b t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-pink-500/30 rounded-none bg-pink-500/5' : 'rounded-xl bg-pink-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-pink-500/10 t-sq`}>
                   <Palette className="w-4 h-4 text-pink-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('TEMAS', 'Temas') : tr('Temas')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{isTechTheme ? trTech('TEMA_ACTIVO_Y_MENU_DESPLEGABLE', 'Tema activo y menú desplegable') : tr('Tema activo y menú desplegable')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('TEMAS', 'Temas') : tr('Temas')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('TEMA_ACTIVO_Y_MENU_DESPLEGABLE', 'Tema activo y menú desplegable') : tr('Tema activo y menú desplegable')}</p>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </button>
 
             {/* Idioma: rotulado en los dos idiomas para que se encuentre aunque la app esté en el otro */}
-            <div data-tour="set-idioma" className={`w-full p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div data-tour="set-idioma" className={`w-full p-4 border-b t-line-15`}>
               <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-8 h-8 shrink-0 flex items-center justify-center ${isTechTheme ? 'border border-sky-500/30 rounded-none bg-sky-500/5' : 'rounded-xl bg-sky-500/10'}`}>
+                <div className={`w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-sky-500/10 t-sq`}>
                   <Languages className="w-4 h-4 text-sky-400" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{tr('Idioma · Language')}</p>
-                  <p className={`text-[10px] normal-case ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{t('Se guarda en este celular')}</p>
+                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{tr('Idioma · Language')}</p>
+                  <p className={`text-[10px] normal-case text-text-muted t-mono t-muted`}>{t('Se guarda en este celular')}</p>
                 </div>
               </div>
               {/* Botones debajo del título (al lado se encimaban con el texto en celulares) */}
               <div className="grid grid-cols-2 gap-1.5 mt-3">
                 {LANGS.map(code => [code, LANG_NAMES[code]] as const).map(([code, name]) => (
                   <button key={code} type="button" onClick={() => setLang(code)} aria-pressed={lang === code}
-                          className={`py-2 text-xs font-semibold border normal-case ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${lang === code ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
+                          className={`py-2 text-xs font-semibold border normal-case rounded-lg t-sq ${lang === code ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
                     {name}
                   </button>
                 ))}
               </div>
             </div>
 
-            <MotionSetting isTech={isTechTheme} />
+            <MotionSetting />
 
             {/* Tamaño de texto */}
             <div className="w-full flex items-center justify-between p-4 opacity-50 cursor-not-allowed">
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-orange-500/20 rounded-none bg-orange-500/5' : 'rounded-xl bg-orange-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-orange-500/10 t-sq`}>
                   <Type className="w-4 h-4 text-orange-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-orange-400/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('TAMANO_DE_TEXTO', 'Tamaño de texto') : tr('Tamaño de texto')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-orange-400/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('COMPACTO_/_NORMAL_/_GRANDE', 'Tamaño: Compacto / Normal / Grande') : tr('Tamaño: Compacto / Normal / Grande')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('TAMANO_DE_TEXTO', 'Tamaño de texto') : tr('Tamaño de texto')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('COMPACTO_/_NORMAL_/_GRANDE', 'Tamaño: Compacto / Normal / Grande') : tr('Tamaño: Compacto / Normal / Grande')}</p>
                 </div>
               </div>
-              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider ${isTechTheme ? 'font-mono border border-orange-500/30 text-orange-400 bg-orange-500/5' : 'bg-glass-strong text-text-muted'}`}>{tr('Pronto')}</span>
+              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider bg-glass-strong text-text-muted t-mono`}>{tr('Pronto')}</span>
             </div>
           </div>
           )}
@@ -997,42 +996,42 @@ export default function ConfigPage() {
 
         <AiAssistantSettings isTechTheme={isTechTheme} open={openSections.ia} onToggle={() => toggleSection('ia')} />
 
-        <SupportProject isTechTheme={isTechTheme} open={openSections.apoyar} onToggle={() => toggleSection('apoyar')} />
+        <SupportProject open={openSections.apoyar} onToggle={() => toggleSection('apoyar')} />
 
         {/* 4. Finanzas */}
         <section className="space-y-3" data-tour="cfg-finanzas">
           <button 
             onClick={() => toggleSection('finanzas')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Finanzas')}</h2>
-            {openSections.finanzas ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Finanzas')}</h2>
+            {openSections.finanzas ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
           </button>
 
           {openSections.finanzas && (
-            <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep animate-fade-in' : 'glass-card rounded-2xl animate-fade-in'}`}>
-            <button data-tour="set-presupuesto" onClick={() => setIsBudgetModalOpen(true)} className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/[0.02] transition-colors ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
+            <button data-tour="set-presupuesto" onClick={() => setIsBudgetModalOpen(true)} className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/[0.02] transition-colors t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-accent/20 rounded-none bg-accent/5' : 'rounded-xl bg-accent/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-accent/10 t-sq`}>
                   <Wallet className="w-4 h-4 text-accent" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-accent/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('PRESUPUESTO_MENSUAL', 'Presupuesto mensual') : tr('Presupuesto mensual')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('DEFINE_UN_LIMITE_DE_GASTOS', 'Define un límite de gastos') : tr('Define un límite de gastos')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('PRESUPUESTO_MENSUAL', 'Presupuesto mensual') : tr('Presupuesto mensual')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('DEFINE_UN_LIMITE_DE_GASTOS', 'Define un límite de gastos') : tr('Define un límite de gastos')}</p>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
             </button>
             
             {/* Moneda Global */}
-            <div data-tour="set-moneda" className={`w-full flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div data-tour="set-moneda" className={`w-full flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b t-line-15`}>
               <div className="flex items-center gap-3 mb-2 sm:mb-0">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-green-500/20 rounded-none bg-green-500/5' : 'rounded-xl bg-green-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-green-500/10 t-sq`}>
                   <Globe className="w-4 h-4 text-green-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-green-400 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('MONEDA_GLOBAL', 'Moneda Global') : tr('Moneda Global')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-green-400/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('SELECCIONA_EL_FORMATO', 'Selecciona el formato') : tr('Selecciona el formato')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('MONEDA_GLOBAL', 'Moneda Global') : tr('Moneda Global')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('SELECCIONA_EL_FORMATO', 'Selecciona el formato') : tr('Selecciona el formato')}</p>
                 </div>
               </div>
               <select
@@ -1042,7 +1041,7 @@ export default function ConfigPage() {
                     await updateDoc(doc(db, 'users', user.uid), { currency: e.target.value });
                   }
                 }}
-                className={`px-3 py-1.5 text-xs focus:outline-none transition-all ${isTechTheme ? 'bg-black/40 border border-accent/40 text-accent font-mono rounded-none uppercase' : 'bg-white/5 border border-white/10 text-text-primary rounded-xl'}`}
+                className={`px-3 py-1.5 text-xs focus:outline-none transition-all bg-glass border border-glass-border text-text-primary rounded-xl t-sq t-line-40 t-acc t-mono t-up`}
               >
                 {CURRENCIES.map(c => (
                   <option key={c.code} value={c.code}>{c.code} - {tr(c.name)}</option>
@@ -1050,29 +1049,29 @@ export default function ConfigPage() {
               </select>
             </div>
 
-            <div className={`w-full flex items-center justify-between p-4 border-b opacity-50 cursor-not-allowed ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+            <div className={`w-full flex items-center justify-between p-4 border-b opacity-50 cursor-not-allowed t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-blue-500/20 rounded-none bg-blue-500/5' : 'rounded-xl bg-blue-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-blue-500/10 t-sq`}>
                   <Calendar className="w-4 h-4 text-blue-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-blue-400/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('DIA_DE_INICIO_DE_MES', 'Día de inicio de mes') : tr('Día de inicio de mes')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-blue-400/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('EJ_DIA_15_O_DIA_30', 'Ej: Día 15 o Día 30') : tr('Ej: Día 15 o Día 30')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('DIA_DE_INICIO_DE_MES', 'Día de inicio de mes') : tr('Día de inicio de mes')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('EJ_DIA_15_O_DIA_30', 'Ej: Día 15 o Día 30') : tr('Ej: Día 15 o Día 30')}</p>
                 </div>
               </div>
-              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider ${isTechTheme ? 'font-mono border border-blue-500/30 text-blue-400 bg-blue-500/5' : 'bg-glass-strong text-text-muted'}`}>{tr('Pronto')}</span>
+              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider bg-glass-strong text-text-muted t-mono`}>{tr('Pronto')}</span>
             </div>
             <div className="w-full flex items-center justify-between p-4 opacity-50 cursor-not-allowed">
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-[var(--red)]/20 rounded-none bg-[var(--red)]/5' : 'rounded-xl bg-[var(--red)]/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--red)]/10 t-sq`}>
                   <FileText className="w-4 h-4 text-[var(--red)]" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-[var(--red)]/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('GASTOS_RECURRENTES', 'Gastos recurrentes') : tr('Gastos recurrentes')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-[var(--red)]/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('NETFLIX_INTERNET_ETC', 'Netflix, Internet, etc.') : tr('Netflix, Internet, etc.')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('GASTOS_RECURRENTES', 'Gastos recurrentes') : tr('Gastos recurrentes')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('NETFLIX_INTERNET_ETC', 'Netflix, Internet, etc.') : tr('Netflix, Internet, etc.')}</p>
                 </div>
               </div>
-              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider ${isTechTheme ? 'font-mono border border-[var(--red)]/30 text-[var(--red)] bg-[var(--red)]/5' : 'bg-glass-strong text-text-muted'}`}>{tr('Pronto')}</span>
+              <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider bg-glass-strong text-text-muted t-mono`}>{tr('Pronto')}</span>
             </div>
           </div>
           )}
@@ -1082,28 +1081,28 @@ export default function ConfigPage() {
         <section className="space-y-3" data-tour="cfg-privacidad">
           <button 
             onClick={() => toggleSection('privacidad')}
-            className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-red-500/20 pb-1' : 'ml-2 pr-2'}`}
+            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush`}
           >
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-red-400 uppercase tracking-wide' : 'font-syne font-semibold text-sm text-red-400'}`}>{tr('Datos y Privacidad')}</h2>
-            {openSections.privacidad ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-red-400' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-red-400' : 'text-text-muted'}`} />}
+            <h2 className={`font-semibold text-sm text-red-400 t-syne t-mono t-bold t-up t-wide`}>{tr('Datos y Privacidad')}</h2>
+            {openSections.privacidad ? <ChevronUp className={`w-4 h-4 text-text-muted`} /> : <ChevronDown className={`w-4 h-4 text-text-muted`} />}
           </button>
 
           {openSections.privacidad && (
-            <div className={`overflow-hidden transition-all ${isTechTheme ? 'border border-red-500/20 rounded-none bg-deep animate-fade-in' : 'glass-card border-red-500/20 rounded-2xl animate-fade-in'}`}>
+            <div className={`overflow-hidden transition-all glass-card border-red-500/20 rounded-2xl animate-fade-in t-sq`}>
             <button data-tour="set-legal" type="button" onClick={() => { try { sessionStorage.setItem(LEGAL_RETURN, String(Date.now())); } catch { /* nada */ } router.push('/legal'); }}
-                    className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/5 transition-colors ${isTechTheme ? 'border-accent/15' : 'border-glass-border'}`}>
+                    className={`w-full flex items-center justify-between p-4 border-b hover:bg-white/5 transition-colors t-line-15`}>
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'border border-emerald-500/20 rounded-none bg-emerald-500/5' : 'rounded-xl bg-emerald-500/10'}`}>
+                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/10 t-sq`}>
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div className="text-left">
-                  <p className={`text-sm font-medium ${isTechTheme ? 'font-mono text-emerald-400/80 uppercase tracking-wider' : 'text-text-primary'}`}>{isTechTheme ? trTech('PRIVACIDAD_Y_TERMINOS', 'Política de privacidad y términos') : tr('Política de privacidad y términos')}</p>
-                  <p className={`text-[10px] ${isTechTheme ? 'font-mono text-emerald-400/50' : 'text-text-muted'}`}>{isTechTheme ? trTech('COMO_CUIDAMOS_TUS_DATOS', 'Cómo cuidamos tus datos y las reglas del plan') : tr('Cómo cuidamos tus datos y las reglas del plan')}</p>
+                  <p className={`text-sm font-medium text-text-primary t-mono t-hi2 t-up t-wide`}>{isTechTheme ? trTech('PRIVACIDAD_Y_TERMINOS', 'Política de privacidad y términos') : tr('Política de privacidad y términos')}</p>
+                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('COMO_CUIDAMOS_TUS_DATOS', 'Cómo cuidamos tus datos y las reglas del plan') : tr('Cómo cuidamos tus datos y las reglas del plan')}</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-text-muted" />
             </button>
-            <MyDataRows isTechTheme={isTechTheme} />
+            <MyDataRows />
             </div>
           )}
         </section>
@@ -1111,7 +1110,7 @@ export default function ConfigPage() {
         </div>
 
         {/* Siempre visible, sin abrir ninguna sección */}
-        <p className={`text-center text-xs pt-2 ${isTechTheme ? 'font-mono text-accent/60' : 'text-text-muted'}`}>
+        <p className={`text-center text-xs pt-2 text-text-muted t-mono t-muted`}>
           <a href="/legal#privacidad" className="underline hover:text-accent">{tr('Política de privacidad')}</a>
           {' · '}
           <a href="/legal#terminos" className="underline hover:text-accent">{tr('Términos de uso')}</a>
