@@ -3,7 +3,6 @@ import { tr } from '@/lib/i18n';
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { formatCurrency } from '@/lib/format';
 import { Sparkles, TrendingUp, TrendingDown, RefreshCw, Trash2, CheckCircle2, Trophy } from 'lucide-react';
@@ -374,9 +373,7 @@ export function playUISound(overrideType?: string) {
 export function PowerAnimation() {
   const [active, setActive] = useState(false);
   const [data, setData] = useState<PowerAnimationEvent | null>(null);
-  const { theme } = useTheme();
   const { profile } = useAuth();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   useEffect(() => {
     const handleTrigger = (e: Event) => {
@@ -633,7 +630,7 @@ export function PowerAnimation() {
 
         {/* Número 3D Neón Gigante */}
         <div 
-          className={`relative z-10 max-w-full whitespace-nowrap leading-tight font-black ${isTechTheme ? 'font-mono' : 'font-syne'} tracking-tight bg-gradient-to-r ${colorGradient} bg-clip-text text-transparent filter drop-shadow-[0_4px_16px_rgba(0,0,0,1)] my-2`}
+          className={`relative z-10 max-w-full whitespace-nowrap leading-tight font-black t-mono t-syne tracking-tight bg-gradient-to-r ${colorGradient} bg-clip-text text-transparent filter drop-shadow-[0_4px_16px_rgba(0,0,0,1)] my-2`}
           style={{
             textShadow: `0 0 30px ${shadowRgba}`,
             fontSize: '3rem',

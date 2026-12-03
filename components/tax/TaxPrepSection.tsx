@@ -19,8 +19,8 @@ import { CalcValue, MoneyCalc } from '@/components/tax/TaxAmount';
 
 // Prepara tu declaración: lista de documentos (gratis); patrimonio, retenciones, aportes y el reporte para
 // el contador (Premium). Lo escrito se guarda en el perfil por año (users.taxPrep[año]).
-export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverride }: {
-  y: TaxYear; premium: boolean; isTech: boolean; card: string;
+export function TaxPrepSection({ y, premium, card, overrides, setOverride }: {
+  y: TaxYear; premium: boolean; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string;
   overrides: Record<string, number>; setOverride: (key: string, n: number | null) => void;
 }) {
   const router = useRouter();
@@ -52,13 +52,13 @@ export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverrid
   const pat = patrimony(flowiAssets, flowiDebts, { ...data, overrides }, y.uvt);
   const calc = useMemo(() => estimateTax(y, data, Object.fromEntries(y.helpful.map(h => [h.label, h.amount]))), [y, data]);
 
-  const box = isTech ? 'rounded-none' : 'rounded-xl';
+  const box = 'rounded-xl t-sq';
   const input = `w-full bg-glass border border-glass-border px-3 py-2 text-sm text-text-primary text-right focus:outline-none focus:border-accent ${box}`;
   // Se llama como función ({Money(...)}), no como <Money/>: así no se vuelve a montar y no se cierra la calculadora
   const Money = ({ field, label, hint }: { field: keyof TaxPrepData; label: string; hint?: string }) => (
     <label className="grid grid-cols-[1fr_9rem] items-center gap-2 text-xs">
       <span><span className="text-text-primary">{label}</span>{hint && <span className="block text-[10px] text-text-muted">{hint}</span>}</span>
-      <MoneyCalc key={`${y.year}-${field}`} value={(data[field] as number) || 0} label={label} isTech={isTech} className={input}
+      <MoneyCalc key={`${y.year}-${field}`} value={(data[field] as number) || 0} label={label} className={input}
                  onSave={n => save({ [field]: n } as Partial<TaxPrepData>)} />
     </label>
   );
@@ -89,7 +89,7 @@ export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverrid
             return (
               <li key={d.id}>
                 <button type="button" onClick={() => toggleDoc(d.id)} className="w-full flex items-start gap-2.5 text-left py-1">
-                  <span className={`mt-0.5 w-5 h-5 shrink-0 flex items-center justify-center border ${isTech ? 'rounded-none' : 'rounded-md'} ${on ? 'bg-accent border-accent text-black' : 'border-glass-border'}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
+                  <span className={`mt-0.5 w-5 h-5 shrink-0 flex items-center justify-center border rounded-md t-sq ${on ? 'bg-accent border-accent text-black' : 'border-glass-border'}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
                   <span className="min-w-0">
                     <span className={`block text-xs ${on ? 'text-text-muted line-through' : 'text-text-primary'}`}>{tr(d.title)}</span>
                     <span className="block text-[10px] text-text-muted">{tr(d.from)}</span>
@@ -135,7 +135,7 @@ export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverrid
             </div>
             <div className={`p-4 text-center border ${box} ${calc.saldo > 0 ? 'border-amber-400/50 bg-amber-400/5' : 'border-accent/50 bg-accent/5'}`}>
               <p className="text-[11px] text-text-muted">{calc.saldo > 0 ? tr('Pagarías aproximadamente') : calc.saldo < 0 ? tr('Te devolverían aproximadamente') : tr('No pagarías impuesto')}</p>
-              <p className={`text-2xl font-bold ${calc.saldo > 0 ? 'text-amber-400' : 'text-accent'} ${isTech ? '' : 'font-syne'}`}>{fmt(Math.abs(calc.saldo))}</p>
+              <p className={`text-2xl font-bold ${calc.saldo > 0 ? 'text-amber-400' : 'text-accent'} t-syne`}>{fmt(Math.abs(calc.saldo))}</p>
               <p className="text-[10px] text-text-muted mt-1">{tr('Impuesto {a} − retenciones {b}. Sin anticipo, descuentos ni factura electrónica.', { a: fmt(calc.impuestoTotal), b: fmt(calc.retenciones) })}</p>
             </div>
           </div>
@@ -143,12 +143,12 @@ export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverrid
           <div className="space-y-2">
             <p className="text-sm font-bold text-text-primary flex items-center gap-2"><Landmark className="w-4 h-4 text-accent" /> {tr('Patrimonio al 31 de diciembre')}</p>
             <CalcValue label={tr('Cuentas, inversiones y lo que te deben (FLOWI)')} value={flowiAssets} auto={worth.assets} edited={overrides['pat:assets'] !== undefined}
-                       onSave={n => setOverride('pat:assets', n)} onReset={() => setOverride('pat:assets', null)} isTech={isTech} input={input} />
+                       onSave={n => setOverride('pat:assets', n)} onReset={() => setOverride('pat:assets', null)} input={input} />
             {Money({ field: 'casa', label: tr('Casa o apartamento'), hint: tr('Avalúo catastral (recibo del predial)') })}
             {Money({ field: 'vehiculo', label: tr('Vehículo'), hint: tr('Valor del impuesto vehicular') })}
             {Money({ field: 'otrosBienes', label: tr('Otros bienes') })}
             <CalcValue label={tr('Deudas (FLOWI)')} value={flowiDebts} auto={worth.liabilities} edited={overrides['pat:debts'] !== undefined}
-                       onSave={n => setOverride('pat:debts', n)} onReset={() => setOverride('pat:debts', null)} isTech={isTech} input={input} />
+                       onSave={n => setOverride('pat:debts', n)} onReset={() => setOverride('pat:debts', null)} input={input} />
             {Money({ field: 'otrasDeudas', label: tr('Otras deudas'), hint: tr('Las que no tienes registradas en FLOWI') })}
             <div className={`p-3 space-y-1 border ${box} ${pat.overTope ? 'border-amber-400/50 bg-amber-400/5' : 'border-glass-border'}`}>
               <div className="flex justify-between text-sm"><span className="text-text-secondary">{tr('Patrimonio bruto')}</span><span className="font-bold text-text-primary">{fmt(pat.bruto)}</span></div>
@@ -161,7 +161,7 @@ export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverrid
           </div>
 
           <button type="button" onClick={download}
-                  className={`w-full py-3 text-sm font-semibold flex items-center justify-center gap-2 bg-accent text-black ${isTech ? 'rounded-none' : 'rounded-2xl'}`}>
+                  className={`w-full py-3 text-sm font-semibold flex items-center justify-center gap-2 bg-accent text-black rounded-2xl t-sq`}>
             <Download className="w-4 h-4" /> {tr('Descargar reporte para el contador (Excel)')}
           </button>
         </div>
@@ -169,7 +169,7 @@ export function TaxPrepSection({ y, premium, isTech, card, overrides, setOverrid
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 p-4 text-center">
             <Lock className="w-6 h-6 text-amber-400" />
             <p className="text-sm font-semibold text-text-primary">{tr('Patrimonio, retenciones y el reporte para el contador son Premium')}</p>
-            <button type="button" onClick={() => router.push('/planes')} className={`px-4 py-2 text-sm font-semibold bg-accent text-black flex items-center gap-1.5 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+            <button type="button" onClick={() => router.push('/planes')} className={`px-4 py-2 text-sm font-semibold bg-accent text-black flex items-center gap-1.5 rounded-xl t-sq`}>
               <Crown className="w-4 h-4" /> {tr('Ver Premium')}
             </button>
           </div>

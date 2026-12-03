@@ -170,3 +170,12 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-solid { background: rgb(var(--accent)); color: #000; text-transform: uppercase; }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-bright { color: #fff; }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-xs { font-size: 0.75rem; line-height: 1rem; }
+/* Lote 5:
+     t-acc  → solo en Cyber/Kilo, color de acento (en los demás temas deja el color que ya tenga)
+     t-edge → solo en Cyber/Kilo, borde de 1 px de acento
+     t-bb   → solo en Cyber/Kilo, raya de acento debajo (títulos de sección)
+     t-bold → solo en Cyber/Kilo, letra en negrita */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-acc { color: rgb(var(--accent)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-edge { border: 1px solid rgb(var(--accent)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-bb { border-bottom: 1px solid rgb(var(--accent) / 0.2); padding-bottom: 0.25rem; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-bold { font-weight: 700; }

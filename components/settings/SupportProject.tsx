@@ -31,9 +31,9 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 // Sección de Configuración para que quien quiera apoye el proyecto con una donación por llave Bre-B
-export function SupportProject({ isTechTheme, open = true, onToggle }: { isTechTheme: boolean; open?: boolean; onToggle?: () => void }) {
+export function SupportProject({ open = true, onToggle }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTechTheme?: boolean; open?: boolean; onToggle?: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);
-  const mono = isTechTheme ? 'font-mono' : '';
+  const mono = 't-mono';
   const playStore = usePlayStore();
 
   const handleCopy = async (key: string) => {
@@ -48,23 +48,23 @@ export function SupportProject({ isTechTheme, open = true, onToggle }: { isTechT
   return (
     <section id="apoyar" className="space-y-3 scroll-mt-24" data-tour="cfg-apoyar">
       {onToggle ? (
-        <button onClick={onToggle} className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}>
-          <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Apoyar a FLOWI')}</h2>
-          {open ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+        <button onClick={onToggle} className={`w-full flex items-center justify-between ml-2 pr-2 t-bb`}>
+          <h2 className="font-syne font-semibold text-sm text-text-secondary t-mono t-bold t-acc t-up t-wide">{tr('Apoyar a FLOWI')}</h2>
+          {open ? <ChevronUp className="w-4 h-4 text-text-muted t-acc" /> : <ChevronDown className="w-4 h-4 text-text-muted t-acc" />}
         </button>
       ) : (
       <div className="flex items-center gap-2 pr-8">
-        <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide border-b border-accent/20 pb-1' : 'font-syne font-semibold text-sm text-text-secondary ml-2'}`}>
+        <h2 className="font-syne font-semibold text-sm text-text-secondary t-mono t-bold t-acc t-up t-wide ml-2 t-bb">
           {tr('Apoyar a FLOWI')}
         </h2>
         <PageTourButton id="apoyar" className="ml-auto" />
       </div>
       )}
       {(!onToggle || open) && (
-      <div className={`p-4 space-y-4 ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'}`}>
+      <div className={`p-4 space-y-4 glass-card rounded-2xl t-panel`}>
         {/* En Configuración (sección que se abre y cierra) el botón del tutorial va aquí adentro */}
         <div className="flex items-start gap-3">
-          <div className={`w-8 h-8 shrink-0 flex items-center justify-center ${isTechTheme ? 'border border-pink-500/30 rounded-none bg-pink-500/10' : 'rounded-xl bg-pink-500/15'}`}>
+          <div className={`w-8 h-8 shrink-0 flex items-center justify-center rounded-xl t-sq bg-pink-500/15`}>
             <Heart className="w-4 h-4 text-pink-400" />
           </div>
           <div className={mono}>
@@ -88,7 +88,7 @@ export function SupportProject({ isTechTheme, open = true, onToggle }: { isTechT
                   key={key}
                   type="button"
                   onClick={() => handleCopy(key)}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 border border-glass-border bg-glass hover:border-accent/50 transition-colors text-left ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 border border-glass-border bg-glass hover:border-accent/50 transition-colors text-left rounded-xl t-sq`}
                 >
                   <span className={`text-sm text-text-primary normal-case break-all ${mono}`}>{key}</span>
                   <span className={`shrink-0 flex items-center gap-1 text-[11px] font-semibold ${copied === key ? 'text-emerald-400' : 'text-accent'} ${mono}`}>
@@ -105,7 +105,7 @@ export function SupportProject({ isTechTheme, open = true, onToggle }: { isTechT
         </p>
 
         <p className={`text-[11px] text-text-secondary normal-case ${mono}`}>{tr('¿Prefieres apoyar con una suscripción y tener más funciones?')}</p>
-        <div data-tour="sup-plan"><PlanCard isTechTheme={isTechTheme} /></div>
+        <div data-tour="sup-plan"><PlanCard /></div>
       </div>
       )}
     </section>
