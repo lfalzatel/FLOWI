@@ -14,13 +14,14 @@ interface Report {
 
 // Solo administradores: reportes que llegan desde el chat (lib/chatSafety.ts). Se revisan y se marcan como revisados.
 // Para suspender una cuenta se usa la consola de Firebase (Authentication → deshabilitar usuario).
-export function ReportsAdmin({ isTech }: { isTech: boolean }) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function ReportsAdmin(_props: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean }) {
   const [reports, setReports] = useState<Report[] | null>(null);
   useEffect(() => {
     const q = query(collection(db, 'fl_reports'), orderBy('createdAt', 'desc'), limit(50));
     return onSnapshot(q, s => setReports(s.docs.map(d => ({ id: d.id, ...(d.data() as Omit<Report, 'id'>) }))), () => setReports([]));
   }, []);
-  const box = isTech ? 'rounded-none' : 'rounded-2xl';
+  const box = 'rounded-2xl t-sq';
   const pending = (reports || []).filter(r => r.status !== 'revisado').length;
   return (
     <section className={`glass-card p-4 space-y-3 ${box}`}>
@@ -43,7 +44,7 @@ export function ReportsAdmin({ isTech }: { isTech: boolean }) {
             )}
             {r.status !== 'revisado' && (
               <button type="button" onClick={() => updateDoc(doc(db, 'fl_reports', r.id), { status: 'revisado' }).catch(() => {})}
-                      className={`px-2.5 py-1 text-[11px] font-semibold border border-accent/50 text-accent ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                      className={`px-2.5 py-1 text-[11px] font-semibold border border-accent/50 text-accent rounded-full t-sq`}>
                 {tr('Marcar como revisado')}
               </button>
             )}

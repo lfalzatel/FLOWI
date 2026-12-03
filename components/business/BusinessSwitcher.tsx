@@ -6,8 +6,8 @@ import { Business, maxBusinesses, newBizId } from '@/lib/businesses';
 import { showLimit } from '@/lib/plans';
 
 // Nombre del negocio abierto y cambio entre negocios (gratis 1, Premium hasta 3).
-export function BusinessSwitcher({ isTech, card, list, active, premium, select, saveList }: {
-  isTech: boolean; card: string; list: Business[]; active: Business; premium: boolean;
+export function BusinessSwitcher({ card, list, active, premium, select, saveList }: {
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string; list: Business[]; active: Business; premium: boolean;
   select: (id: string) => void; saveList: (l: Business[]) => Promise<void>;
 }) {
   const [editing, setEditing] = useState<string | null>(null); // nombre en edición
@@ -15,8 +15,8 @@ export function BusinessSwitcher({ isTech, card, list, active, premium, select, 
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const max = maxBusinesses(premium);
-  const chip = isTech ? 'rounded-none' : 'rounded-full';
-  const input = `flex-1 min-w-0 bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'border-accent/30 rounded-none font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const chip = 'rounded-full t-sq';
+  const input = `flex-1 min-w-0 bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none border-glass-border rounded-lg focus:border-accent t-line-30 t-sq t-mono`;
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
   const rename = () => run(async () => {
@@ -48,7 +48,7 @@ export function BusinessSwitcher({ isTech, card, list, active, premium, select, 
       {editing === null ? (
         <div className="flex items-center gap-2">
           <Store className="w-5 h-5 text-accent shrink-0" />
-          <p className={`flex-1 min-w-0 truncate text-lg font-bold ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{active.name}</p>
+          <p className={`flex-1 min-w-0 truncate text-lg font-bold t-title`}>{active.name}</p>
           <button type="button" aria-label={tr('Cambiar el nombre')} onClick={() => setEditing(active.name)} className="p-1.5 text-text-muted hover:text-accent"><Pencil className="w-4 h-4" /></button>
           {active.id !== list[0].id && (
             <button type="button" aria-label={tr('Quitar este negocio')} onClick={remove} disabled={busy} className="p-1.5 text-text-muted hover:text-red-400"><Trash2 className="w-4 h-4" /></button>

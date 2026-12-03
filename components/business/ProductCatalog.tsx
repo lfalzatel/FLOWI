@@ -8,7 +8,7 @@ import { BizProduct, markupPct, newProductId, productMargin } from '@/lib/bizPro
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 // Mi negocio › Mis productos: nombre, cuánto cuesta y en cuánto se vende; FLOWI muestra lo que deja cada uno.
-export function ProductCatalog({ isTech, card, fmt, biz, saveBiz }: { isTech: boolean; card: string; fmt: (n: number) => string; biz: Business; saveBiz: (p: Partial<Business>) => Promise<void> }) {
+export function ProductCatalog({ card, fmt, biz, saveBiz }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string; fmt: (n: number) => string; biz: Business; saveBiz: (p: Partial<Business>) => Promise<void> }) {
   const products: BizProduct[] = biz.products;
   const types = BUSINESS_TYPES.filter(b => biz.types.includes(b.id));
   const sym = useCurrencySymbol();
@@ -31,14 +31,14 @@ export function ProductCatalog({ isTech, card, fmt, biz, saveBiz }: { isTech: bo
     save(draft.id ? products.map(x => (x.id === draft.id ? p : x)) : [...products, p]);
   };
 
-  const input = `bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const input = `bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-lg t-sq t-line-30 t-mono`;
   const preview = draft ? productMargin({ cost: num(draft.cost), price: num(draft.price) }) : null;
 
   return (
     <section className={`${card} p-5 space-y-3`} data-tour="biz-products">
       <div className="flex items-center gap-2">
         <Package className="w-4 h-4 text-accent" />
-        <h2 className={`text-sm font-bold flex-1 ${isTech ? 'text-accent uppercase' : 'text-text-primary font-syne'}`}>{tr('Mis productos')}</h2>
+        <h2 className={`text-sm font-bold flex-1 t-title`}>{tr('Mis productos')}</h2>
         {!draft && (
           <button type="button" onClick={() => setDraft({ name: '', cost: '', price: '', biz: types[0]?.id || '' })}
                   className="flex items-center gap-1 text-xs font-semibold text-accent"><Plus className="w-3.5 h-3.5" /> {tr('Agregar')}</button>
@@ -49,7 +49,7 @@ export function ProductCatalog({ isTech, card, fmt, biz, saveBiz }: { isTech: bo
       )}
 
       {draft && (
-        <div className={`border border-accent/30 p-3 space-y-2 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+        <div className={`border border-accent/30 p-3 space-y-2 rounded-xl t-sq`}>
           <div className="flex items-center gap-2">
             <input autoFocus value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder={tr('Ej: Tenis blancos talla 38')}
                    className={`${input} flex-1 min-w-0`} aria-label={tr('Nombre del producto')} />
@@ -79,7 +79,7 @@ export function ProductCatalog({ isTech, card, fmt, biz, saveBiz }: { isTech: bo
           )}
           {err && <p className="text-xs text-red-400">{err}</p>}
           <button type="button" onClick={submit} disabled={saving}
-                  className={`w-full py-2 text-sm font-bold bg-accent text-black disabled:opacity-60 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+                  className={`w-full py-2 text-sm font-bold bg-accent text-black disabled:opacity-60 rounded-xl t-sq`}>
             {draft.id ? tr('Guardar cambios') : tr('Agregar producto')}
           </button>
         </div>

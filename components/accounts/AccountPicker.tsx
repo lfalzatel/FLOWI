@@ -1,6 +1,5 @@
 'use client';
 import { useEffect } from 'react';
-import { useTheme } from '@/components/ThemeProvider';
 import { Account } from '@/lib/firestore';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { tr } from '@/lib/i18n';
@@ -12,15 +11,13 @@ export function AccountPicker({ accounts, value, onChange, label, noneLabel, hin
   accounts: Account[]; value: string | null | undefined; onChange: (id: string | null) => void;
   label: string; noneLabel?: string; hint?: string; emptyHint?: string; autoMain?: boolean;
 }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const active = accounts.filter(a => !a.archived && a.id);
   const main = active.find(a => a.isDefault) || (active.length === 1 ? active[0] : undefined);
   useEffect(() => {
     if (autoMain && value === undefined && main?.id) onChange(main.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoMain, value, main?.id]);
-  const lbl = `${isTech ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`;
+  const lbl = `t-muted text-xs font-medium mb-1.5 block`;
   if (!active.length) {
     return emptyHint ? (
       <div>
@@ -29,7 +26,7 @@ export function AccountPicker({ accounts, value, onChange, label, noneLabel, hin
       </div>
     ) : null;
   }
-  const chip = (on: boolean) => `px-3 py-2 text-xs font-semibold border transition-all active:scale-95 ${isTech ? 'rounded-none' : 'rounded-xl'} ${
+  const chip = (on: boolean) => `px-3 py-2 text-xs font-semibold border transition-all active:scale-95 rounded-xl t-sq ${
     on ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'}`;
   return (
     <div>

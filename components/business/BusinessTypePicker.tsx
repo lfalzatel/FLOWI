@@ -7,7 +7,7 @@ import { BUSINESS_CATEGORY_DEFS, BUSINESS_TYPES } from '@/lib/categories';
 
 // "¿Qué vende tu negocio?": cada tipo elegido agrega sus categorías de ventas y costos (grupo Negocio)
 // a los formularios de esta persona. Se puede elegir más de uno y cambiarlo cuando quiera.
-export function BusinessTypePicker({ isTech, card, biz, save }: { isTech: boolean; card: string; biz: Business; save: (p: Partial<Business>) => Promise<void> }) {
+export function BusinessTypePicker({ card, biz, save }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string; biz: Business; save: (p: Partial<Business>) => Promise<void> }) {
   const chosen = biz.types;
   const [open, setOpen] = useState(false); // contraído: la persona lo despliega si quiere
   const [saving, setSaving] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function BusinessTypePicker({ isTech, card, biz, save }: { isTech: boolea
     finally { setSaving(null); }
   };
   const catsOf = (id: string) => BUSINESS_CATEGORY_DEFS.filter(c => c.biz === id);
-  const chip = isTech ? 'rounded-none' : 'rounded-full';
+  const chip = 'rounded-full t-sq';
 
   return (
     <section className={`${card} p-4 space-y-3`} data-tour="biz-type">
