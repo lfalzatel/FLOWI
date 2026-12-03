@@ -64,5 +64,5 @@ export function medalTally(months: RankAwardsMonth[]): MedalRow[] {
     if (w.place === 1) r.gold++; else if (w.place === 2) r.silver++; else if (w.place === 3) r.bronze++;
     by.set(w.uid, r);
   }
-  return [...by.values()].sort((a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || a.name.localeCompare(b.name));
+  return Array.from(by.values()).sort((a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || a.name.localeCompare(b.name));
 }
