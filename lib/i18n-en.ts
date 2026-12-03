@@ -3679,4 +3679,10 @@ export const EN: Record<string, string> = {
   'Di "200 mil"': 'Say "200 thousand"',
   'Depositar en {a}': 'Deposit in {a}',
   'En un CDT el depósito se suma al capital del periodo.': 'In a CD the deposit is added to the principal for the term.',
+  'Esta persona todavía no tiene perfil de amigos.': 'This person doesn’t have a friends profile yet.',
+  'Solicitud enviada.': 'Request sent.',
+  'No se pudo enviar la solicitud. Intenta de nuevo.': 'Couldn’t send the request. Try again.',
+  'Solicitud enviada': 'Request sent',
+  'Aceptar amistad': 'Accept friend',
+  'Agregar amigo': 'Add friend',
 };

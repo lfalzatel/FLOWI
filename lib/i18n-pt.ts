@@ -3603,4 +3603,10 @@ export const PT: Record<string, string> = {
   'Di "200 mil"': 'Diz "200 mil"',
   'Depositar en {a}': 'Depositar em {a}',
   'En un CDT el depósito se suma al capital del periodo.': 'Num depósito a prazo, o depósito soma-se ao capital do período.',
+  'Esta persona todavía no tiene perfil de amigos.': 'Esta pessoa ainda não tem perfil de amigos.',
+  'Solicitud enviada.': 'Pedido enviado.',
+  'No se pudo enviar la solicitud. Intenta de nuevo.': 'Não foi possível enviar o pedido. Tenta de novo.',
+  'Solicitud enviada': 'Pedido enviado',
+  'Aceptar amistad': 'Aceitar amizade',
+  'Agregar amigo': 'Adicionar amigo',
 };
