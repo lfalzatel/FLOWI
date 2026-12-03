@@ -3,6 +3,7 @@ import { tr, trTech } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { X, Sun, Moon, Terminal, Layers, Zap, Palette, Check, Sparkles, Star, Flame, Gem } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
@@ -14,7 +15,7 @@ type ThemeType = 'light' | 'dark' | 'glassmorphism' | 'nebula' | 'cyberpunk' | '
 
 export function ManageThemesModal({ onClose }: Props) {
   const { theme, setTheme, allowedThemes, setAllowedThemes } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para los textos tech («>_ GESTION_TEMAS»…)
 
   // Usamos un estado local para no mutar el tema global hasta hacer clic en "Guardar"
   const [localAllowed, setLocalAllowed] = useState<ThemeType[]>([]);
@@ -81,25 +82,25 @@ export function ManageThemesModal({ onClose }: Props) {
   const isValidCount = localAllowed.length >= 2 && localAllowed.length <= 5;
 
   return (
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono t-up`}>
       <ModalBackdrop onClick={onClose} />
       <div 
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] overflow-y-auto p-6 glass-dropdown rounded-3xl t-sq t-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
-        <button onClick={onClose} className={`absolute top-4 right-4 transition-colors ${isTechTheme ? 'text-accent hover:text-accent/70' : 'text-text-secondary hover:text-text-primary'}`}>
+        <button onClick={onClose} className={`absolute top-4 right-4 transition-colors text-text-secondary hover:text-text-primary t-acc`}>
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3 mb-6">
-          <div className={`w-10 h-10 ${isTechTheme ? 'rounded-none bg-accent/10 border border-accent/30' : 'rounded-xl bg-accent/10'} flex items-center justify-center`}>
+          <div className={`w-10 h-10 rounded-xl bg-accent/10 border border-transparent t-sq t-line-30 flex items-center justify-center`}>
             <Palette className="w-5 h-5 text-accent" />
           </div>
           <div>
-            <h2 className={`${isTechTheme ? 'font-mono font-bold text-accent uppercase tracking-widest text-lg' : 'font-syne font-bold text-text-primary text-xl'}`}>
+            <h2 className={`font-bold text-xl t-title t-widest`}>
               {isTechTheme ? trTech('>_ GESTION_TEMAS', 'Gestión de Temas') : tr('Gestión de Temas')}
             </h2>
-            <p className={`text-xs ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>
+            <p className={`text-xs text-text-muted t-mono t-muted`}>
               {isTechTheme ? trTech('PERSONALIZA_LA_APARIENCIA', 'Personaliza la apariencia') : tr('Personaliza la apariencia')}
             </p>
           </div>
@@ -109,62 +110,62 @@ export function ManageThemesModal({ onClose }: Props) {
         <div className="space-y-6">
           {/* Tema Activo */}
           <div>
-            <p className={`text-sm font-medium text-text-primary mb-3 ${isTechTheme ? 'font-mono text-accent/70 uppercase' : ''}`}>
+            <p className={`text-sm font-medium text-text-primary mb-3 t-mono t-hi t-up`}>
               {isTechTheme ? trTech('TEMA_VISUAL_ACTIVO', 'Tema Visual Activo') : tr('Tema Visual Activo')}
             </p>
             <div className="grid grid-cols-4 gap-2" data-tour="th-grid">
-              <button onClick={() => setTheme('light')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'light' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('light')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'light' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Sun className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('DIA', 'Día') : tr('Día')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('DIA', 'Día') : tr('Día')}</span>
               </button>
-              <button onClick={() => setTheme('nova')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'nova' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('nova')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'nova' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Star className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('NOVA', 'Nova') : tr('Nova')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('NOVA', 'Nova') : tr('Nova')}</span>
               </button>
-              <button onClick={() => setTheme('dark')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'dark' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('dark')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'dark' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Moon className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('ORIG', 'Original') : tr('Original')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('ORIG', 'Original') : tr('Original')}</span>
               </button>
-              <button onClick={() => setTheme('carbon')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'carbon' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('carbon')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'carbon' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Flame className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('CARBON', 'Carbón') : tr('Carbón')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('CARBON', 'Carbón') : tr('Carbón')}</span>
               </button>
-              <button onClick={() => setTheme('obsidiana')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'obsidiana' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('obsidiana')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'obsidiana' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Gem className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('OBSIDIANA', 'Obsidiana') : tr('Obsidiana')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('OBSIDIANA', 'Obsidiana') : tr('Obsidiana')}</span>
               </button>
-              <button onClick={() => setTheme('glassmorphism')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'glassmorphism' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('glassmorphism')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'glassmorphism' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Layers className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('GLASS', 'Glass') : tr('Glass')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('GLASS', 'Glass') : tr('Glass')}</span>
               </button>
-              <button onClick={() => setTheme('nebula')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'nebula' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('nebula')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'nebula' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Sparkles className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('NEBULA', 'Nebulosa') : tr('Nebulosa')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('NEBULA', 'Nebulosa') : tr('Nebulosa')}</span>
               </button>
-              <button onClick={() => setTheme('cyberpunk')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'cyberpunk' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('cyberpunk')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'cyberpunk' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Terminal className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('CYBER', 'Cyber') : tr('Cyber')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('CYBER', 'Cyber') : tr('Cyber')}</span>
               </button>
-              <button onClick={() => setTheme('kiloCode')} className={`flex flex-col items-center justify-center py-3 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${theme === 'kiloCode' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
+              <button onClick={() => setTheme('kiloCode')} className={`flex flex-col items-center justify-center py-3 border transition-all rounded-xl t-sq ${theme === 'kiloCode' ? 'bg-accent/10 border-accent text-accent' : 'border-glass-border hover:bg-glass text-text-secondary'}`}>
                 <Zap className="w-5 h-5 mb-1.5" />
-                <span className={`text-xs font-medium ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? trTech('KILO', 'Kilo') : tr('Kilo')}</span>
+                <span className={`text-xs font-medium t-mono`}>{isTechTheme ? trTech('KILO', 'Kilo') : tr('Kilo')}</span>
               </button>
             </div>
           </div>
 
-          <div className={`h-px w-full ${isTechTheme ? 'bg-accent/20' : 'bg-glass-border'}`} />
+          <div className="w-full border-t t-line" />
 
           {/* Selector rápido en menú */}
           <div data-tour="th-menu">
             <div className="flex justify-between items-center mb-1">
-              <p className={`text-sm font-medium text-text-primary ${isTechTheme ? 'font-mono text-accent/70 uppercase' : ''}`}>
+              <p className={`text-sm font-medium text-text-primary t-mono t-hi t-up`}>
                 {isTechTheme ? trTech('MODOS_EN_MENU', 'Modos en Menú Desplegable') : tr('Modos en Menú Desplegable')}
               </p>
-              <span className={`text-[10px] px-2 py-0.5 ${isTechTheme ? 'font-mono border border-accent/20 rounded-none' : 'rounded'} ${isValidCount ? 'text-accent bg-accent/10' : 'text-red-400 bg-red-500/10'}`}>
+              <span className={`text-[10px] px-2 py-0.5 rounded t-sq t-mono ${isValidCount ? 'text-accent bg-accent/10' : 'text-red-400 bg-red-500/10'}`}>
                 {localAllowed.length} {isTechTheme ? 'SEL' : 'seleccionados'} (Mín 2, Máx 5)
               </span>
             </div>
-            <p className={`text-[11px] mb-3 ${isTechTheme ? 'font-mono text-accent/40' : 'text-text-muted'}`}>
+            <p className={`text-[11px] mb-3 text-text-muted t-mono t-muted`}>
               {isTechTheme ? trTech('TOCA_LOS_TEMAS_PARA_MODIFICAR_EL_MENU_RAPIDO', 'Toca los temas en el orden que quieres que aparezcan en el menú rápido.') : tr('Toca los temas en el orden que quieres que aparezcan en el menú rápido.')}
             </p>
             
@@ -177,33 +178,29 @@ export function ManageThemesModal({ onClose }: Props) {
                   <button 
                     key={t} 
                     onClick={() => toggleAllowedTheme(t)}
-                    className={`w-full flex items-center justify-between p-3.5 border transition-all ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${
+                    className={`w-full flex items-center justify-between p-3.5 border transition-all rounded-xl t-sq ${
                       isSelected 
-                        ? isTechTheme 
-                          ? 'border-accent bg-accent/5 text-text-primary'
-                          : 'border-accent/40 bg-accent/5 text-text-primary'
-                        : isTechTheme
-                          ? 'border-accent/20 bg-black text-accent/60 hover:border-accent/45'
-                          : 'border-glass-border bg-glass text-text-secondary hover:bg-glass-hover'
+                        ? 'border-accent/40 bg-accent/5 text-text-primary t-edge'
+                        : 'border-glass-border bg-glass text-text-secondary hover:bg-glass-hover t-line-15 t-deep t-muted'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 flex items-center justify-center ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${isSelected ? 'bg-accent/10 text-accent' : 'bg-white/5 text-white/40'}`}>
+                      <div className={`w-8 h-8 flex items-center justify-center rounded-lg t-sq ${isSelected ? 'bg-accent/10 text-accent' : 'bg-glass text-text-muted'}`}>
                         {getThemeIcon(t)}
                       </div>
-                      <span className={`text-sm font-semibold ${isTechTheme ? 'font-mono' : 'font-syne'}`}>
+                      <span className={`text-sm font-semibold t-mono t-syne`}>
                         {getThemeLabel(t)}
                       </span>
                     </div>
 
                     {isSelected ? (
                       <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold bg-accent text-black w-5 h-5 flex items-center justify-center ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}>
+                        <span className={`text-xs font-bold bg-accent text-black w-5 h-5 flex items-center justify-center rounded-full t-sq`}>
                           {selectedIndex + 1}
                         </span>
                       </div>
                     ) : (
-                      <div className={`w-5 h-5 border ${isTechTheme ? 'border-accent/20 rounded-none' : 'border-white/20 rounded-full'}`} />
+                      <div className={`w-5 h-5 border border-glass-border rounded-full t-sq t-line`} />
                     )}
                   </button>
                 );
@@ -213,21 +210,17 @@ export function ManageThemesModal({ onClose }: Props) {
         </div>
 
         {/* Botón de Guardar */}
-        <div className={`mt-6 pt-4 flex gap-3 border-t ${isTechTheme ? 'border-accent/20' : 'border-glass-border'}`}>
+        <div className={`mt-6 pt-4 flex gap-3 border-t t-line`}>
           <button
             onClick={onClose}
-            className={`flex-1 py-3 text-xs font-bold transition-all border ${isTechTheme ? 'border-accent/30 hover:border-accent text-accent rounded-none font-mono uppercase' : 'border-white/10 hover:bg-white/5 text-text-secondary rounded-xl'}`}
+            className={`flex-1 py-3 text-xs font-bold transition-all border border-glass-border hover:bg-glass text-text-secondary rounded-xl t-sq t-line-30 t-acc t-mono t-up`}
           >
             {isTechTheme ? trTech('CANCELAR', 'Cancelar') : tr('Cancelar')}
           </button>
           <button data-tour="th-save"
             onClick={handleSave}
             disabled={!isValidCount}
-            className={`flex-[2] py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed ${
-              isTechTheme 
-                ? 'bg-accent/20 border border-accent text-accent hover:bg-accent hover:text-black rounded-none font-mono uppercase' 
-                : 'bg-gradient-to-r from-accent to-accent-dim text-black rounded-xl hover:opacity-90'
-            }`}
+            className={`flex-[2] py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-accent to-accent-dim text-black rounded-xl hover:opacity-90 t-sq t-tint t-edge t-acc t-mono t-up`}
           >
             <Check className="w-4 h-4" />
             {isTechTheme ? trTech('GUARDAR_CAMBIOS', 'Guardar Cambios') : tr('Guardar Cambios')}
