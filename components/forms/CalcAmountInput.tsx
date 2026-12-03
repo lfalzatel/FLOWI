@@ -29,7 +29,7 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   label?: string;          // se muestra arriba del teclado para saber qué se está llenando
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>; // computador: Enter para seguir
   prefix?: string;
@@ -43,7 +43,7 @@ interface Props {
 export interface CalcAmountHandle { open: () => void }
 
 export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function CalcAmountInput(
-  { id, value, onType, onValue, toNum, className, disabled, required, isTech, label, onKeyDown,
+  { id, value, onType, onValue, toNum, className, disabled, required, label, onKeyDown,
     prefix: prefixProp, decimals, replace = false, nextLabel, onNext, enterKeyHint, placeholder: placeholderProp }, ref,
 ) {
   const { profile } = useAuth();
@@ -101,18 +101,18 @@ export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function Calc
         {shown ? `${prefix}${shown}` : <span className="text-text-muted">{placeholder || `${prefix}0`}</span>}
       </button>
       {open && typeof document !== 'undefined' && createPortal(
-        <div className={`fixed inset-0 z-[210] flex flex-col justify-end ${isTech ? 'font-mono' : ''}`}>
+        <div className={`fixed inset-0 z-[210] flex flex-col justify-end t-mono`}>
           <div className="absolute inset-0" onClick={outside} aria-hidden="true" />
           <div className="relative animate-fade-in-up shadow-2xl">
             {/* Lo que se está escribiendo y, si hay una cuenta, su resultado */}
-            <div className={`px-4 pt-3 pb-2 border-t ${isTech ? 'bg-deep border-accent/30' : 'bg-card border-glass-border rounded-t-2xl'}`}>
-              {label && <p className={`text-[11px] ${isTech ? 'text-accent/70 uppercase' : 'text-text-muted'}`}>{label}</p>}
+            <div className={`px-4 pt-3 pb-2 border-t bg-card rounded-t-2xl t-sq t-deep t-line-30`}>
+              {label && <p className={`text-[11px] t-muted t-up`}>{label}</p>}
               <p className="text-2xl font-bold tabular-nums text-text-primary min-h-[2rem]">
                 {prefix}{expr ? displayExpr(expr) : <span className={replace && shown ? 'text-text-muted' : ''}>{replace && shown ? shown : '0'}</span>}
                 {hasOperator(expr) && <span className="ml-2 text-sm font-normal text-text-muted">= {shown || '0'}</span>}
               </p>
             </div>
-            <AmountKeypad value={expr} isTech={isTech} decimals={decimals ?? hasCents(profile?.currency)} nextLabel={nextLabel || tr('Listo')}
+            <AmountKeypad value={expr} decimals={decimals ?? hasCents(profile?.currency)} nextLabel={nextLabel || tr('Listo')}
                           onChange={change} onNext={onNext ? next : close} />
           </div>
         </div>,

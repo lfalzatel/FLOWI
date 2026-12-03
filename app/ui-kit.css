@@ -84,3 +84,59 @@
   background: rgb(var(--accent) / 0.2); border: 1px solid rgb(var(--accent)); color: rgb(var(--accent));
   text-transform: uppercase; letter-spacing: 0.05em;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Utilidades por tema (prefijo t-). La pantalla pone la clase y el tema decide:
+   así no hace falta `isTech ? … : …` ni `theme === '…'` en los componentes.
+     rounded-xl t-sq        → redondeado, recto en Cyber/Kilo
+     t-mono                 → letra monoespaciada en Cyber/Kilo
+     t-syne                 → letra Syne (en Cyber/Kilo, la del tema)
+     t-title                → título: texto principal con Syne; en Cyber/Kilo acento y mayúsculas
+     t-hi                   → texto principal; en Cyber/Kilo color de acento
+     t-muted                → texto apagado; en Cyber/Kilo acento al 70 %
+     t-up / t-wide          → en Cyber/Kilo: mayúsculas / letras separadas
+     t-line, t-line-30, t-line-15 → color de borde del tema; en Cyber/Kilo acento al 20/30/15 %
+     glass-card t-panel     → tarjeta de vidrio; en Cyber/Kilo fondo profundo y borde de acento
+     t-on-accent            → texto sobre fondo de acento (negro; blanco en Día y Nova)
+   ───────────────────────────────────────────────────────────────────────────── */
+.t-syne { font-family: 'Syne', sans-serif; }
+.t-title { font-family: 'Syne', sans-serif; color: var(--text-primary); }
+.t-hi { color: var(--text-primary); }
+.t-muted { color: var(--text-muted); }
+.t-line { border-color: var(--glass-border); }
+.t-line-30 { border-color: var(--glass-border); }
+.t-line-15 { border-color: var(--glass-border); }
+.t-on-accent { color: #000; }
+[data-theme='light'] .t-on-accent, [data-theme='nova'] .t-on-accent { color: #fff; }
+
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-sq { border-radius: 0 !important; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-syne { font-family: inherit; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-title { font-family: inherit; color: rgb(var(--accent)); text-transform: uppercase; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-hi { color: rgb(var(--accent)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-muted { color: rgb(var(--accent) / 0.7); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-up { text-transform: uppercase; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-wide { letter-spacing: 0.05em; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-line { border-color: rgb(var(--accent) / 0.2); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-line-30 { border-color: rgb(var(--accent) / 0.3); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-line-15 { border-color: rgb(var(--accent) / 0.15); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-panel {
+  border-radius: 0; border: 1px solid rgb(var(--accent) / 0.3); background: var(--bg-deep);
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; clip-path: none;
+}
+/* Más utilidades por tema:
+     t-deep   → en Cyber/Kilo, fondo profundo (en vez de bg-card/bg-glass)
+     t-frame  → en Cyber/Kilo, borde fino de acento (fotos, íconos)
+     t-cta    → botón principal grande: fondo de acento; en Cyber/Kilo, contorno de acento en mayúsculas */
+.t-cta { background: rgb(var(--accent)); color: #000; }
+[data-theme='light'] .t-cta, [data-theme='nova'] .t-cta { color: #fff; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-deep { background: var(--bg-deep); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-frame { border: 1px solid rgb(var(--accent) / 0.3); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-cta {
+  background: rgb(var(--accent) / 0.2); border: 1px solid rgb(var(--accent)); color: rgb(var(--accent));
+  text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.875rem; line-height: 1.25rem; border-radius: 0 !important;
+}
+/* t-ink → en Cyber/Kilo, letra del color del fondo profundo (sobre un botón de acento) */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-ink { color: var(--bg-deep); }

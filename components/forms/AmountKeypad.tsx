@@ -7,7 +7,7 @@ import { cleanExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
 // "Siguiente" resuelve la cuenta si la hay y pasa al siguiente paso.
 interface Props {
   value: string;
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   onChange: (v: string) => void;
   onNext: () => void;
   nextLabel?: string;
@@ -21,7 +21,7 @@ const KEYS = () => [
   [',', '0', '000', '+'], // la coma decimal en todas las monedas (antes en pesos era 00)
 ];
 
-export function AmountKeypad({ value, isTech, onChange, onNext, nextLabel = 'Siguiente' }: Props) {
+export function AmountKeypad({ value, onChange, onNext, nextLabel = 'Siguiente' }: Props) {
   const press = (k: string) => {
     if ((k === '000' || k === '00') && (!value || /[+\-×÷]$/.test(value))) return; // no empezar un número con ceros
     if (k === ',' && (!value || /[+\-×÷]$/.test(value))) { onChange(cleanExpr(value + '0.')); return; } // ",5" → "0,5"
@@ -36,12 +36,12 @@ export function AmountKeypad({ value, isTech, onChange, onNext, nextLabel = 'Sig
     onNext();
   };
 
-  const base = `h-12 flex items-center justify-center text-lg font-semibold select-none active:scale-95 transition-transform ${isTech ? 'rounded-none font-mono' : 'rounded-xl'}`;
-  const num = `${base} ${isTech ? 'bg-accent/5 border border-accent/20 text-text-primary' : 'bg-glass border border-glass-border text-text-primary'}`;
-  const op = `${base} ${isTech ? 'bg-accent/15 border border-accent/40 text-accent' : 'bg-accent/10 border border-accent/30 text-accent'}`;
+  const base = `h-12 flex items-center justify-center text-lg font-semibold select-none active:scale-95 transition-transform rounded-xl t-sq t-mono`;
+  const num = `${base} bg-glass border t-line text-text-primary`;
+  const op = `${base} bg-accent/10 border border-accent/30 text-accent`;
 
   return (
-    <div className={`shrink-0 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t ${isTech ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}
+    <div className={`shrink-0 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t bg-card t-deep t-line`}
          role="group" aria-label={tr('Teclado del monto')}>
       <div className="grid grid-cols-4 gap-1.5">
         {KEYS().flat().map(k => (
@@ -56,7 +56,7 @@ export function AmountKeypad({ value, isTech, onChange, onNext, nextLabel = 'Sig
         </button>
         <button type="button" onClick={solve} className={op} aria-label={tr('Igual')}>=</button>
         <button type="button" onClick={next}
-                className={`${base} text-sm font-bold ${isTech ? 'bg-accent text-deep uppercase' : 'bg-accent text-white'}`}>
+                className={`${base} text-sm font-bold bg-accent text-white t-ink t-up`}>
           {nextLabel}
         </button>
       </div>

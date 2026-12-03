@@ -71,6 +71,16 @@ autorización del dueño.
 
 - [x] Sitio de pruebas (staging) antes de publicar.
 - [~] Kit de componentes en `components/ui/` + estilos por tema en `app/ui-kit.css`: listo `Sheet`, `Button`, `OptionRow`, `Card` y `useThemeKind()`. Migradas: `InvestmentKindSheet`. Faltan las demás ventanas y botones.
-- [ ] Temas solo por variables (quitar las ramas `theme === …` de las pantallas).
+- [~] Temas solo por variables (quitar las ramas `theme === …` / `isTech ? … : …` de las pantallas).
+  Cómo: las clases `t-*` de `app/ui-kit.css` (lista al final de ese archivo) deciden el estilo según el tema:
+  `rounded-xl t-sq` (recto en Cyber/Kilo), `t-mono`, `t-syne`, `t-title`, `t-hi`, `t-muted`, `t-up`, `t-wide`,
+  `t-line`/`t-line-30`/`t-line-15` (bordes), `glass-card t-panel`, `t-deep`, `t-frame`, `t-cta`, `t-on-accent`, `t-ink`.
+  Las props `isTech`/`light` que ya no se usan quedan opcionales y marcadas `@deprecated`; se quitan de quien las
+  pasa cuando ese archivo se migra.
+  - Lote 1 listo: `Avatar`, `AmountKeypad`, `CalcAmountInput`, `FriendsCard`, `SaleCostsEditor`, `PlayPlans`,
+    `MotionSetting`, `SettingsHub`, `SendToFriendSheet`.
+  - Faltan ~110 archivos (los más grandes al final: `configuracion/page`, `ManageThemesModal`, `ProfileCapsule`,
+    `BudgetProjection`, `AddExpenseModal`…). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+    `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.

@@ -12,17 +12,17 @@ export const costLabel = (category: string) => SALE_COST_KINDS.find(k => k.categ
 interface Props {
   costs: SaleCostDraft[];
   saleAmount: number;
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   fmt: (n: number) => string;
   onChange: (c: SaleCostDraft[]) => void;
 }
 
-export function SaleCostsEditor({ costs, saleAmount, isTech, fmt, onChange }: Props) {
+export function SaleCostsEditor({ costs, saleAmount, fmt, onChange }: Props) {
   const total = costs.reduce((s, c) => s + (Number(c.amount.replace(/\./g, '').replace(',', '.')) || 0), 0);
   const left = saleAmount - total;
-  const box = isTech ? 'rounded-none' : 'rounded-xl';
-  const chip = `px-2.5 py-1 text-[11px] font-semibold border border-dashed border-accent/40 text-accent inline-flex items-center gap-1 ${isTech ? 'rounded-none' : 'rounded-full'}`;
-  const input = `bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const box = 'rounded-xl t-sq';
+  const chip = `px-2.5 py-1 text-[11px] font-semibold border border-dashed border-accent/40 text-accent inline-flex items-center gap-1 rounded-full t-sq`;
+  const input = `bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-lg t-sq t-line-30 t-mono`;
 
   return (
     <div className={`border border-orange-400/30 bg-orange-400/5 p-3 space-y-2.5 normal-case ${box}`}>
@@ -45,7 +45,7 @@ export function SaleCostsEditor({ costs, saleAmount, isTech, fmt, onChange }: Pr
         ))}
       </div>
       {saleAmount > 0 && total > 0 && (
-        <div className={`flex justify-between text-xs border-t pt-2 ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+        <div className={`flex justify-between text-xs border-t pt-2 t-line`}>
           <span className="text-text-muted">Vendiste {fmt(saleAmount)} − costos {fmt(total)}</span>
           <b className={left >= 0 ? 'text-accent' : 'text-red-400'}>Te queda {left < 0 ? '−' : ''}{fmt(Math.abs(left))}</b>
         </div>
