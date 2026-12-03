@@ -22,7 +22,7 @@ const THEME_NAME: Record<string, string> = {
   nebula: 'Nebulosa', cyberpunk: 'Cyber', kiloCode: 'Kilo',
 };
 
-export function SettingsHub({ onOpen, isTech }: { onOpen: (k: CfgKey) => void; isTech: boolean }) {
+export function SettingsHub({ onOpen }: { onOpen: (k: CfgKey) => void; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean }) {
   const { user, profile } = useAuth();
   const { theme } = useTheme();
   const playStore = usePlayStore();
@@ -69,21 +69,21 @@ export function SettingsHub({ onOpen, isTech }: { onOpen: (k: CfgKey) => void; i
     return visible.filter(t => `${t.title} ${t.status} ${t.words}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q));
   }, [lockOn, notif, ai, theme, profile?.name, profile?.currency, user?.displayName, query, playStore]);
 
-  const box = isTech ? 'rounded-none border border-accent/30 bg-deep' : 'glass-card';
+  const box = 'glass-card t-panel';
 
   return (
     <div className="space-y-4">
       {/* Estado de seguridad: lo más importante en una app de plata */}
       <button type="button" onClick={() => onOpen('seguridad')} data-tour="cfg-security-status"
               className={`w-full flex items-center gap-3 p-4 text-left ${box} ${lockOn ? '' : 'border-amber-500/40'}`}>
-        <span className={`w-11 h-11 shrink-0 flex items-center justify-center ${isTech ? 'rounded-none' : 'rounded-2xl'} ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
+        <span className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-2xl t-sq ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
           {lockOn ? <ShieldCheck className="w-6 h-6" /> : <ShieldAlert className="w-6 h-6" />}
         </span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-text-primary">{lockOn ? tr('Tu FLOWI está protegida') : tr('Protege tu plata con tu huella')}</span>
           <span className="block text-xs text-text-secondary">{lockOn ? tr('Se pide tu PIN o tu huella al abrir la app.') : tr('Si alguien toma tu celular, no podrá ver tu plata. Actívalo en un minuto.')}</span>
         </span>
-        <span className={`shrink-0 text-[11px] font-bold px-2.5 py-1 ${isTech ? 'rounded-none' : 'rounded-full'} ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+        <span className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full t-sq ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
           {lockOn ? tr('Activo') : tr('Activar')}
         </span>
       </button>
@@ -93,7 +93,7 @@ export function SettingsHub({ onOpen, isTech }: { onOpen: (k: CfgKey) => void; i
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('Buscar: huella, tema, moneda…')} autoComplete="off"
                aria-label={tr('Buscar en Configuración')}
-               className={`w-full bg-glass border border-glass-border py-3 pl-10 pr-10 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none' : 'rounded-2xl'}`} />
+               className={`w-full bg-glass border border-glass-border py-3 pl-10 pr-10 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-2xl t-sq`} />
         {query && (
           <button type="button" onClick={() => setQuery('')} aria-label={tr('Borrar búsqueda')} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted"><X className="w-4 h-4" /></button>
         )}
@@ -105,7 +105,7 @@ export function SettingsHub({ onOpen, isTech }: { onOpen: (k: CfgKey) => void; i
           <button key={t.key} type="button" onClick={() => onOpen(t.key)} data-tour={`cfg-tile-${t.key}`}
                   className={`relative text-left p-3.5 flex flex-col gap-2 transition-all active:scale-[0.97] ${box}`}>
             <span className="flex items-center justify-between">
-              <span className={`w-9 h-9 flex items-center justify-center ${isTech ? 'rounded-none' : 'rounded-xl'} ${t.color}`}><t.icon className="w-5 h-5" /></span>
+              <span className={`w-9 h-9 flex items-center justify-center rounded-xl t-sq ${t.color}`}><t.icon className="w-5 h-5" /></span>
               <ChevronRight className="w-4 h-4 text-text-muted" />
             </span>
             <span className="text-sm font-semibold text-text-primary leading-tight">{t.title}</span>

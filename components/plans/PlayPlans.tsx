@@ -10,8 +10,8 @@ import { celebratePremiumPayment, quietPremiumRenewal } from '@/components/plans
 // Planes de Premium dentro de la app de Play Store: se pagan con Google Play (suscripción que se
 // renueva sola y se cancela desde Play Store). Si la app instalada es anterior a la 1.0.2 (sin el
 // puente de cobros), se pide actualizarla.
-export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
-  isTech: boolean; light: boolean; premium: boolean; onNeedAccount: () => void;
+export function PlayPlans({ premium, onNeedAccount }: {
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ light?: boolean; premium: boolean; onNeedAccount: () => void;
 }) {
   const { user } = useAuth();
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -68,7 +68,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
     }
   };
 
-  const rounded = isTech ? 'rounded-none' : 'rounded-2xl';
+  const rounded = 'rounded-2xl t-sq';
   if (state === 'loading') {
     return <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-accent" /></div>;
   }
@@ -100,8 +100,8 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
             <button key={prod.productId} type="button" onClick={() => setSelected(prod.productId)}
                     className={`relative p-3 text-center border transition-all active:scale-[0.97] ${rounded} ${on ? 'border-accent bg-accent/10' : 'border-glass-border bg-glass'}`}>
               {owned?.itemId === prod.productId
-                ? <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-emerald-400 text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Tu plan')}</span>
-                : prod.plan === 'anual' && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Recomendado')}</span>}
+                ? <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-emerald-400 text-black rounded-full t-sq`}>{tr('Tu plan')}</span>
+                : prod.plan === 'anual' && <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-400 text-black rounded-full t-sq`}>{tr('Recomendado')}</span>}
               <p className="text-[11px] font-semibold text-text-secondary">{label(prod.productId)}</p>
               <p className={`text-base font-bold ${on ? 'text-accent' : 'text-text-primary'}`}>{price.price}</p>
               <p className="text-[10px] text-text-muted">{prod.plan === 'anual' ? tr('por año') : tr('por mes')}</p>
@@ -110,7 +110,7 @@ export function PlayPlans({ isTech, light, premium, onNeedAccount }: {
         })}
       </div>
       <button type="button" data-tour="plans-pay" onClick={buy} disabled={paying || kind === 'same' || kind === 'downgrade'}
-              className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-wider text-sm' : `rounded-2xl bg-accent ${light ? 'text-white' : 'text-black'}`}`}>
+              className={`w-full py-3.5 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 rounded-2xl t-cta`}>
         {paying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
         {buttonText}
       </button>

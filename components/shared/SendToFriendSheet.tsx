@@ -10,10 +10,10 @@ import { SentExpenseInput, receiptWhatsappText, sendExpenseToFriend } from '@/li
 // "Enviar a un amigo": el gasto es 100 % de otra persona. A un amigo de FLOWI le llega a su app para
 // aceptarlo; a quien no tiene FLOWI se le manda por WhatsApp con el detalle y la invitación.
 // No se guarda nada en tus gastos ni toca tus cuentas.
-export function SendToFriendSheet({ data, money, isTech, onClose, onSent }: {
+export function SendToFriendSheet({ data, money, onClose, onSent }: {
   data: SentExpenseInput;
   money: (n: number) => string;
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   onClose: () => void;
   onSent: (msg: string) => void;
 }) {
@@ -23,7 +23,7 @@ export function SendToFriendSheet({ data, money, isTech, onClose, onSent }: {
   const [found, setFound] = useState<PublicProfile[] | null>(null);
   const [error, setError] = useState('');
   const [info, setInfo] = useState(''); // p. ej. se envió solicitud de amistad: el gasto todavía no se envía
-  const chip = isTech ? 'rounded-none' : 'rounded-full';
+  const chip = 'rounded-full t-sq';
   const dateText = new Date(data.date).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' });
 
   const sendTo = async (p: PublicProfile) => {
@@ -83,7 +83,7 @@ export function SendToFriendSheet({ data, money, isTech, onClose, onSent }: {
         </>
       )}
 
-      <div className={`flex items-center gap-2 px-3 py-2 bg-glass border border-glass-border ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+      <div className={`flex items-center gap-2 px-3 py-2 bg-glass border border-glass-border rounded-xl t-sq`}>
         <Search className="w-4 h-4 text-text-muted shrink-0" />
         <input value={q} onChange={e => { setQ(e.target.value); setFound(null); }} onKeyDown={e => { if (e.key === 'Enter') search(); }}
                placeholder={tr('Buscar por nombre o @usuario')} autoComplete="off"
@@ -99,7 +99,7 @@ export function SendToFriendSheet({ data, money, isTech, onClose, onSent }: {
       <div className="mt-3 pt-3 border-t border-glass-border">
         <p className="text-[11px] text-text-muted mb-1.5">{tr('¿No tiene FLOWI? Mándale el recibo por WhatsApp con la invitación para que se cree la cuenta.')}</p>
         <a href={wa} target="_blank" rel="noopener noreferrer" onClick={() => onSent(tr('Abrimos WhatsApp con el recibo. No se guardó en tus gastos.'))}
-           className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+           className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 rounded-xl t-sq`}>
           <MessageCircle className="w-4 h-4" /> {tr('Enviar por WhatsApp')}
         </a>
       </div>

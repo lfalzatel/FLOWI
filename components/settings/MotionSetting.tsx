@@ -6,7 +6,7 @@ import { MOTION_EVENT, MotionLevel, currentMotion, setMotion } from '@/lib/motio
 import { PageTourButton } from '@/components/tour/PageTourButton';
 
 // Fila "Animaciones" de Configuración › Apariencia: completas, suaves o apagadas (en este celular)
-export function MotionSetting({ isTech }: { isTech: boolean }) {
+export function MotionSetting(_: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean }) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const [level, setLevel] = useState<MotionLevel>('full');
   useEffect(() => {
     const sync = () => setLevel(currentMotion());
@@ -21,15 +21,15 @@ export function MotionSetting({ isTech }: { isTech: boolean }) {
       ? tr('Más livianas: ideal si tu celular se siente lento.')
       : tr('Todo aparece al instante, sin movimiento.');
   return (
-    <div id="animaciones" data-tour="motion-row" className={`w-full p-4 border-b scroll-mt-24 ${isTech ? 'border-accent/15' : 'border-glass-border'}`}>
+    <div id="animaciones" data-tour="motion-row" className={`w-full p-4 border-b scroll-mt-24 t-line-15`}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className={`w-8 h-8 shrink-0 flex items-center justify-center ${isTech ? 'border border-violet-500/30 rounded-none bg-violet-500/5' : 'rounded-xl bg-violet-500/10'}`}>
+          <div className={`w-8 h-8 shrink-0 flex items-center justify-center rounded-xl t-sq bg-violet-500/10`}>
             <Wand2 className="w-4 h-4 text-violet-400" />
           </div>
           <div className="text-left min-w-0">
-            <p className={`text-sm font-medium ${isTech ? 'font-mono text-accent uppercase tracking-wider' : 'text-text-primary'}`}>{tr('Animaciones')}</p>
-            <p className={`text-[10px] normal-case ${isTech ? 'font-mono text-accent/60' : 'text-text-muted'}`}>{tr('Se guarda en este celular')}</p>
+            <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{tr('Animaciones')}</p>
+            <p className={`text-[10px] normal-case t-muted t-mono`}>{tr('Se guarda en este celular')}</p>
           </div>
         </div>
         <PageTourButton id="animaciones" />
@@ -37,7 +37,7 @@ export function MotionSetting({ isTech }: { isTech: boolean }) {
       <div className="flex gap-1.5 mt-3" data-tour="motion-options" role="radiogroup" aria-label={tr('Animaciones')}>
         {options.map(([id, name]) => (
           <button key={id} type="button" role="radio" aria-checked={level === id} onClick={() => setMotion(id)}
-                  className={`flex-1 py-2 text-xs font-semibold border normal-case ${isTech ? 'rounded-none' : 'rounded-lg'} ${level === id ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
+                  className={`flex-1 py-2 text-xs font-semibold border normal-case rounded-lg t-sq ${level === id ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
             {name}
           </button>
         ))}
