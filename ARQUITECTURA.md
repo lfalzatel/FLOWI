@@ -122,7 +122,11 @@ autorización del dueño.
     `ReceiptItemsList`, `ItemsByCategory` y `SharedExpenseEditor` hasta que se migren.
   - Lote 18 listo: `AddDebtModal`. El verde fijo `#00E5A0` pasó a `text-emerald-400` (acento en Cyber/Kilo).
     Sigue pasando `isTech` a `DictateButton` hasta que termine la sesión de voz.
-  - Faltan ~28 archivos (el más grande: `configuracion/page`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+  - Lote 19 listo: `configuracion/page`, ramas de tema (clases nuevas `t-flush`, `t-accbg`, `t-off`). En Cyber/Kilo los
+    títulos de cada fila ahora son todos del color de acento (antes cada uno tenía su color). Queda para el lote 20:
+    los blancos/negros fijos (`hover:bg-white/5`, `bg-black/20`…) y pasar `isTech` a `NotificationTest`,
+    `AppLockSettings` y `AiAssistantSettings` hasta migrarlos.
+  - Faltan ~27 archivos. No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.
