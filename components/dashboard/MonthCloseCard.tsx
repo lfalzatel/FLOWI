@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { ArrowDownRight, ArrowUpRight, CalendarCheck2, Check, ChevronRight, Scale, X } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useInvestments } from '@/hooks/useInvestments';
 import { useDebts } from '@/hooks/useDebts';
@@ -22,7 +23,6 @@ import { isGoalDone } from '@/lib/goals';
 import { MonthReview, getMonthReview, monthLabel } from '@/lib/monthClose';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 interface Props {
   month: string;              // mes por cerrar (YYYY-MM)
@@ -133,19 +133,15 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
   const primary = `w-full py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white hover:bg-accent/90 text-sm t-cta t-xs t-wide`;
   const secondary = `w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] rounded-xl border-glass-border text-text-primary hover:bg-glass t-sq t-line-40 t-acc t-up t-xs`;
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog t-deep`}
-           onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 mb-4">
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="max-w-md max-h-[88dvh] overflow-y-auto sm:p-6 t-deep">
+        <div className="mb-4 pr-8">
           <div>
             <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">{tr('Paso {n} de 3', { n: step + 1 })}</p>
             <h3 className={`font-bold text-lg t-title`}>
               {step === 0 ? tr('Así te fue en {a}', { a: review.label }) : step === 1 ? (surplus ? tr('Lo que te sobró') : tr('Para el próximo mes')) : tr('Listo para {a}', { a: nextLabel })}
             </h3>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-1 text-text-muted hover:text-text-primary"><X className="w-5 h-5" /></button>
         </div>
         <div className="flex gap-1.5 mb-5">
           {[0, 1, 2].map(i => <div key={i} className={`h-1 flex-1 rounded-full t-sq ${i <= step ? 'bg-accent' : 'bg-white/10'}`} />)}
@@ -277,9 +273,7 @@ function MonthCloseModal({ review, transactions, pendingCommitments, pendingCoun
             </button>
           </div>
         )}
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
 

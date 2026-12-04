@@ -12,13 +12,12 @@ import { NextAction } from '@/lib/nextAction';
 import { DailyBudget } from '@/lib/dailyBudget';
 import { getLocalDateString } from '@/lib/dateUtils';
 import { askForNotifications } from '@/lib/notifPrompt';
-import { createPortal } from 'react-dom';
 import { useAccounts } from '@/hooks/useAccounts';
 import { AdjustBalanceModal } from '@/components/accounts/AccountModals';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { updateAccount } from '@/lib/firestore';
 import { formatCurrency } from '@/lib/format';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 // Las acciones saltadas se guardan solo en este dispositivo y solo por hoy
 const skipKey = () => `flowi_next_action_skip_${getLocalDateString()}`;
@@ -125,10 +124,8 @@ export function NextActionCard({ action, today, currency, onSkip, onRefresh, onU
       {open && action.kind === 'add' && (
         <AddExpenseModal initialType="gasto" onClose={() => setOpen(false)} onSuccess={onRefresh} />
       )}
-      {open && action.kind === 'reconcile' && reconcileAccount && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <ModalBackdrop onClick={() => setOpen(false)} />
-          <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-6 rounded-3xl t-sq t-dialog t-mono`}>
+      {open && action.kind === 'reconcile' && reconcileAccount && (
+        <Sheet variant="dialog" backdrop="theme" onClose={() => setOpen(false)} z={100}>
             <div className="flex items-center gap-3 mb-3">
               <span className="w-10 h-10 rounded-2xl bg-glass border border-glass-border flex items-center justify-center">
                 <AccountIcon account={reconcileAccount} className="w-6 h-6 text-xl flex items-center justify-center" />
@@ -150,9 +147,7 @@ export function NextActionCard({ action, today, currency, onSkip, onRefresh, onU
               </button>
               <button type="button" onClick={() => setOpen(false)} className="w-full py-2 text-xs text-text-muted">{tr('Ahora no')}</button>
             </div>
-          </div>
-        </div>,
-        document.body,
+        </Sheet>
       )}
       {adjusting && reconcileAccount && action.kind === 'reconcile' && (
         <AdjustBalanceModal account={reconcileAccount} current={action.balance} currency={currency} onClose={() => setAdjusting(false)} />
