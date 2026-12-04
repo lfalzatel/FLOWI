@@ -2,7 +2,7 @@
 import { currentLocale, tr } from '@/lib/i18n';
 import { Transaction } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { AnimatedNumber } from './AnimatedNumber';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { useCategories } from '@/hooks/useCategories';
@@ -30,11 +30,10 @@ function fmtDate(date: Timestamp | Date) {
 }
 
 export function TransactionList({ transactions, limit, onEdit, animationKey, columns = false }: Props) {
-  const { theme } = useTheme();
   const { allCategories } = useCategories();
   const { profile } = useAuth();
   const money = (n: number) => formatCurrency(n, profile?.currency);
-  const isCyberpunk = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isCyberpunk } = useThemeKind(); // la fila de Cyber/Kilo es otro diseño («>_ NOMBRE», borde de color)
   const items = limit ? transactions.slice(0, limit) : transactions;
 
   const getCategoryIcon = (category: string) => {

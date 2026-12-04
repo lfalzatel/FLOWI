@@ -9,7 +9,6 @@ import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles, Download
 import { MonthStats, WeeklyMap } from '@/components/insights/MonthStats';
 import { ExportReportModal } from '@/components/forms/ExportReportModal';
 import { expandByItems } from '@/lib/receiptItems';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { useCategories } from '@/hooks/useCategories';
@@ -25,8 +24,6 @@ import { defaultCurrency, formatCurrency } from '@/lib/format';
 
 import { PageTourButton } from '@/components/tour/PageTourButton';
 export default function ResumenPage() {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { transactions, loadingTransactions } = useData();
@@ -86,7 +83,7 @@ export default function ResumenPage() {
         </div>
 
         {/* Mapa semanal, justo debajo del mes */}
-        {!loadingTransactions && <WeeklyMap transactions={statsTx} month={month} isTech={isTech} fmt={fmt} />}
+        {!loadingTransactions && <WeeklyMap transactions={statsTx} month={month} fmt={fmt} />}
 
         {loadingTransactions ? (
           <div className="flex justify-center py-12"><div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>
@@ -186,7 +183,7 @@ export default function ResumenPage() {
 
         {/* Estadísticas del mes, ya desplegadas */}
         {!loadingTransactions && (
-          <MonthStats transactions={statsTx} month={month} resolve={resolve} isTech={isTech} fmt={fmt}
+          <MonthStats transactions={statsTx} month={month} resolve={resolve} fmt={fmt}
                       activeDays={profile?.activeDays} firstActiveDay={profile?.firstActiveDay} />
         )}
       </main>

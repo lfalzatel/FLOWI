@@ -9,23 +9,24 @@ import {
 } from 'recharts';
 import type { Transaction } from '@/lib/firestore';
 import { formatCompactCOP } from '@/lib/chartFormat';
+import { useThemeKind } from '@/components/ui';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 
 type Resolver = (raw: string, type?: 'gasto' | 'ingreso') => { label: string; group: string };
 const toDate = (d: Transaction['date']) => ((d as any)?.toDate ? (d as any).toDate() : new Date(d as any));
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-export function useStatsLook(isTech: boolean) {
+export function useStatsLook(_isTech?: boolean) {
   return {
     card: 'glass-card rounded-3xl t-sq',
     title: `flex items-center gap-2 text-sm font-bold t-hi t-up`,
-    select: `text-[10px] font-bold px-1.5 py-1 outline-none ${isTech ? 'bg-[#051114] text-accent font-mono border border-accent/30 uppercase' : 'bg-card border border-glass-border rounded-lg text-text-secondary'}`,
+    select: `text-[10px] font-bold px-1.5 py-1 outline-none bg-card border border-glass-border rounded-lg text-text-secondary t-sq t-mono t-acc t-up t-line-30`,
   };
 }
 
 /** Mapa semanal: lo gastado cada día de una semana del mes elegido (con flechas para cambiar de semana). */
-export function WeeklyMap({ transactions, month, isTech, fmt }: { transactions: Transaction[]; month: string; isTech: boolean; fmt: (n: number) => string }) {
-  const look = useStatsLook(isTech);
+export function WeeklyMap({ transactions, month, fmt }: { transactions: Transaction[]; month: string; /** @deprecated El tema lo ponen CSS y las variables --chart-* (app/ui-kit.css); ya no se usa. */ isTech?: boolean; fmt: (n: number) => string }) {
+  const look = useStatsLook();
   const [weeksAgo, setWeeksAgo] = useState(0);
   useEffect(() => { setWeeksAgo(0); }, [month]);
 
@@ -52,9 +53,8 @@ export function WeeklyMap({ transactions, month, isTech, fmt }: { transactions: 
   }, [transactions, month, weeksAgo]);
 
   const color = (total: number) => {
-    if (!w.max || !total) return isTech ? 'bg-accent/5 border border-accent/20 text-accent/30' : 'bg-black/5 dark:bg-white/5 text-text-muted';
+    if (!w.max || !total) return 'bg-glass text-text-muted t-soft';
     const r = total / w.max;
-    if (isTech) return r > 0.7 ? 'bg-orange-500/80 border border-orange-500 text-white' : r > 0.4 ? 'bg-yellow-500/80 border border-yellow-500 text-white' : 'bg-accent/40 border border-accent/50 text-white';
     return r > 0.7 ? 'bg-orange-500 text-white' : r > 0.4 ? 'bg-orange-400/80 text-white' : 'bg-emerald-500/80 text-white';
   };
 
@@ -86,17 +86,19 @@ export function WeeklyMap({ transactions, month, isTech, fmt }: { transactions: 
 }
 
 /** Racha, distribución por categoría e histórico de los 6 meses que terminan en el mes elegido. */
-export function MonthStats({ transactions, month, resolve, isTech, fmt, activeDays, firstActiveDay }: {
-  transactions: Transaction[]; month: string; resolve: Resolver; isTech: boolean; fmt: (n: number) => string;
+export function MonthStats({ transactions, month, resolve, fmt, activeDays, firstActiveDay }: {
+  transactions: Transaction[]; month: string; resolve: Resolver; /** @deprecated El tema lo ponen CSS y las variables --chart-* (app/ui-kit.css); ya no se usa. */ isTech?: boolean; fmt: (n: number) => string;
   activeDays?: number; firstActiveDay?: string;
 }) {
-  const look = useStatsLook(isTech);
+  const look = useStatsLook();
   const [grouping, setGrouping] = useState<'categories' | 'subcategories'>('categories');
   const [order, setOrder] = useState<'amount' | 'frequency'>('amount');
-  const COLORS = isTech ? ['#00FF9D', '#F97316', '#EAB308', '#3B82F6', '#EC4899', '#8B5CF6'] : ['#10B981', '#F59E0B', '#3B82F6', '#EF4444', '#8B5CF6', '#14B8A6'];
+  // Colores de las gráficas: variables --chart-* de cada tema (app/ui-kit.css)
+  const COLORS = [1, 2, 3, 4, 5, 6].map(n => `var(--chart-${n})`);
+  const { isTech } = useThemeKind(); // solo para la forma de las barras (rectas en Cyber/Kilo)
   const tooltipStyle = {
-    backgroundColor: isTech ? '#051114' : '#fff', borderColor: isTech ? '#00FF9D' : '#eee', borderRadius: isTech ? '0' : '12px',
-    color: isTech ? '#00FF9D' : '#000', fontFamily: isTech ? 'monospace' : 'inherit',
+    backgroundColor: 'var(--chart-tip-bg)', borderColor: 'var(--chart-tip-border)', borderRadius: 'var(--chart-tip-radius)',
+    color: 'var(--chart-tip-text)', fontFamily: 'var(--chart-tip-font)',
   };
 
   const streak = useMemo(() => {
@@ -194,12 +196,12 @@ export function MonthStats({ transactions, month, resolve, isTech, fmt, activeDa
         <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={history} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isTech ? 'rgba(0, 255, 157, 0.1)' : 'rgba(150,150,150,0.1)'} />
-              <XAxis dataKey="monthStr" axisLine={false} tickLine={false} tick={{ fill: isTech ? 'rgba(0,255,157,0.5)' : '#999', fontSize: 10 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: isTech ? 'rgba(0,255,157,0.5)' : '#999', fontSize: 10 }} width={44} tickFormatter={formatCompactCOP} />
-              <RechartsTooltip cursor={{ fill: isTech ? 'rgba(0, 255, 157, 0.1)' : 'rgba(0,0,0,0.05)' }} contentStyle={tooltipStyle} formatter={(v: number) => fmt(v)} />
-              <Bar dataKey="ingreso" maxBarSize={28} name="Ingresos" fill={isTech ? '#00FF9D' : '#10B981'} radius={isTech ? 0 : [4, 4, 0, 0]} />
-              <Bar dataKey="gasto" maxBarSize={28} name="Gastos" fill={isTech ? '#f97316' : '#EF4444'} radius={isTech ? 0 : [4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
+              <XAxis dataKey="monthStr" axisLine={false} tickLine={false} tick={{ fill: 'var(--chart-tick)', fontSize: 10 }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--chart-tick)', fontSize: 10 }} width={44} tickFormatter={formatCompactCOP} />
+              <RechartsTooltip cursor={{ fill: 'var(--chart-cursor)' }} contentStyle={tooltipStyle} formatter={(v: number) => fmt(v)} />
+              <Bar dataKey="ingreso" maxBarSize={28} name="Ingresos" fill="var(--chart-in)" radius={isTech ? 0 : [4, 4, 0, 0]} />
+              <Bar dataKey="gasto" maxBarSize={28} name="Gastos" fill="var(--chart-out)" radius={isTech ? 0 : [4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

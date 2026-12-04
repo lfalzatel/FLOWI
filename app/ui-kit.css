@@ -234,3 +234,24 @@
 [data-theme='nova'] { --logo-outer: #1C1917; --logo-inner: #A8643C; --logo-dot: #A8643C; }
 /* t-clear → solo en Cyber/Kilo, sin fondo (íconos de la cuadrícula de servicios) */
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-clear { background: transparent; }
+/* Lote 25:
+     --balance-grad → degradado de la tarjeta de saldo (BalanceCard), por tema
+     t-nolight      → se oculta en Día y Nova (adornos que solo lucen en temas oscuros)
+     --chart-*      → colores de las gráficas (recharts recibe 'var(--chart-…)' como color) */
+:root { --balance-grad: linear-gradient(135deg, #0D2E1F 0%, #0A1929 50%, #150D2E 100%); }
+[data-theme='light'] { --balance-grad: linear-gradient(135deg, var(--bg-card) 0%, #E9ECF0 100%); }
+[data-theme='nova'] { --balance-grad: linear-gradient(135deg, #F6F0E6 0%, #EADFCF 100%); }
+[data-theme='obsidiana'] { --balance-grad: linear-gradient(135deg, #16181D 0%, #0C0D10 55%, #141722 100%); }
+[data-theme='carbon'] { --balance-grad: linear-gradient(135deg, #26221D 0%, #1A1815 55%, #2A2218 100%); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) { --balance-grad: linear-gradient(135deg, #0A0A16 0%, #070714 100%); }
+:is([data-theme='light'], [data-theme='nova']) .t-nolight { display: none; }
+:root {
+  --chart-1: #10B981; --chart-2: #F59E0B; --chart-3: #3B82F6; --chart-4: #EF4444; --chart-5: #8B5CF6; --chart-6: #14B8A6;
+  --chart-in: #10B981; --chart-out: #EF4444; --chart-grid: rgba(150,150,150,0.1); --chart-tick: #999; --chart-cursor: rgba(0,0,0,0.05);
+  --chart-tip-bg: #fff; --chart-tip-border: #eee; --chart-tip-text: #000; --chart-tip-radius: 12px; --chart-tip-font: inherit;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) {
+  --chart-1: #00FF9D; --chart-2: #F97316; --chart-3: #EAB308; --chart-4: #3B82F6; --chart-5: #EC4899; --chart-6: #8B5CF6;
+  --chart-in: #00FF9D; --chart-out: #f97316; --chart-grid: rgba(0,255,157,0.1); --chart-tick: rgba(0,255,157,0.5); --chart-cursor: rgba(0,255,157,0.1);
+  --chart-tip-bg: #051114; --chart-tip-border: #00FF9D; --chart-tip-text: #00FF9D; --chart-tip-radius: 0; --chart-tip-font: monospace;
+}
