@@ -7,14 +7,15 @@ import { Crown, Camera, Landmark, Target, Sparkles, Check, Store } from 'lucide-
 import { useAuth } from '@/hooks/useAuth';
 
 // Celebración al volverse Premium: corona dorada con rayos, lo que se desbloquea y confeti dorado.
-// Sale sola cuando un pago nuevo extiende el Premium, y se puede probar desde Servicios.
+// Sale sola cuando un pago nuevo extiende el Premium, y se puede probar desde Configuración › Sonidos y animaciones
+// (ahí sale con la marca "Vista de prueba", para que nadie crea que ya es Premium).
 const EVENT = 'flowi:premium-celebrate';
 const SEEN_KEY = 'flowi_premium_seen_until';
 
 const QUIET_KEY = 'flowi_premium_quiet';
 
-export function triggerPremiumCelebration(until?: Date, plan?: string | null) {
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: { until: until?.toISOString(), plan: plan || null } }));
+export function triggerPremiumCelebration(until?: Date, plan?: string | null, preview = false) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: { until: until?.toISOString(), plan: plan || null, preview } }));
 }
 
 /** Pago recién hecho en esta pantalla: se celebra ya, sin esperar a que cambie el perfil (y sin repetir). */
@@ -77,12 +78,12 @@ function goldConfetti() {
 
 export function PremiumCelebration() {
   const { profile } = useAuth();
-  const [open, setOpen] = useState<{ until: Date | null; plan: string | null } | null>(null);
+  const [open, setOpen] = useState<{ until: Date | null; plan: string | null; preview?: boolean } | null>(null);
 
   useEffect(() => {
     const on = (e: Event) => {
-      const { until: iso, plan } = (e as CustomEvent).detail || {};
-      setOpen({ until: iso ? new Date(iso) : null, plan: plan || null });
+      const { until: iso, plan, preview } = (e as CustomEvent).detail || {};
+      setOpen({ until: iso ? new Date(iso) : null, plan: plan || null, preview: !!preview });
       playFanfare();
       goldConfetti();
     };
@@ -130,6 +131,9 @@ export function PremiumCelebration() {
           </div>
         </div>
 
+        {open.preview && (
+          <span className="mb-2 px-3 py-0.5 rounded-full text-[11px] font-bold tracking-widest uppercase bg-white/15 text-white">{tr('Vista de prueba')}</span>
+        )}
         <h2 className={`text-3xl font-extrabold bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent t-syne t-up t-wide`}
             style={{ backgroundSize: '200% auto', animation: 'pc-up .5s ease-out .35s both, pc-text 3s linear infinite' }}>
           {tr('¡Ya eres Premium!')}

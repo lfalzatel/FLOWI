@@ -8,7 +8,7 @@ import { Avatar } from '@/components/friends/Avatar';
 import { speakText } from '@/lib/voiceParser';
 
 // Celebración de una amistad nueva: tu foto y la de tu amigo llegan desde los lados, se juntan con un 🤝
-// y salen chispas. Sale sola cuando aparece un amigo nuevo (aceptaste o te aceptaron) y se prueba desde Servicios.
+// y salen chispas. Sale sola cuando aparece un amigo nuevo (aceptaste o te aceptaron) y se prueba desde Configuración › Sonidos y animaciones.
 const EVENT = 'flowi:friend-celebrate';
 
 export function triggerFriendCelebration(friend: { name: string; photo?: string | null }) {
