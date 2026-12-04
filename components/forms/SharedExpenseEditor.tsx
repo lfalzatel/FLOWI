@@ -33,14 +33,14 @@ interface Props {
   knownNames: string[];
   friends?: { uid: string; name: string; photo?: string | null }[]; // amigos de FLOWI: si eliges uno, el gasto le llega a su app
   linkStatus?: (friendUid: string) => string | undefined; // al editar: pendiente / aceptado / rechazado
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   fmt: (n: number) => string;
   cents?: boolean;           // la moneda usa centavos (euro, dólar…)
   onChange: (d: SharedDraft) => void;
   onRemove: () => void;
 }
 
-export function SharedExpenseEditor({ draft, total, knownNames, friends = [], linkStatus, isTech, fmt, cents = false, onChange, onRemove }: Props) {
+export function SharedExpenseEditor({ draft, total, knownNames, friends = [], linkStatus, fmt, cents = false, onChange, onRemove }: Props) {
   // El amigo de FLOWI que corresponde a un nombre. Primero el nombre completo igual; si no, un único
   // amigo cuyo nombre esté contenido en lo escrito o al revés ("Lina" ↔ "Lina Betancourt").
   const friendFor = (name: string) => matchFriend(name, friends);
@@ -72,9 +72,9 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
   const amounts = draftAmounts(draft, total, cents);
   const others = r(amounts.reduce((s, a) => s + a, 0) - draft.people.reduce((s, p) => s + (p.absorbed || 0), 0));
   const mine = r(draft.paidByMe ? total - others : total);
-  const box = isTech ? 'rounded-none' : 'rounded-xl';
-  const chip = isTech ? 'rounded-none font-mono' : 'rounded-full';
-  const input = `bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-lg focus:border-accent'}`;
+  const box = 'rounded-xl t-sq';
+  const chip = 'rounded-full t-sq t-mono';
+  const input = `bg-glass border py-2 px-3 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-lg t-sq t-line-30 t-mono`;
 
   const setPerson = (i: number, patch: Partial<SharedDraft['people'][number]>) =>
     onChange({ ...draft, people: draft.people.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
@@ -111,9 +111,9 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
   };
 
   return (
-    <div className={`border p-3 space-y-3 ${box} ${isTech ? 'border-accent/30 bg-accent/5' : 'border-accent/30 bg-accent/5'}`}>
+    <div className={`border p-3 space-y-3 ${box} border-accent/30 bg-accent/5`}>
       <div className="flex items-center justify-between gap-2">
-        <span className={`flex items-center gap-1.5 text-xs font-bold text-accent ${isTech ? 'font-mono uppercase tracking-wider' : ''}`}>
+        <span className={`flex items-center gap-1.5 text-xs font-bold text-accent t-mono t-up t-wide`}>
           <Users className="w-4 h-4" /> {tr('Gasto compartido')}
         </span>
         {total > 0 && <span className="ml-auto text-xs text-text-muted">{tr('Total')} <b className="text-text-primary">{fmt(r(total))}</b></span>}
@@ -225,7 +225,7 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
               const quick: [string, number][] = [['Todo', r(total)], ['Mitad', r(total / 2)], ...(draft.people.length > 1 && rest > 0 ? [['Lo que falta', rest] as [string, number]] : [])];
               const val = evalAmount(p.amount);
               return (
-                <div className={`mt-1 border ${isTech ? 'border-accent/30' : 'border-glass-border rounded-xl overflow-hidden'}`}>
+                <div className={`mt-1 border border-glass-border rounded-xl overflow-hidden t-sq t-line-30`}>
                   <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2">
                     {total > 0 && quick.map(([label, v]) => (
                       <button key={label} type="button" onClick={() => setPerson(i, { amount: String(v) })}
@@ -235,7 +235,7 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
                       <span className="ml-auto text-xs text-text-muted">= <b className="text-text-primary">{fmt(r(val))}</b></span>
                     )}
                   </div>
-                  <AmountKeypad value={p.amount} isTech={isTech} decimals={cents} nextLabel="Listo"
+                  <AmountKeypad value={p.amount} decimals={cents} nextLabel="Listo"
                                 onChange={v => setPerson(i, { amount: v })}
                                 onNext={() => { const v = evalAmount(draft.people[i]?.amount || ''); if (v !== null) setPerson(i, { amount: String(r(Math.max(0, v))) }); setCalcIdx(null); }} />
                 </div>
@@ -268,14 +268,14 @@ export function SharedExpenseEditor({ draft, total, knownNames, friends = [], li
         ))}
         {draft.paidByMe && (
           <button type="button" onClick={() => onChange({ ...draft, people: [...draft.people, { name: '', amount: '' }] })}
-                  className={`flex items-center gap-1 text-xs font-semibold text-accent ${isTech ? 'font-mono' : ''}`}>
+                  className={`flex items-center gap-1 text-xs font-semibold text-accent t-mono`}>
             <Plus className="w-3.5 h-3.5" /> {tr('Agregar persona')}
           </button>
         )}
       </div>
 
       {total > 0 && (
-        <div className={`text-xs border-t pt-2 space-y-0.5 ${isTech ? 'border-accent/20' : 'border-glass-border'}`}>
+        <div className={`text-xs border-t pt-2 space-y-0.5 t-line`}>
           {draft.paidByMe ? (
             <>
               <p className="flex justify-between"><span className="text-text-muted">{tr('Te deben')}</span><b className="text-accent">{fmt(others)}</b></p>

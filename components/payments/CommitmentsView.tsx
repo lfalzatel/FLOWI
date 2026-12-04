@@ -2,7 +2,6 @@
 import { currentLocale, tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { useReminders } from '@/hooks/useReminders';
@@ -23,8 +22,6 @@ const shiftMonth = (k: string, n: number) => monthKey(new Date(Number(k.slice(0,
 
 // Pestaña "Pagos del mes" de Recordatorios: los pagos fijos que faltan y los que ya se pagaron, por mes, semana o día
 export function CommitmentsView({ onOpenReminders }: { onOpenReminders: () => void }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { profile } = useAuth();
   const { transactions, loadingTransactions } = useData();
   const { reminders, loading: remLoading } = useReminders();
@@ -63,7 +60,7 @@ export function CommitmentsView({ onOpenReminders }: { onOpenReminders: () => vo
     return [{ title: new Date(`${filterValue}T12:00:00`).toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), summary: keep(calc(m), inDay) }];
   }, [transactions, reminders, skips, debts, filterType, filterValue]);
 
-  const card = isTech ? 'bg-glass border border-accent/25 rounded-none' : 'glass-card rounded-3xl';
+  const card = 'rounded-3xl t-sq glass-card t-flat';
   const loading = loadingTransactions || remLoading;
 
   const paidRow = (p: PaidCommitment) => {
@@ -117,7 +114,7 @@ export function CommitmentsView({ onOpenReminders }: { onOpenReminders: () => vo
                 {summary.paid.length > 0 && (
                   <div className={`${card} p-4 min-w-0`}>
                     <div className="flex items-center justify-between mb-1">
-                      <h3 className={`text-sm font-bold ${isTech ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{tr('Ya pagados')}</h3>
+                      <h3 className={`text-sm font-bold t-title`}>{tr('Ya pagados')}</h3>
                       <p className="text-xs text-emerald-500 font-semibold">
                         {fmt(summary.paid.reduce((a, p) => a + (p.amount || 0), 0))}
                       </p>

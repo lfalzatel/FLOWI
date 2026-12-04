@@ -45,9 +45,9 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
 
   if (items.length === 0) {
     return (
-      <div key={animationKey} className={`glass-card p-8 text-center ${isCyberpunk ? 'rounded-none' : 'rounded-2xl'}`}>
+      <div key={animationKey} className={`glass-card p-8 text-center rounded-2xl t-sq`}>
         <p className="text-3xl mb-2">💸</p>
-        <p className={`text-sm ${isCyberpunk ? 'font-mono text-accent/70 uppercase tracking-widest' : 'text-text-muted'}`}>{tr('Sin transacciones aún')}</p>
+        <p className={`text-sm text-text-muted t-mono t-muted t-up t-widest`}>{tr('Sin transacciones aún')}</p>
       </div>
     );
   }

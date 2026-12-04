@@ -3,7 +3,6 @@ import { currentLocale, tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, CalendarCheck, CheckCircle2, ListChecks, Receipt, Search, Trash2, X } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { AddExpenseModal } from '@/components/forms/AddExpenseModal';
@@ -25,8 +24,6 @@ interface Props {
 // "Ya lo pagué" (pagos) o "Listo" (eventos y tareas): marca solo esta vez; en pagos, si quieres, abre el
 // registro del gasto ya prellenado. También deja eliminar el recordatorio si ya no se necesita.
 export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [registerExpense, setRegisterExpense] = useState(false);
@@ -125,9 +122,9 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
   const dueText = dueDate.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' });
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-5 ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+      <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-5 rounded-3xl t-sq t-dialog`}
            onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -135,7 +132,7 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
               {isPayment ? <CheckCircle2 className="w-5 h-5 text-accent" /> : <CalendarCheck className="w-5 h-5 text-accent" />}
             </div>
             <div className="min-w-0">
-              <h2 className={`font-bold truncate ${isTechTheme ? 'text-accent uppercase' : 'font-syne text-text-primary'}`}>{reminder.title}</h2>
+              <h2 className={`font-bold truncate t-title`}>{reminder.title}</h2>
               <p className={`text-xs ${daysLeft < 0 ? 'text-[var(--red)]' : 'text-text-muted'}`}>{isPayment ? `Vence el ${dueText} · ${dueLabel(daysLeft)}` : `${dueText} · ${eventDueLabel(daysLeft)}`}</p>
             </div>
           </div>
@@ -151,7 +148,7 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
             <input autoComplete="off" type="text" value={search} onChange={e => setSearch(e.target.value)}
                    placeholder={tr('Buscar gasto...')}
-                   className={`w-full pl-9 pr-3 py-2 text-sm bg-black/20 border border-glass-border text-text-primary focus:outline-none focus:border-accent ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`} />
+                   className={`w-full pl-9 pr-3 py-2 text-sm bg-glass border border-glass-border text-text-primary focus:outline-none focus:border-accent rounded-xl t-sq`} />
           </div>
           {shownCandidates.length ? (
             <ul className="max-h-[45vh] overflow-y-auto space-y-1.5 -mx-1 px-1">
@@ -161,7 +158,7 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
                 return (
                   <li key={t.id}>
                     <button type="button" onClick={() => setPickedId(on ? null : t.id!)}
-                            className={`w-full flex items-center gap-2.5 p-2 text-left border transition-colors ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${on ? 'border-accent bg-accent/15' : 'border-glass-border hover:bg-glass'}`}>
+                            className={`w-full flex items-center gap-2.5 p-2 text-left border transition-colors rounded-xl t-sq ${on ? 'border-accent bg-accent/15' : 'border-glass-border hover:bg-glass'}`}>
                       <CategoryIcon icon={t.category} label={t.category} className="w-7 h-7 text-base flex items-center justify-center shrink-0" />
                       <span className="flex-1 min-w-0">
                         <span className={`block text-sm font-medium truncate ${on ? 'text-accent' : 'text-text-primary'}`}>{t.description?.trim() || t.category}</span>
@@ -181,7 +178,7 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
           )}
           {error && <p className="text-xs text-[var(--red)]">{error}</p>}
           <button type="button" onClick={linkExpense} disabled={!pickedId || saving}
-                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-40 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs tracking-wider' : 'rounded-xl bg-accent text-white hover:bg-accent/90 text-sm'}`}>
+                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-40 rounded-xl text-white hover:opacity-90 text-sm t-cta`}>
             <CheckCircle2 className="w-4 h-4" /> {saving ? tr('Guardando...') : tr('Este es el pago')}
           </button>
           <button type="button" onClick={() => { setPicking(false); setPickedId(null); setSearch(''); }} disabled={saving}
@@ -205,11 +202,11 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
         {confirmDelete ? (
         <div className="space-y-2">
           <button type="button" onClick={remove} disabled={saving}
-                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 bg-red-500 text-white ${isTechTheme ? 'rounded-none uppercase text-xs tracking-wider' : 'rounded-xl text-sm'}`}>
+                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 bg-red-500 text-white rounded-xl text-sm t-sq t-up t-wide`}>
             <Trash2 className="w-4 h-4" /> {saving ? tr('Eliminando...') : tr('Sí, eliminar')}
           </button>
           <button type="button" onClick={() => setConfirmDelete(false)} disabled={saving}
-                  className={`w-full py-3 text-sm font-semibold border border-glass-border text-text-primary hover:bg-glass ${isTechTheme ? 'rounded-none uppercase text-xs' : 'rounded-xl'}`}>
+                  className={`w-full py-3 text-sm font-semibold border border-glass-border text-text-primary hover:bg-glass rounded-xl t-sq t-up`}>
             {tr('No, volver')}
           </button>
         </div>
@@ -217,20 +214,20 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
         <div className="space-y-2">
           {!isPayment ? (
             <button type="button" onClick={() => markPaid(false)} disabled={saving}
-                    className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs tracking-wider' : 'rounded-xl bg-accent text-white hover:bg-accent/90 text-sm'}`}>
+                    className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl text-white hover:opacity-90 text-sm t-cta`}>
               <CheckCircle2 className="w-4 h-4" /> {saving ? tr('Guardando...') : tr('Marcar como hecho')}
             </button>
           ) : (<>
           <button type="button" onClick={() => markPaid(true)} disabled={saving}
-                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase text-xs tracking-wider' : 'rounded-xl bg-accent text-white hover:bg-accent/90 text-sm'}`}>
+                  className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl text-white hover:opacity-90 text-sm t-cta`}>
             <Receipt className="w-4 h-4" /> {tr('Pagado y registrar el gasto')}
           </button>
           <button type="button" onClick={() => markPaid(false)} disabled={saving}
-                  className={`w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-glass-border text-text-primary hover:bg-glass'}`}>
+                  className={`w-full py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl border-glass-border text-text-primary hover:bg-glass t-sq t-line-40 t-acc t-up`}>
             {saving ? tr('Guardando...') : tr('Solo marcar como pagado')}
           </button>
           <button type="button" onClick={() => setPicking(true)} disabled={saving}
-                  className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-glass-border text-text-primary hover:bg-glass'}`}>
+                  className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl border-glass-border text-text-primary hover:bg-glass t-sq t-line-40 t-acc t-up`}>
             <ListChecks className="w-4 h-4" /> {tr('Ya lo registré: elegir el gasto')}
           </button>
           </>)}
