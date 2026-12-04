@@ -2,7 +2,6 @@
 import { currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { CalendarCheck, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { AnimatedNumber } from './AnimatedNumber';
 import { formatCurrency } from '@/lib/format';
 import { DailyBudget } from '@/lib/dailyBudget';
@@ -26,9 +25,6 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
   // Con cuentas para gastar, el disponible es la plata que de verdad hay en ellas
   const balance = real ? real.cash : periodBalance;
   const [showMoney, setShowMoney] = useState(false);
-  const { theme } = useTheme();
-  const isCyberpunk = theme === 'cyberpunk' || theme === 'kiloCode';
-  const isLight = (theme === 'light' || theme === 'nova');
 
   const [absorbingId, setAbsorbingId] = useState<string | null>(null);
   const [info, setInfo] = useState<'today' | 'debts' | null>(null);
@@ -47,17 +43,6 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
     return () => window.removeEventListener('absorb-total-impact', handleAbsorb);
   }, []);
 
-  const cardGradient = theme === 'nova'
-    ? 'linear-gradient(135deg, #F6F0E6 0%, #EADFCF 100%)'
-    : theme === 'obsidiana'
-    ? 'linear-gradient(135deg, #16181D 0%, #0C0D10 55%, #141722 100%)'
-    : theme === 'carbon'
-    ? 'linear-gradient(135deg, #26221D 0%, #1A1815 55%, #2A2218 100%)'
-    : isLight
-    ? 'linear-gradient(135deg, var(--bg-card) 0%, #E9ECF0 100%)'
-    : isCyberpunk
-      ? 'linear-gradient(135deg, #0A0A16 0%, #070714 100%)'
-      : 'linear-gradient(135deg, #0D2E1F 0%, #0A1929 50%, #150D2E 100%)';
 
   return (
     <div className="space-y-4">
@@ -68,26 +53,22 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
         role={real ? 'button' : undefined}
         aria-label={real ? tr('Ver la plata de cada cuenta') : undefined}
         data-points-capsule="true" 
-        className={`relative overflow-hidden rounded-3xl p-6 md:p-8 animate-card-mix shadow-sm transition-all duration-300 ${
+        className={`relative overflow-hidden rounded-3xl t-cut p-6 md:p-8 animate-card-mix shadow-sm transition-all duration-300 ${
           absorbingId === 'balance-card' ? 'scale-[1.03] ring-2 ring-accent shadow-[0_0_40px_rgba(0,229,160,0.6)]' : ''
         }`}
         style={{
-          background: cardGradient,
+          background: 'var(--balance-grad)',
           border: '1px solid var(--glass-border)',
-          animationDelay: '0.05s',
-          borderRadius: isCyberpunk ? '0' : '1.5rem',
-          clipPath: isCyberpunk ? 'polygon(0 20px, 20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%)' : 'none'
+          animationDelay: '0.05s'
         }}
       >
         {/* Decorative circles */}
-        {!isLight && !isCyberpunk && (
-          <>
+        <div className="t-hide t-nolight">
             <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full
                             bg-accent/5 blur-2xl pointer-events-none" />
             <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full
                             bg-blue-500/5 blur-xl pointer-events-none" />
-          </>
-        )}
+        </div>
 
         <div className="relative z-10">
           {/* Las dos cifras más importantes, juntas al abrir la app */}
@@ -97,13 +78,13 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
                 <div className="w-7 h-7 shrink-0 rounded-xl bg-accent/15 flex items-center justify-center">
                   <Wallet className="w-3.5 h-3.5 text-accent" />
                 </div>
-                <span className={`text-xs font-medium ${isCyberpunk ? 'font-mono text-accent/70 uppercase tracking-wider' : 'text-text-secondary'}`}>{tr('Dinero disponible')}</span>
+                <span className={`text-xs font-medium t-sub t-mono t-up t-wide`}>{tr('Dinero disponible')}</span>
                 {real && !today && <span className="text-[10px] text-text-muted">{tr('· en tus cuentas · toca para ver')}</span>}
               </div>
-              <p className={`mb-1 leading-none ${isCyberpunk ? 'font-mono font-bold tracking-wider' : 'font-syne font-bold'} ${today ? 'text-[clamp(16px,5vw,30px)]' : 'text-[clamp(24px,8vw,44px)]'} ${balance < 0 ? 'text-money-neg' : 'text-money-pos'}`}>
+              <p className={`mb-1 leading-none font-bold t-mono t-syne t-wide ${today ? 'text-[clamp(16px,5vw,30px)]' : 'text-[clamp(24px,8vw,44px)]'} ${balance < 0 ? 'text-money-neg' : 'text-money-pos'}`}>
                 <AnimatedNumber value={balance} delay={0.05} />
               </p>
-              <p className={`text-[10px] mb-3 ${isCyberpunk ? 'font-mono text-accent/50' : 'text-text-muted'}`}>
+              <p className={`text-[10px] mb-3 text-text-muted t-mono t-muted`}>
                 {real ? (today ? tr('En tus cuentas · toca para ver') : tr('Lo que tienes hoy')) : tr('Ingresos − gastos del periodo')}
               </p>
             </div>
@@ -111,19 +92,19 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
             {today && (
               <button type="button" data-tour="today"
                       onClick={(e) => { e.stopPropagation(); setInfo('today'); }}
-                      className={`min-w-0 text-left pl-3 border-l ${isLight ? 'border-black/10' : 'border-white/10'} active:scale-[0.98] transition-transform`}>
+                      className={`min-w-0 text-left pl-3 border-l border-glass-border active:scale-[0.98] transition-transform`}>
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-7 h-7 shrink-0 rounded-xl bg-accent/15 flex items-center justify-center">
                     <CalendarCheck className="w-3.5 h-3.5 text-accent" />
                   </div>
-                  <span className={`text-xs font-medium ${isCyberpunk ? 'font-mono text-accent/70 uppercase tracking-wider' : 'text-text-secondary'}`}>
+                  <span className={`text-xs font-medium t-sub t-mono t-up t-wide`}>
                     {today.remainingToday < 0 ? tr('Hoy te pasaste') : tr('Hoy puedes gastar')}
                   </span>
                 </div>
-                <p className={`mb-1 leading-none ${isCyberpunk ? 'font-mono tracking-wider' : 'font-syne'} font-bold text-[clamp(16px,5vw,30px)] ${today.remainingToday < 0 ? 'text-money-neg' : 'text-money-pos'}`}>
+                <p className={`mb-1 leading-none t-mono t-syne t-wide font-bold text-[clamp(16px,5vw,30px)] ${today.remainingToday < 0 ? 'text-money-neg' : 'text-money-pos'}`}>
                   <AnimatedNumber value={Math.abs(today.remainingToday)} delay={0.1} />
                 </p>
-                <p className={`text-[10px] mb-3 leading-tight ${isCyberpunk ? 'font-mono text-accent/50' : 'text-text-muted'}`}>
+                <p className={`text-[10px] mb-3 leading-tight text-text-muted t-mono t-muted`}>
                   {!today.hasBase
                     ? tr('Registra tus ingresos del mes')
                     : today.mode === 'cuentas' && today.cash > 0 && today.freeAtStartOfDay <= 0 && today.spentToday === 0
@@ -138,11 +119,11 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
           </div>
 
           {/* Balance Neto con deudas incluidas */}
-          <div className="pt-2 border-t border-white/5 flex items-center justify-between">
-            <span className={`text-[10px] ${isCyberpunk ? 'font-mono text-accent/50 uppercase tracking-wider' : 'text-text-muted'}`}>
+          <div className="pt-2 border-t border-glass-border flex items-center justify-between">
+            <span className={`text-[10px] text-text-muted t-mono t-muted t-up t-wide`}>
               {tr('Balance Neto (Con Deudas)')}
             </span>
-            <span className={`text-xs font-bold ${isCyberpunk ? 'font-mono' : 'font-syne'} ${(balance - totalDeudas) < 0 ? 'text-money-neg' : 'text-money-pos'}`}>
+            <span className={`text-xs font-bold t-mono t-syne ${(balance - totalDeudas) < 0 ? 'text-money-neg' : 'text-money-pos'}`}>
               ${(balance - totalDeudas).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
@@ -163,9 +144,9 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
             <div className="w-6 h-6 rounded-lg bg-[var(--red)]/15 flex items-center justify-center">
               <TrendingDown className="w-3 h-3 text-[var(--red)]" />
             </div>
-            <span className={`text-[11px] font-medium ${isCyberpunk ? 'font-mono text-[var(--red)]/70 uppercase tracking-wider' : 'text-text-secondary'}`}>{tr('Gastos')}</span>
+            <span className={`text-[11px] font-medium text-text-secondary t-mono t-up t-wide`}>{tr('Gastos')}</span>
           </div>
-          <p className={`${isCyberpunk ? 'font-mono font-bold text-[clamp(11px,3.8vw,18px)] text-money-neg tracking-wider' : 'font-syne font-bold text-[clamp(11px,3.8vw,18px)] text-money-neg'} ${absorbingId === 'total-gastos-card' ? 'drop-shadow-[0_0_12px_rgba(239,68,68,0.9)]' : ''}`}>
+          <p className={`font-bold text-[clamp(11px,3.8vw,18px)] text-money-neg t-mono t-syne t-wide ${absorbingId === 'total-gastos-card' ? 'drop-shadow-[0_0_12px_rgba(239,68,68,0.9)]' : ''}`}>
             <AnimatedNumber value={totalGastos} delay={0.15} />
           </p>
         </div>
@@ -182,9 +163,9 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
             <div className="w-6 h-6 rounded-lg bg-accent/15 flex items-center justify-center">
               <TrendingUp className="w-3 h-3 text-accent" />
             </div>
-            <span className={`text-[11px] font-medium ${isCyberpunk ? 'font-mono text-accent/70 uppercase tracking-wider' : 'text-text-secondary'}`}>{tr('Ingresos')}</span>
+            <span className={`text-[11px] font-medium t-sub t-mono t-up t-wide`}>{tr('Ingresos')}</span>
           </div>
-          <p className={`${isCyberpunk ? 'font-mono font-bold text-[clamp(11px,3.8vw,18px)] text-money-pos tracking-wider' : 'font-syne font-bold text-[clamp(11px,3.8vw,18px)] text-money-pos'} ${absorbingId === 'total-ingresos-card' ? 'drop-shadow-[0_0_12px_rgba(0,229,160,0.9)]' : ''}`}>
+          <p className={`font-bold text-[clamp(11px,3.8vw,18px)] text-money-pos t-mono t-syne t-wide ${absorbingId === 'total-ingresos-card' ? 'drop-shadow-[0_0_12px_rgba(0,229,160,0.9)]' : ''}`}>
             <AnimatedNumber value={totalIngresos} delay={0.25} />
           </p>
         </div>
@@ -204,12 +185,12 @@ export function BalanceCard({ balance: periodBalance, totalGastos, totalIngresos
             <div className="w-6 h-6 rounded-lg bg-[var(--yellow)]/15 flex items-center justify-center">
               <TrendingDown className="w-3 h-3 text-[var(--yellow)]" />
             </div>
-            <span className={`text-[11px] font-medium ${isCyberpunk ? 'font-mono text-[var(--yellow)]/70 uppercase tracking-wider' : 'text-text-secondary'}`}>{tr('Deudas Pendientes')}</span>
+            <span className={`text-[11px] font-medium text-text-secondary t-mono t-up t-wide`}>{tr('Deudas Pendientes')}</span>
           </div>
-          <p className={`${isCyberpunk ? 'font-mono font-bold text-[clamp(12px,5vw,18px)] text-money-debt tracking-wider' : 'font-syne font-bold text-[clamp(12px,5vw,18px)] text-money-debt'} ${absorbingId === 'total-deudas-card' ? 'drop-shadow-[0_0_12px_rgba(245,158,11,0.9)]' : ''}`}>
+          <p className={`font-bold text-[clamp(12px,5vw,18px)] text-money-debt t-mono t-syne t-wide ${absorbingId === 'total-deudas-card' ? 'drop-shadow-[0_0_12px_rgba(245,158,11,0.9)]' : ''}`}>
             <AnimatedNumber value={totalDeudas} delay={0.35} />
           </p>
-          <p className={`text-[10px] mt-0.5 ${isCyberpunk ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{tr('Toca para ver el detalle')}</p>
+          <p className={`text-[10px] mt-0.5 text-text-muted t-mono t-muted`}>{tr('Toca para ver el detalle')}</p>
         </button>
         {extra}
 

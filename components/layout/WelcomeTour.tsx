@@ -44,7 +44,7 @@ export function WelcomeTour() {
     <div className="fixed inset-0 z-[100] flex flex-col pointer-events-none select-none">
       {/* Fondo oscuro con máscara o simplemente oscuro translúcido */}
       <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-[2px] pointer-events-auto transition-opacity duration-300"
+        className="absolute inset-0 t-scrim backdrop-blur-[2px] pointer-events-auto transition-opacity duration-300"
         onClick={handleDismiss}
       />
 
@@ -52,7 +52,7 @@ export function WelcomeTour() {
       <div className="absolute right-6 top-16 z-[101] flex flex-col items-center animate-bounce">
         {/* Flecha SVG de estilo boceto/neon */}
         <svg 
-          className={`w-12 h-12 rotate-[-45deg] ${isTechTheme ? 'text-accent drop-shadow-[0_0_8px_rgba(0,229,160,0.5)]' : 'text-accent'}`} 
+          className={`w-12 h-12 rotate-[-45deg] text-accent`} 
           fill="none" 
           viewBox="0 0 24 24" 
           stroke="currentColor" 
@@ -66,10 +66,7 @@ export function WelcomeTour() {
       <div className="absolute right-4 top-28 z-[101] max-w-[290px] w-[calc(100vw-32px)] pointer-events-auto">
         <div className={`
           p-5 shadow-2xl transition-all duration-300
-          ${isTechTheme 
-            ? 'bg-black border-2 border-accent rounded-none shadow-[0_0_30px_rgba(0,229,160,0.15)]' 
-            : 'glass-card rounded-2xl border border-glass-border bg-[color-mix(in_srgb,var(--bg-deep)_90%,transparent)] backdrop-blur-xl'
-          }
+          glass-card rounded-2xl border border-glass-border bg-[color-mix(in_srgb,var(--bg-deep)_90%,transparent)] backdrop-blur-xl t-sq t-deep t-edge
         `}>
           <div className="flex items-start gap-3 mb-3">
             <span className="text-xl">🎨</span>
@@ -78,7 +75,7 @@ export function WelcomeTour() {
             </h4>
           </div>
           
-          <p className={`text-xs leading-relaxed mb-4 ${isTechTheme ? 'font-mono text-accent/80' : 'text-text-secondary'}`}>
+          <p className={`text-xs leading-relaxed mb-4 text-text-secondary t-mono t-sub`}>
             Toca tu <strong className={'t-hi'}>foto de perfil</strong> para abrir el menú y cambiar entre el modo Claro, Cyberpunk o KiloCode en cualquier momento.
           </p>
 
@@ -86,10 +83,7 @@ export function WelcomeTour() {
             onClick={handleDismiss}
             className={`
               w-full py-2.5 text-center text-xs font-bold transition-all duration-200
-              ${isTechTheme 
-                ? 'bg-accent/10 border border-accent text-accent hover:bg-accent hover:text-black font-mono uppercase tracking-widest' 
-                : 'rounded-xl bg-gradient-to-r from-accent to-accent-dim text-white shadow-lg shadow-accent/20 hover:opacity-95 active:scale-[0.98]'
-              }
+              rounded-xl bg-gradient-to-r from-accent to-accent-dim text-white shadow-lg shadow-accent/20 hover:opacity-95 active:scale-[0.98] t-sq t-tint t-edge t-acc t-mono t-up t-widest
             `}
           >
             {isTechTheme ? 'ENTENDIDO.EXE' : '¡Entendido!'}
