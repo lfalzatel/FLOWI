@@ -26,7 +26,7 @@ import { useInvestments } from '@/hooks/useInvestments';
 import { BudgetProjection } from '@/components/dashboard/BudgetProjection';
 
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { Transaction } from '@/lib/firestore';
 import { useData } from '@/components/DataProvider';
 import { isBusinessTx } from '@/lib/business';
@@ -36,9 +36,8 @@ import { getLocalDateString, getLocalMonthString, getISOWeekString } from '@/lib
 import { PageTourButton } from '@/components/tour/PageTourButton';
 export default function PresupuestosPage() {
   const router = useRouter();
-  const { theme } = useTheme();
   const { profile, user } = useAuth();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para textos tech y valores de gráficas
 
   const [loading, setLoading] = useState(true);
   const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
@@ -123,7 +122,7 @@ export default function PresupuestosPage() {
     const pct = pillarBase > 0 ? Math.round((spent / pillarBase) * 100) : null;
     const over = pillar !== 'ahorro' && pillarBase > 0 && spent > pillarBase * target;
     return (
-      <div className="pt-2 mt-2 border-t border-white/10">
+      <div className="pt-2 mt-2 border-t border-glass-border">
         <span className="text-[10px] text-text-muted block">{pillar === 'ahorro' ? tr('Llevas ahorrado') : tr('Llevas gastado')}{pct !== null ? (totalIncomeFiltered > 0 ? tr(' ({n}% de tus ingresos)', { n: pct }) : tr(' ({n}% de tu presupuesto)', { n: pct })) : ''}:</span>
         <span className={`text-sm font-bold ${over ? 'text-red-400' : color}`}><AnimatedNumber value={spent} format={(n: number) => formatCurrency(n, currency)} /></span>
       </div>
@@ -185,27 +184,21 @@ export default function PresupuestosPage() {
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
 
-      <main className={`relative flex-1 max-w-3xl mx-auto w-full space-y-6 animate-fade-in-up p-4 pb-32 ${isTechTheme ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 max-w-3xl mx-auto w-full space-y-6 animate-fade-in-up p-4 pb-32 t-mono`}>
         {/* Encabezado Responsivo */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button 
               onClick={() => router.back()} 
-              className={`p-2 -ml-1 rounded-xl transition-colors shrink-0 ${
-                isTechTheme ? 'text-accent hover:bg-accent/10' : 'text-text-secondary hover:bg-glass'
-              }`}
+              className={`p-2 -ml-1 rounded-xl transition-colors shrink-0 text-text-secondary hover:bg-glass t-acc`}
             >
               <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
             <div className="min-w-0">
-              <span className={`text-[10px] sm:text-xs font-medium uppercase tracking-wider block ${
-                isTechTheme ? 'text-accent/70' : 'text-text-muted'
-              }`}>
+              <span className={`text-[10px] sm:text-xs font-medium uppercase tracking-wider block t-muted`}>
                 {tr('Servicios Financieros')}
               </span>
-              <h1 className={`truncate ${
-                isTechTheme ? 'font-bold text-2xl leading-tight text-accent uppercase tracking-wider' : 'font-syne font-bold text-2xl leading-tight text-text-primary'
-              }`}>
+              <h1 className={`truncate font-bold text-2xl leading-tight t-title t-wide`}>
                 {tr('Centro de Presupuestos')}
               </h1>
             </div>
@@ -215,11 +208,7 @@ export default function PresupuestosPage() {
           {/* Botón de Exportar */}
           <button
             onClick={() => setShowExportModal(true)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
-              isTechTheme
-                ? 'bg-accent/10 border border-accent text-accent hover:bg-accent/20 font-mono uppercase'
-                : 'glass-button text-accent rounded-xl hover:bg-accent/10'
-            }`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-all shrink-0 glass-button text-accent rounded-xl hover:bg-accent/10 t-sq t-tint t-edge t-mono t-up`}
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">{tr('Exportar Reporte')}</span>
@@ -243,17 +232,17 @@ export default function PresupuestosPage() {
         />
 
         {/* 1. TARJETA DE SALUD FINANCIERA GLOBAL */}
-        <div className={`p-5 sm:p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/40 bg-black/80' : 'rounded-3xl'}`}>
+        <div className={`p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog`}>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <div className={`w-9 h-9 flex items-center justify-center ${isTechTheme ? 'border border-accent/30 bg-accent/10' : 'rounded-xl bg-accent/20'}`}>
+              <div className={`w-9 h-9 flex items-center justify-center rounded-xl bg-accent/20 t-sq`}>
                 <Target className="w-5 h-5 text-accent" />
               </div>
               <div>
-                <h2 className={`font-bold text-base ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>
+                <h2 className={`font-bold text-base t-title t-wide`}>
                   {tr('Presupuesto Global del Mes')}
                 </h2>
-                <p className={`text-xs ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+                <p className={`text-xs text-text-muted t-muted`}>
                   {tr('Límite total proyectado para todos tus gastos')}
                 </p>
               </div>
@@ -273,49 +262,45 @@ export default function PresupuestosPage() {
           {/* Cifras Principales */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
             {/* 1. Ingresos Totales (Al principio) */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-emerald-500/30' : 'bg-emerald-500/5 border-emerald-500/20'}`}>
-              <span className={`text-[10px] uppercase font-semibold ${isTechTheme ? 'text-emerald-400 font-mono' : 'text-emerald-500'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-emerald-500/5 border-emerald-500/20`}>
+              <span className={`text-[10px] uppercase font-semibold text-emerald-500 t-mono`}>
                 {filterType === 'all' ? tr('Ingresos Totales') : filterType === 'month' ? tr('Ingresos este mes') : filterType === 'week' ? tr('Ingresos esta semana') : tr('Ingresos este día')}
               </span>
-              <p className={`text-lg font-bold mt-0.5 ${isTechTheme ? 'text-emerald-400 font-mono' : 'text-emerald-400'}`}>
+              <p className={`text-lg font-bold mt-0.5 text-emerald-400 t-mono`}>
                 <AnimatedNumber value={totalIncomeFiltered} format={(n: number) => formatCurrency(n, currency)} />
               </p>
             </div>
 
             {/* 2. Gastado */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-accent/20' : 'bg-white/5 border-white/10'}`}>
-              <span className={`text-[10px] uppercase font-semibold ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-glass border-glass-border t-line`}>
+              <span className={`text-[10px] uppercase font-semibold text-text-muted t-muted`}>
                 {filterType === 'all' ? tr('Gastado Histórico') : filterType === 'month' ? tr('Gastado este mes') : filterType === 'week' ? tr('Gastado esta semana') : tr('Gastado este día')}
               </span>
-              <p className={`text-lg font-bold mt-0.5 ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+              <p className={`text-lg font-bold mt-0.5 t-hi`}>
                 <AnimatedNumber value={totalSpentFiltered} format={(n: number) => formatCurrency(n, currency)} />
               </p>
             </div>
 
             {/* 3. Presupuesto Mensual con icono de lápiz para editar adentro */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-accent/20' : 'bg-white/5 border-white/10'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-glass border-glass-border t-line`}>
               <div className="flex items-center justify-between">
-                <span className={`text-[10px] uppercase font-semibold ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>{tr('Presupuesto Mensual')}</span>
+                <span className={`text-[10px] uppercase font-semibold text-text-muted t-muted`}>{tr('Presupuesto Mensual')}</span>
                 <button
                   onClick={() => setIsBudgetModalOpen(true)}
                   title={tr('Editar Presupuesto Mensual')}
-                  className={`p-1 rounded-lg transition-all ${
-                    isTechTheme 
-                      ? 'text-accent hover:bg-accent/20 border border-accent/40' 
-                      : 'text-text-muted hover:text-accent hover:bg-white/10'
-                  }`}
+                  className={`p-1 rounded-lg transition-all text-text-muted hover:text-accent hover:bg-glass t-acc`}
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <p className={`text-lg font-bold mt-0.5 ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+              <p className={`text-lg font-bold mt-0.5 t-hi`}>
                 {globalBudget > 0 ? <AnimatedNumber value={globalBudget} format={(n: number) => formatCurrency(n, currency)} /> : tr('Sin asignar')}
               </p>
             </div>
 
             {/* 4. Restante Libre / Exceso */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-accent/20' : 'bg-white/5 border-white/10'}`}>
-              <span className={`text-[10px] uppercase font-semibold ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-glass border-glass-border t-line`}>
+              <span className={`text-[10px] uppercase font-semibold text-text-muted t-muted`}>
                 {globalRemaining < 0 ? tr('Exceso') : tr('Restante Libre')}
               </span>
               <p className={`text-lg font-bold mt-0.5 ${
@@ -329,7 +314,7 @@ export default function PresupuestosPage() {
           {/* Barra de Progreso Global */}
           {globalBudget > 0 && (
             <div className="space-y-2 pt-2">
-              <div className="w-full h-3 bg-white/10 rounded-full overflow-hidden relative">
+              <div className="w-full h-3 bg-glass rounded-full overflow-hidden relative">
                 <div 
                   className={`h-full rounded-full transition-all duration-700 ${
                     isOverGlobalBudget 
@@ -359,23 +344,23 @@ export default function PresupuestosPage() {
 
         {/* 1.8 GRÁFICA CIRCULAR DE DISTRIBUCIÓN DEL GASTO (CON FILTRO DE CATEGORÍA Y SUBCATEGORÍA) */}
         {pieChartData.length > 0 && (
-          <div className={`p-5 sm:p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/40 bg-black/80' : 'rounded-3xl'}`}>
+          <div className={`p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
               <div className="flex items-center gap-2">
                 <PieChart className="w-5 h-5 text-purple-400" />
-                <h3 className={`font-bold text-base ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>
+                <h3 className={`font-bold text-base t-title t-wide`}>
                   {tr('Distribución del Gasto')}
                 </h3>
               </div>
               
               {/* Filtro Categorías vs Subcategorías */}
-              <div className="flex items-center gap-1.5 p-0.5 rounded-xl border border-white/10 bg-white/5 text-[10px] font-bold">
+              <div className="flex items-center gap-1.5 p-0.5 rounded-xl border border-glass-border bg-glass text-[10px] font-bold">
                 <button
                   type="button"
                   onClick={() => setChartGrouping('categories')}
                   className={`px-2.5 py-1 rounded-lg transition-all ${
                     chartGrouping === 'categories'
-                      ? isTechTheme ? 'bg-accent text-black font-mono' : 'bg-accent/20 text-accent'
+                      ? 'bg-accent/20 text-accent t-solid t-mono'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -386,7 +371,7 @@ export default function PresupuestosPage() {
                   onClick={() => setChartGrouping('subcategories')}
                   className={`px-2.5 py-1 rounded-lg transition-all ${
                     chartGrouping === 'subcategories'
-                      ? isTechTheme ? 'bg-accent text-black font-mono' : 'bg-accent/20 text-accent'
+                      ? 'bg-accent/20 text-accent t-solid t-mono'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -422,8 +407,8 @@ export default function PresupuestosPage() {
                 </ResponsiveContainer>
                 {selected && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-[30%]">
-                    <span className={`text-[11px] leading-tight line-clamp-2 ${isTechTheme ? 'text-accent/80' : 'text-text-secondary'}`}>{tr(selected.name)}</span>
-                    <span className={`text-base font-bold leading-tight ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary font-syne'}`}>{formatCurrency(selected.value, currency)}</span>
+                    <span className={`text-[11px] leading-tight line-clamp-2 text-text-secondary t-sub`}>{tr(selected.name)}</span>
+                    <span className={`text-base font-bold leading-tight t-hi t-mono t-syne`}>{formatCurrency(selected.value, currency)}</span>
                     <span className="text-[11px] font-semibold" style={{ color: selected.color }}>{Math.round(selected.percentage)}%</span>
                   </div>
                 )}
@@ -433,14 +418,14 @@ export default function PresupuestosPage() {
               <div className="w-full md:w-1/2 space-y-2 max-h-56 overflow-y-auto scrollbar-thin">
                 {pieChartData.map((item, index) => (
                   <button type="button" key={item.name} onClick={() => setActiveSlice(index)}
-                          className={`w-full text-left flex items-center justify-between text-xs p-2 rounded-xl bg-white/5 border transition-colors ${selectedSlice === index ? 'border-accent/60' : 'border-white/5'}`}>
+                          className={`w-full text-left flex items-center justify-between text-xs p-2 rounded-xl bg-glass border transition-colors ${selectedSlice === index ? 'border-accent/60' : 'border-glass-border'}`}>
                     <div className="flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                      <span className={`font-semibold ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>{tr(item.name)}</span>
+                      <span className={`font-semibold t-hi`}>{tr(item.name)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-text-muted"><AnimatedNumber value={item.percentage} format={(n: number) => `${Math.round(n)}%`} /></span>
-                      <strong className={isTechTheme ? 'text-accent font-mono' : 'text-text-primary'}>
+                      <strong className={'t-hi t-mono'}>
                         <AnimatedNumber value={item.value} format={(n: number) => formatCurrency(n, currency)} />
                       </strong>
                     </div>
@@ -452,16 +437,16 @@ export default function PresupuestosPage() {
         )}
 
         {/* 2. TARJETA DE DISTRIBUCIÓN DEL SALARIO & REGLAS ECONÓMICAS */}
-        <div className={`p-5 sm:p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/40 bg-black/80' : 'rounded-3xl'}`}>
+        <div className={`p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog`}>
           <div className="flex items-center gap-2.5 mb-3">
-            <div className={`w-9 h-9 flex items-center justify-center ${isTechTheme ? 'border border-cyan-500/30 bg-cyan-500/10' : 'rounded-xl bg-cyan-500/20'}`}>
+            <div className={`w-9 h-9 flex items-center justify-center rounded-xl bg-cyan-500/20 t-sq`}>
               <BookOpen className="w-5 h-5 text-cyan-400" />
             </div>
             <div>
-              <h2 className={`font-bold text-base ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>
+              <h2 className={`font-bold text-base t-title t-wide`}>
                 {tr('¿Cómo Repartir tu Salario? (Regla 50 / 30 / 20)')}
               </h2>
-              <p className={`text-xs ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`}>
+              <p className={`text-xs text-text-muted t-muted`}>
                 {tr('Fórmula dorada recomendada por economistas e instituciones financieras')}
               </p>
             </div>
@@ -473,7 +458,7 @@ export default function PresupuestosPage() {
 
           {/* Barra de Distribución 50 / 30 / 20 */}
           <div className="space-y-1.5 mb-5">
-            <div className="w-full h-3 rounded-full overflow-hidden flex bg-white/10 p-0.5">
+            <div className="w-full h-3 rounded-full overflow-hidden flex bg-glass p-0.5">
               <div className="h-full bg-blue-500 rounded-l-full w-[50%]" title={tr('50% Necesidades')} />
               <div className="h-full bg-amber-400 w-[30%]" title={tr('30% Deseos')} />
               <div className="h-full bg-emerald-400 rounded-r-full w-[20%]" title={tr('20% Ahorro')} />
@@ -488,7 +473,7 @@ export default function PresupuestosPage() {
           {/* Desglose de los 3 Pilares con Simulación de Montos */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
             {/* Pilar 1: 50% Necesidades */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-blue-500/30' : 'bg-blue-500/5 border-blue-500/20'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-blue-500/5 border-blue-500/20`}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-bold text-blue-400 uppercase">{tr('50% Necesidades')}</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-bold">{tr('Esenciales')}</span>
@@ -506,7 +491,7 @@ export default function PresupuestosPage() {
             </div>
 
             {/* Pilar 2: 30% Deseos */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-amber-500/30' : 'bg-amber-500/5 border-amber-500/20'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-amber-500/5 border-amber-500/20`}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-bold text-amber-400 uppercase">{tr('30% Deseos')}</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">{tr('Estilo de Vida')}</span>
@@ -524,7 +509,7 @@ export default function PresupuestosPage() {
             </div>
 
             {/* Pilar 3: 20% Ahorro e Inversión */}
-            <div className={`p-3.5 rounded-2xl border ${isTechTheme ? 'bg-black/50 border-emerald-500/30' : 'bg-emerald-500/5 border-emerald-500/20'}`}>
+            <div className={`p-3.5 rounded-2xl border bg-emerald-500/5 border-emerald-500/20`}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-bold text-emerald-400 uppercase">{tr('20% Ahorro')}</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">{tr('Futuro')}</span>
@@ -543,25 +528,25 @@ export default function PresupuestosPage() {
           </div>
 
           {/* Sección de Fuentes Económicas de Prestigio */}
-          <div className="pt-4 border-t border-white/10 space-y-2">
+          <div className="pt-4 border-t border-glass-border space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-text-secondary uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
               <span>{tr('Fuentes y referencias económicas')}</span>
             </div>
             <ul className="text-[11px] text-text-muted space-y-1.5 pl-1">
-              <li className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
+              <li className="flex items-center justify-between p-2 rounded-xl bg-glass border border-glass-border">
                 <div>
                   <strong className="text-text-primary">{tr('Harvard Law School / Elizabeth Warren:')}</strong>
                   <span className="block text-[10px] text-text-muted">{tr('Creadora de la norma 50/30/20 en el libro')} <em>{tr('"All Your Worth: The Ultimate Lifetime Money Plan"')}</em>.</span>
                 </div>
               </li>
-              <li className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
+              <li className="flex items-center justify-between p-2 rounded-xl bg-glass border border-glass-border">
                 <div>
                   <strong className="text-text-primary">{tr('Banco Interamericano de Desarrollo (BID):')}</strong>
                   <span className="block text-[10px] text-text-muted">{tr('Guías oficiales de Educación y Salud Financiera para hogares de Latinoamérica.')}</span>
                 </div>
               </li>
-              <li className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
+              <li className="flex items-center justify-between p-2 rounded-xl bg-glass border border-glass-border">
                 <div>
                   <strong className="text-text-primary">Investopedia & CFP Board:</strong>
                   <span className="block text-[10px] text-text-muted">{tr('Estándares internacionales de planificación de presupuestos personales.')}</span>
@@ -575,10 +560,10 @@ export default function PresupuestosPage() {
         <CategoryBudgets transactions={filteredTransactions} currency={currency} filterType={filterType} />
 
         {/* 4. ALERTAS E INSIGHTS INTELIGENTES DE AHORRO */}
-        <div className={`p-5 sm:p-6 glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/40 bg-black/80' : 'rounded-3xl'}`}>
+        <div className={`p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog`}>
           <div className="flex items-center gap-2.5 mb-4">
             <Sparkles className="w-5 h-5 text-amber-400" />
-            <h3 className={`font-bold text-base ${isTechTheme ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>
+            <h3 className={`font-bold text-base t-title t-wide`}>
               {tr('Diagnóstico de Gastos e Inteligencia IA')}
             </h3>
           </div>

@@ -132,7 +132,9 @@ autorización del dueño.
   - Lote 21 listo: `MarkPaidDialog`, `SupportModal`, `CommitmentsView`, `ReceiptItemsList`/`ItemsByCategory`,
     `SharedExpenseEditor` (ya `AddExpenseModal` no pasa `isTech`) y el estado vacío de `TransactionList` (su fila de
     Cyber/Kilo es otro diseño: queda para el final).
-  - Faltan (revisado el 2026-12-03): `servicios/presupuestos`, `ProfileModal`, `ReminderFormModal`, `ExportReportModal`,
+  - Lote 22 listo: `servicios/presupuestos` (el borde de la torta sigue con `isTech`: recharts) y `ProfileModal`,
+    los dos sin blancos/negros fijos.
+  - Faltan (revisado el 2026-12-03): `ReminderFormModal`, `ExportReportModal`,
     `QuickActionsSheet`, `ManageBudgetModal`, `ServiceGrid`, `SplashScreen`, `BalanceCard`, `MonthStats`, `WelcomeTour`,
     `ConfirmDialog` y `NotificationDialog` (paso 2), `TransactionList`. Esperando a otras sesiones: `Header`,
     `ranking`, `ManageUsersModal`, voz (`VoiceAssistantModal`, `DictateButton`, `AiAssistantSettings`) e inversiones
