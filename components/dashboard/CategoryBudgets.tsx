@@ -16,12 +16,29 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useCategories } from '@/hooks/useCategories';
 import { CUSTOM_GROUP } from '@/lib/categories';
 import { BUDGET_GROUP_ORDER, GROUP_BUDGET_CONFIG, PILLAR_STYLES, createCategoryResolver } from '@/lib/categoryGroups';
+import { EXPENSE_CATEGORY_DEFS } from '@/lib/categories';
+import { useData } from '@/components/DataProvider';
+import { isBusinessTx } from '@/lib/business';
+import { groupHistory, groupTargets } from '@/lib/groupTargets';
+import { updateUserProfile } from '@/lib/firestore';
 import { 
   Target, Plus, Edit3, Check, AlertTriangle, Sparkles, 
   ChevronDown, ChevronUp, Layers, ListFilter
 } from 'lucide-react';
 
 const VISIBLE_TRANSACTIONS = 8;
+
+// Qué incluye cada grupo (las subcategorías del catálogo) y aclaraciones para no confundirse
+const GROUP_INCLUDES: Record<string, string[]> = (() => {
+  const out: Record<string, string[]> = {};
+  for (const c of EXPENSE_CATEGORY_DEFS) (out[c.group] ||= []).push(c.label);
+  return out;
+})();
+const GROUP_NOTES: Record<string, string> = {
+  'Obligaciones': 'El pago de la tarjeta de crédito no suma aquí: lo que compraste con ella ya cuenta en su categoría (mercado, ropa…). Los abonos que haces en Deudas sí cuentan.',
+  'Ahorro e inversión': 'Lo que pasas a un CDT o una cajita desde tus cuentas también cuenta como ahorro.',
+  'Negocio': 'Los gastos del negocio no cuentan en tu presupuesto personal: se ven en Mi negocio.',
+};
 
 const toDate = (value: Transaction['date']) => (value instanceof Timestamp ? value.toDate() : new Date(value as any));
 
@@ -43,6 +60,27 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
   const resolveCategory = useMemo(() => createCategoryResolver(allCategories), [allCategories]);
 
   const globalBudget = profile?.budget || 0;
+
+  // Metas de cada grupo según los últimos 3 meses (lib/groupTargets.ts), dentro del 50/30/20.
+  // Los gastos del negocio no cuentan: no son gastos personales.
+  const { transactions: allTx } = useData();
+  const history = useMemo(() => {
+    const personal = expandByItems(allTx).filter(t => !isBusinessTx(t));
+    return groupHistory(personal, c => resolveCategory(c).group);
+  }, [allTx, resolveCategory]);
+  const manualGroups: Record<string, number> = (profile as any)?.groupBudgets || {};
+  const targets = useMemo(() => groupTargets(globalBudget, history.avg, manualGroups),
+    [globalBudget, history, JSON.stringify(manualGroups)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [editingGroup, setEditingGroup] = useState<string | null>(null);
+  const [groupVal, setGroupVal] = useState('');
+  const saveGroupTarget = (group: string, value: number | null) => {
+    if (!user) return;
+    const next = { ...manualGroups };
+    if (value && value > 0) next[group] = value; else delete next[group];
+    updateUserProfile(user.uid, { groupBudgets: next }).catch(e => console.warn('No se pudo guardar la meta:', e));
+    setEditingGroup(null);
+  };
+  const [showEmpty, setShowEmpty] = useState(false);
 
   // Estados de acordeones
   const [openMainAccordion, setOpenMainAccordion] = useState(true); // DESPLEGADO POR DEFECTO
@@ -141,77 +179,14 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
     return Array.from(new Set([...Object.keys(subcategoryExpenses), ...Object.keys(budgets)]));
   }, [subcategoryExpenses, budgets]);
 
-  const handleStartEdit = (catName: string) => {
-    setEditingCategory(catName);
-    setTempBudgetVal(budgets[catName] ? budgets[catName].toString() : '');
-  };
+  // Primero los grupos con gastos; los que están en cero van al final, plegados
+  const activeNames = mainCategoryNames.filter(n => (mainCategoryExpenses[n] || 0) > 0);
+  const emptyNames = mainCategoryNames.filter(n => !((mainCategoryExpenses[n] || 0) > 0));
 
-  const handleSaveBudget = (catName: string) => {
-    const val = parseFloat(tempBudgetVal);
-    const updated = { ...budgets };
-    if (!isNaN(val) && val > 0) {
-      updated[catName] = val;
-    } else {
-      delete updated[catName];
-    }
-    saveBudgets(updated);
-    setEditingCategory(null);
-  };
-
-  return (
-    <div className={`p-5 mb-6 glass-dropdown rounded-3xl t-sq t-mono`}>
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-2">
-          <Target className="w-5 h-5 text-accent animate-pulse" />
-          <h3 className={`font-bold text-base t-title t-wide`}>
-            {tr('Presupuestos Inteligentes por Categoría')}
-          </h3>
-        </div>
-        <span className={`text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-text-muted t-tint t-acc t-mono`}>
-          {tr('Regla 50/30/20')}
-        </span>
-      </div>
-
-      <div className="space-y-4">
-        {/* ========================================================= */}
-        {/* ACORDEÓN 1: CATEGORÍAS PRINCIPALES (DESPLEGADO POR DEFECTO) */}
-        {/* ========================================================= */}
-        <div className={`overflow-hidden transition-all border glass-card rounded-2xl t-sq`}>
-          <button
-            type="button"
-            onClick={() => setOpenMainAccordion(!openMainAccordion)}
-            className={`w-full flex items-center justify-between p-4 text-left select-none transition-colors ${
-              openMainAccordion ? 'bg-white/5 border-b border-white/10 t-line' : 'hover:bg-white/[0.02]'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/20 t-sq`}>
-                <Layers className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div>
-                <p className={`text-sm font-bold t-title t-mono`}>
-                  {tr('Categorías Principales')}
-                </p>
-                <p className={`text-[10px] text-text-muted t-mono t-muted`}>
-                  {tr('Presupuesto estimado según la regla 50 / 30 / 20')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
-                {tr('Abierto')}
-              </span>
-              {openMainAccordion ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
-            </div>
-          </button>
-
-          {openMainAccordion && (
-            <div className="p-4 space-y-3.5 bg-black/20">
-              {mainCategoryNames.map(mainCatName => {
+  const renderGroup = (mainCatName: string) => {
                 const config = { ...GROUP_BUDGET_CONFIG[mainCatName], ...PILLAR_STYLES[GROUP_BUDGET_CONFIG[mainCatName].pillar] };
                 const spent = mainCategoryExpenses[mainCatName] || 0;
-                let rawTarget = globalBudget > 0 ? Math.round(globalBudget * config.weight) : 0;
+                let rawTarget = targets[mainCatName]?.target ?? 0;
 
                 // Escalar target según filtro temporal
                 let target = rawTarget;
@@ -294,13 +269,40 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
                       </div>
                     ) : (
                       <p className="text-[10px] text-text-muted italic pt-1">
-                        {tr('Configura tu Presupuesto Global Mensual para activar los estimados de la regla 50/30/20.')}
+                        {mainCatName === 'Negocio' && globalBudget > 0
+                          ? tr('No cuenta en tu presupuesto personal: míralo en Mi negocio.')
+                          : tr('Configura tu Presupuesto Global Mensual para activar los estimados de la regla 50/30/20.')}
                       </p>
                     )}
                     </button>
 
                     {isExpanded && (
                       <div className={`px-3.5 pb-3.5 pt-1 space-y-3 border-t border-white/10 t-line`}>
+                        {/* Qué incluye el grupo y su meta */}
+                        <div className="pt-2 space-y-2">
+                          {GROUP_INCLUDES[mainCatName] && (
+                            <p className="text-[10px] text-text-muted leading-snug normal-case">
+                              <b className="text-text-secondary">{tr('Incluye:')}</b> {GROUP_INCLUDES[mainCatName].map(l => tr(l)).join(', ')}.
+                              {GROUP_NOTES[mainCatName] && <> {tr(GROUP_NOTES[mainCatName])}</>}
+                            </p>
+                          )}
+                          {globalBudget > 0 && (editingGroup === mainCatName ? (
+                            <div className="flex items-center gap-2">
+                              <input autoFocus inputMode="numeric" value={groupVal} placeholder={String(rawTarget)}
+                                     onChange={e => setGroupVal(e.target.value.replace(/[^\d]/g, ''))}
+                                     className="flex-1 min-w-0 bg-glass border border-glass-border rounded-lg px-2 py-1.5 text-xs text-text-primary text-right focus:outline-none focus:border-accent" />
+                              <button type="button" onClick={() => saveGroupTarget(mainCatName, Number(groupVal) || null)} className="px-2.5 py-1.5 text-[11px] font-semibold text-accent border border-accent/40 rounded-lg">{tr('Guardar')}</button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2 text-[10px] text-text-muted normal-case">
+                              <span>{targets[mainCatName]?.source === 'manual' ? tr('Meta fijada por ti') : targets[mainCatName]?.source === 'historia' ? tr('Meta según tus últimos 3 meses') : tr('Meta de referencia (aún no hay 3 meses de gastos)')}</span>
+                              <span className="flex gap-2 shrink-0">
+                                {targets[mainCatName]?.source === 'manual' && <button type="button" onClick={() => saveGroupTarget(mainCatName, null)} className="text-accent underline">{tr('Usar la automática')}</button>}
+                                <button type="button" onClick={() => { setEditingGroup(mainCatName); setGroupVal(String(rawTarget || '')); }} className="text-accent underline">{tr('Cambiar meta')}</button>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                         {!detail ? (
                           <p className="text-[11px] text-text-muted text-center py-3">{tr('No hay gastos en esta categoría en el periodo.')}</p>
                         ) : (
@@ -366,7 +368,86 @@ export function CategoryBudgets({ transactions: rawTransactions, currency = 'COP
                     )}
                   </div>
                 );
-              })}
+  };
+
+  const handleStartEdit = (catName: string) => {
+    setEditingCategory(catName);
+    setTempBudgetVal(budgets[catName] ? budgets[catName].toString() : '');
+  };
+
+  const handleSaveBudget = (catName: string) => {
+    const val = parseFloat(tempBudgetVal);
+    const updated = { ...budgets };
+    if (!isNaN(val) && val > 0) {
+      updated[catName] = val;
+    } else {
+      delete updated[catName];
+    }
+    saveBudgets(updated);
+    setEditingCategory(null);
+  };
+
+  return (
+    <div className={`p-5 mb-6 glass-dropdown rounded-3xl t-sq t-mono`}>
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2">
+          <Target className="w-5 h-5 text-accent animate-pulse" />
+          <h3 className={`font-bold text-base t-title t-wide`}>
+            {tr('Presupuestos Inteligentes por Categoría')}
+          </h3>
+        </div>
+        <span className={`text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-text-muted t-tint t-acc t-mono`}>
+          {tr('Regla 50/30/20')}
+        </span>
+      </div>
+
+      <div className="space-y-4">
+        {/* ========================================================= */}
+        {/* ACORDEÓN 1: CATEGORÍAS PRINCIPALES (DESPLEGADO POR DEFECTO) */}
+        {/* ========================================================= */}
+        <div className={`overflow-hidden transition-all border glass-card rounded-2xl t-sq`}>
+          <button
+            type="button"
+            onClick={() => setOpenMainAccordion(!openMainAccordion)}
+            className={`w-full flex items-center justify-between p-4 text-left select-none transition-colors ${
+              openMainAccordion ? 'bg-white/5 border-b border-white/10 t-line' : 'hover:bg-white/[0.02]'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/20 t-sq`}>
+                <Layers className="w-4 h-4 text-emerald-400" />
+              </div>
+              <div>
+                <p className={`text-sm font-bold t-title t-mono`}>
+                  {tr('Categorías Principales')}
+                </p>
+                <p className={`text-[10px] text-text-muted t-mono t-muted`}>
+                  {history.monthsWithData > 0 ? tr('Metas según tus gastos de los últimos 3 meses, con la regla 50 / 30 / 20') : tr('Presupuesto estimado según la regla 50 / 30 / 20')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                {tr('Abierto')}
+              </span>
+              {openMainAccordion ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
+            </div>
+          </button>
+
+          {openMainAccordion && (
+            <div className="p-4 space-y-3.5 bg-black/20">
+              {activeNames.map(renderGroup)}
+              {emptyNames.length > 0 && (
+                <div className="pt-1">
+                  <button type="button" onClick={() => setShowEmpty(v => !v)}
+                          className="w-full flex items-center justify-between px-1 py-2 text-[11px] font-semibold text-text-muted">
+                    <span>{tr('Sin gastos en este período ({n})', { n: emptyNames.length })}</span>
+                    {showEmpty ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                  {showEmpty && <div className="space-y-3.5">{emptyNames.map(renderGroup)}</div>}
+                </div>
+              )}
             </div>
           )}
         </div>
