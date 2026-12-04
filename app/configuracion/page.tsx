@@ -10,7 +10,8 @@ import { ManageCategoriesModal } from '@/components/forms/ManageCategoriesModal'
 import { ManageThemesModal } from '@/components/forms/ManageThemesModal';
 import { ManageUsersModal } from '@/components/forms/ManageUsersModal';
 import { ManageBudgetModal } from '@/components/forms/ManageBudgetModal';
-import { ManageSoundModal, SoundActionType } from '@/components/forms/ManageSoundModal';
+import { NotificationsSection } from '@/components/settings/NotificationsSection';
+import { SoundsSection } from '@/components/settings/SoundsSection';
 import { AiAssistantSettings } from '@/components/settings/AiAssistantSettings';
 import { PageTourButton } from '@/components/tour/PageTourButton';
 import { MotionSetting } from '@/components/settings/MotionSetting';
@@ -18,24 +19,16 @@ import { SettingsHub, CfgKey } from '@/components/settings/SettingsHub';
 import type { PageTourId } from '@/components/tour/tours';
 import { SupportProject } from '@/components/settings/SupportProject';
 import { AppLockSettings } from '@/components/settings/AppLockSettings';
-import { removePushToken, syncPushToken } from '@/lib/push';
-import { requestNotificationPermission } from '@/lib/notifications';
-import { askForNotifications, CHANGED_EVENT, notificationsState } from '@/lib/notifPrompt';
 import { MyDataRows } from '@/components/settings/MyDataRows';
-import { NotificationTest } from '@/components/settings/NotificationTest';
 import { PlanCard } from '@/components/plans/PlanCard';
 import { db } from '@/lib/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDoc } from '@/lib/db';
 import { CURRENCIES, defaultCurrency } from '@/lib/format';
-import { 
-  ArrowLeft, Sun, Moon, Terminal, Layers, Zap, Palette,
-  User, Wallet, Bell, Shield, ShieldCheck, RefreshCw, Sparkles,
-  ChevronRight, ChevronDown, ChevronUp, Lock, Key, Globe, Type, 
-  Calendar, PieChart, Download, Trash2, 
-  FileText, Settings, Volume2, Smartphone, MessageSquare, Music, Compass, Languages } from 'lucide-react';
+import {
+  ArrowLeft, Palette, User, Wallet, Shield, ShieldCheck, RefreshCw, ChevronRight, ChevronDown, ChevronUp, Key, Globe, Type, Calendar, PieChart, FileText, Compass, Languages,
+} from 'lucide-react';
 import { useT, tr, trTech, LANGS, LANG_NAMES } from '@/lib/i18n';
-import { AnimationTesters } from '@/components/settings/AnimationTesters';
 
 // Título y tutorial de cada sección de Configuración
 const CFG_TITLE: Record<CfgKey, string> = {
@@ -61,7 +54,6 @@ export default function ConfigPage() {
   const [isRegeneratingThemes, setIsRegeneratingThemes] = useState(false);
   const [isThemesModalOpen, setIsThemesModalOpen] = useState(false);
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
-  const [soundModalAction, setSoundModalAction] = useState<SoundActionType | null>(null);
   const [restoring, setRestoring] = useState(false);
 
   const [openSections, setOpenSections] = useState({
@@ -149,15 +141,6 @@ export default function ConfigPage() {
     else { history.replaceState(null, '', window.location.pathname); setActive(null); }
   };
 
-  const [openSoundSubSections, setOpenSoundSubSections] = useState({
-    acciones: true,
-    navegacion: false,
-    animaciones: false
-  });
-
-  const toggleSoundSubSection = (key: keyof typeof openSoundSubSections) => {
-    setOpenSoundSubSections(prev => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const toggleSection = (section: keyof typeof openSections) => {
     setOpenSections(prev => {
@@ -195,232 +178,6 @@ export default function ConfigPage() {
     }
   };
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [inAppEnabled, setInAppEnabled] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [notificationSound, setNotificationSound] = useState('notification.mp3');
-
-  // Sonidos por acción
-  const [soundIngreso, setSoundIngreso] = useState('synth');
-  const [soundGasto, setSoundGasto] = useState('synth');
-  const [soundEdicion, setSoundEdicion] = useState('synth');
-  const [soundEliminacion, setSoundEliminacion] = useState('synth');
-  const [soundUINav, setSoundUINav] = useState('pop');
-  const [soundParticles, setSoundParticles] = useState('crystal');
-  const [animCardEnabled, setAnimCardEnabled] = useState(true);
-  const [animConfettiEnabled, setAnimConfettiEnabled] = useState(true);
-  const [animBurstEnabled, setAnimBurstEnabled] = useState(true);
-  const [soundSpeechEnabled, setSoundSpeechEnabled] = useState(true);
-
-  // Load from local storage
-  useEffect(() => {
-    setNotificationsEnabled(notificationsState() === 'enabled');
-    setPushEnabled(localStorage.getItem('push_enabled') !== 'false');
-    setInAppEnabled(localStorage.getItem('in_app_enabled') !== 'false');
-    setSoundEnabled(localStorage.getItem('sound_enabled') !== 'false');
-    setNotificationSound(localStorage.getItem('notification_sound') || 'notification.mp3');
-
-    setSoundIngreso(localStorage.getItem('sound_ingreso') || 'synth');
-    setSoundGasto(localStorage.getItem('sound_gasto') || 'synth');
-    setSoundEdicion(localStorage.getItem('sound_edicion') || 'synth');
-    setSoundEliminacion(localStorage.getItem('sound_eliminacion') || 'synth');
-    setSoundUINav(localStorage.getItem('sound_ui_nav') || 'pop');
-    setSoundParticles(localStorage.getItem('sound_particles') || 'crystal');
-    setAnimCardEnabled(localStorage.getItem('anim_card_enabled') !== 'false');
-    setAnimConfettiEnabled(localStorage.getItem('anim_confetti_enabled') !== 'false');
-    setAnimBurstEnabled(localStorage.getItem('anim_burst_enabled') !== 'false');
-    setSoundSpeechEnabled(localStorage.getItem('sound_speech_enabled') !== 'false');
-  }, []);
-
-  // General: igual que en el menú de perfil (pide el permiso si hace falta y registra o quita este celular)
-  const toggleNotifications = async () => {
-    if (!notificationsEnabled) {
-      const state = notificationsState();
-      if (state === 'blocked' || state === 'ios-needs-install' || state === 'unsupported') { askForNotifications({ force: true }); return; }
-      const granted = await requestNotificationPermission();
-      if (!granted) { askForNotifications({ force: true }); return; }
-      localStorage.setItem('notifications_enabled', 'true');
-      setNotificationsEnabled(true);
-      if (user) syncPushToken(user.uid);
-    } else {
-      localStorage.setItem('notifications_enabled', 'false');
-      setNotificationsEnabled(false);
-      if (user) removePushToken(user.uid);
-    }
-    window.dispatchEvent(new CustomEvent(CHANGED_EVENT, { detail: { enabled: !notificationsEnabled } }));
-  };
-
-  // Push: si se apaga, este celular deja de recibir notificaciones (con la app abierta o cerrada)
-  const togglePush = () => {
-    const newState = !pushEnabled;
-    setPushEnabled(newState);
-    localStorage.setItem('push_enabled', String(newState));
-    if (!user) return;
-    if (newState) syncPushToken(user.uid);
-    else removePushToken(user.uid);
-  };
-
-  const toggleInApp = () => {
-    const newState = !inAppEnabled;
-    setInAppEnabled(newState);
-    localStorage.setItem('in_app_enabled', String(newState));
-  };
-
-  const toggleSound = () => {
-    const newState = !soundEnabled;
-    setSoundEnabled(newState);
-    localStorage.setItem('sound_enabled', String(newState));
-  };
-
-  const changeSound = (sound: string) => {
-    setNotificationSound(sound);
-    localStorage.setItem('notification_sound', sound);
-    
-    // Play a preview of the sound with instant cancellation of previous sounds
-    if (notificationsEnabled) {
-      import('@/lib/audioPlayer').then(({ playSoundPreview }) => {
-        playSoundPreview(sound);
-      });
-    }
-  };
-
-  const handleActionSoundChange = (actionType: 'ingreso' | 'gasto' | 'edicion' | 'eliminacion', value: string) => {
-    if (actionType === 'ingreso') {
-      setSoundIngreso(value);
-      localStorage.setItem('sound_ingreso', value);
-    } else if (actionType === 'gasto') {
-      setSoundGasto(value);
-      localStorage.setItem('sound_gasto', value);
-    } else if (actionType === 'edicion') {
-      setSoundEdicion(value);
-      localStorage.setItem('sound_edicion', value);
-    } else if (actionType === 'eliminacion') {
-      setSoundEliminacion(value);
-      localStorage.setItem('sound_eliminacion', value);
-    }
-
-    // Disparar prueba de sonido inmediata
-    import('@/components/dashboard/PowerAnimation').then(({ playSynthesizedSound }) => {
-      playSynthesizedSound(actionType, value);
-    });
-  };
-
-  const handleUINavSoundChange = (value: string) => {
-    setSoundUINav(value);
-    localStorage.setItem('sound_ui_nav', value);
-
-    import('@/components/dashboard/PowerAnimation').then(({ playUISound }) => {
-      playUISound(value);
-    });
-  };
-
-  const handleParticlesSoundChange = (value: string) => {
-    setSoundParticles(value);
-    localStorage.setItem('sound_particles', value);
-
-    if (soundEnabled && value !== 'silent') {
-      import('@/components/dashboard/DualTrajectoryBurst').then(({ triggerDualBurst }) => {
-        triggerDualBurst({ type: 'ingreso' });
-      });
-    }
-  };
-
-  const toggleAnimCard = () => {
-    const newState = !animCardEnabled;
-    setAnimCardEnabled(newState);
-    localStorage.setItem('anim_card_enabled', String(newState));
-  };
-
-  const toggleAnimConfetti = () => {
-    const newState = !animConfettiEnabled;
-    setAnimConfettiEnabled(newState);
-    localStorage.setItem('anim_confetti_enabled', String(newState));
-  };
-
-  const toggleAnimBurst = () => {
-    const newState = !animBurstEnabled;
-    setAnimBurstEnabled(newState);
-    localStorage.setItem('anim_burst_enabled', String(newState));
-  };
-
-  const toggleSoundSpeech = () => {
-    const newState = !soundSpeechEnabled;
-    setSoundSpeechEnabled(newState);
-    localStorage.setItem('sound_speech_enabled', String(newState));
-  };
-
-  const getSoundName = (val: string) => {
-    const dict: Record<string, string> = {
-      'mario_1up': '🍄 Mario Bros 1-UP',
-      'mario_coin': '🪙 Mario Bros Coin',
-      'mario_jump': '🍄 Mario Bros Jump',
-      'mario_pipe': '🍄 Mario Bros Pipe',
-      'synth': '🎵 Arpegio / Acorde Sintetizado',
-      'bass': '🔊 Bajo Ciberpunk',
-      'bell': '🔔 Campanada Clásica',
-      'soft': '🔔 Campanada Suave',
-      'rover': '🚀 Rover Landing',
-      'pop': '🍿 Pop / Burbuja (Estilo iOS)',
-      'click': '⚡ Click Digital',
-      'chime': '🎵 Campana Armónica',
-      'haptic': '📳 Toque Háptico',
-      'arcade': '✨ Chime Brillos',
-      'crystal': '🔮 Cristalino Pentatónico',
-      'marimba': '🪵 Marimba Acústica',
-      'synth_laser': '⚡ Neón Ciberpunk',
-      'synth_dissolve': '🌌 Disolución Armónica',
-      'boomstick': '💣 Boomstick Ciberpunk',
-      'notification.mp3': '🫧 Suave (Burbuja)',
-      'notification-sound.mp3': '🔔 Clásico (Campana)',
-      'silent': '🔇 Silencioso'
-    };
-    return dict[val] || val;
-  };
-
-  const handleSelectSound = (action: SoundActionType, val: string) => {
-    if (action === 'ingreso') {
-      setSoundIngreso(val);
-      localStorage.setItem('sound_ingreso', val);
-    } else if (action === 'gasto') {
-      setSoundGasto(val);
-      localStorage.setItem('sound_gasto', val);
-    } else if (action === 'edicion') {
-      setSoundEdicion(val);
-      localStorage.setItem('sound_edicion', val);
-    } else if (action === 'eliminacion') {
-      setSoundEliminacion(val);
-      localStorage.setItem('sound_eliminacion', val);
-    } else if (action === 'ui_nav') {
-      setSoundUINav(val);
-      localStorage.setItem('sound_ui_nav', val);
-    } else if (action === 'particles') {
-      setSoundParticles(val);
-      localStorage.setItem('sound_particles', val);
-    } else if (action === 'notification') {
-      setNotificationSound(val);
-      localStorage.setItem('notification_sound', val);
-    }
-  };
-
-  const handleClearData = async () => {
-    if (!user) return;
-    if (!window.confirm(tr('¿Quieres restaurar todas las categorías base que habías ocultado o reemplazado?'))) return;
-    
-    setRestoring(true);
-    try {
-      const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, {
-        hiddenCategories: []
-      });
-      alert(tr('Categorías base restauradas con éxito. Recarga la página si es necesario.'));
-    } catch (e) {
-      console.error(e);
-      alert(tr('Error al restaurar categorías.'));
-    } finally {
-      setRestoring(false);
-    }
-  };
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -535,321 +292,11 @@ export default function ConfigPage() {
           )}
         </section>
 
-        {/* 1.5 Notificaciones (Simplificada) */}
-        <section className="space-y-3" data-tour="cfg-notificaciones">
-          <button 
-            onClick={() => toggleSection('notificaciones')}
-            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
-          >
-            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Notificaciones')}</h2>
-            {openSections.notificaciones ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
-          </button>
-
-          {openSections.notificaciones && (
-            <div className={`overflow-hidden transition-all glass-card rounded-2xl animate-fade-in t-flat`}>
-            {/* Activar Notificaciones (Master) */}
-            <div data-tour="set-noti-on" className={`w-full flex items-center justify-between p-4 border-b t-line-15`}>
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
-                  <Bell className="w-4 h-4 text-[var(--yellow)]" />
-                </div>
-                <div className="text-left">
-                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('ACTIVAR_NOTIFICACIONES', 'Activar Notificaciones') : tr('Activar Notificaciones')}</p>
-                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('TODOS_LOS_AVISOS_EN_ESTE_CELULAR', 'Todos los avisos en este celular') : tr('Todos los avisos en este celular')}</p>
-                </div>
-              </div>
-              <button 
-                onClick={toggleNotifications}
-                className={`w-12 h-6 rounded-full transition-colors relative ${notificationsEnabled ? 'bg-[var(--yellow)] t-accbg' : 'bg-gray-600 t-off'}`}
-              >
-                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${notificationsEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
-              </button>
-            </div>
-
-            {/* Notificación Push */}
-            <div data-tour="set-noti-push" className={`w-full flex items-center justify-between p-4 border-b t-line-15 ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
-                  <Smartphone className="w-4 h-4 text-[var(--yellow)]" />
-                </div>
-                <div className="text-left">
-                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('NOTIFICACION_PUSH', 'Notificación Push') : tr('Notificación Push')}</p>
-                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('EN_LA_BARRA_AUN_CON_LA_APP_CERRADA', 'En la barra del celular, aun con FLOWI cerrada') : tr('En la barra del celular, aun con FLOWI cerrada')}</p>
-                </div>
-              </div>
-              <button 
-                onClick={togglePush}
-                disabled={!notificationsEnabled}
-                className={`w-12 h-6 rounded-full transition-colors relative ${pushEnabled ? 'bg-[var(--yellow)] t-accbg' : 'bg-gray-600 t-off'}`}
-              >
-                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${pushEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
-              </button>
-            </div>
-
-            {/* Notificación In-App */}
-            <div data-tour="set-noti-inapp" className={`w-full flex items-center justify-between p-4 border-b t-line-15 ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
-                  <MessageSquare className="w-4 h-4 text-[var(--yellow)]" />
-                </div>
-                <div className="text-left">
-                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('NOTIFICACION_IN_APP', 'Notificación In-App') : tr('Notificación In-App')}</p>
-                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{isTechTheme ? trTech('MENSAJE_Y_CAMPANA_CON_LA_APP_ABIERTA', 'Mensaje y campana con FLOWI abierta') : tr('Mensaje y campana con FLOWI abierta')}</p>
-                </div>
-              </div>
-              <button 
-                onClick={toggleInApp}
-                disabled={!notificationsEnabled}
-                className={`w-12 h-6 rounded-full transition-colors relative ${inAppEnabled ? 'bg-[var(--yellow)] t-accbg' : 'bg-gray-600 t-off'}`}
-              >
-                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${inAppEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-300'}`} />
-              </button>
-            </div>
-
-            <NotificationTest />
-
-            {/* Tono de Alerta de Notificación (Abre Modal) */}
-            <button data-tour="set-noti-tono" 
-              onClick={() => setSoundModalAction('notification')}
-              disabled={!notificationsEnabled}
-              className={`w-full flex items-center justify-between p-4 transition-colors ${!notificationsEnabled ? 'opacity-50 pointer-events-none' : 'hover:bg-glass'}`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--yellow)]/10 t-sq`}>
-                  <Music className="w-4 h-4 text-[var(--yellow)]" />
-                </div>
-                <div className="text-left">
-                  <p className={`text-sm font-medium t-hi t-mono t-up t-wide`}>{isTechTheme ? trTech('TONO_DE_ALERTA', 'Tono de Alerta') : tr('Tono de Alerta')}</p>
-                  <p className={`text-[10px] text-text-muted t-mono t-muted`}>{getSoundName(notificationSound)}</p>
-                </div>
-              </div>
-              <ChevronRight className={`w-4 h-4 text-text-muted t-muted`} />
-            </button>
-            </div>
-          )}
-        </section>
+        <NotificationsSection open={openSections.notificaciones} onToggle={() => toggleSection('notificaciones')} />
 
         <AppLockSettings open={openSections.seguridad} onToggle={() => toggleSection('seguridad')} />
 
-        {/* 1.8 SECCIÓN DEDICADA: Sonidos y Animaciones (Organizada en Acordeones) */}
-        <section className="space-y-3" data-tour="cfg-sonidos">
-          <button 
-            onClick={() => toggleSection('sonidos')}
-            className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}
-          >
-            <h2 className={`font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Sonidos y Animaciones')}</h2>
-            {openSections.sonidos ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
-          </button>
-
-          {openSections.sonidos && (
-            <div className="space-y-3 animate-fade-in">
-              {/* Todos los probadores de animaciones (antes al final de Servicios) */}
-              <AnimationTesters />
-              {/* ACORDEÓN 1: Sonidos por Acción */}
-              <div className={`overflow-hidden border transition-all ${
-                'glass-card rounded-2xl t-sq t-flat'
-              }`}>
-                <button data-tour="set-son-acciones" 
-                  onClick={() => toggleSoundSubSection('acciones')}
-                  className={`w-full flex items-center justify-between p-4 text-left transition-colors ${
-                    openSoundSubSections.acciones ? 'bg-glass border-b border-glass-border' : 'hover:bg-glass'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-500/10 t-sq`}>
-                      <Music className="w-4 h-4 text-emerald-400" />
-                    </div>
-                    <div>
-                      <p className={`text-sm font-bold t-title t-mono`}>{tr('Sonidos por Acción')}</p>
-                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{tr('Ingresos, Gastos, Ediciones y Eliminaciones')}</p>
-                    </div>
-                  </div>
-                  {openSoundSubSections.acciones ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
-                </button>
-
-                {openSoundSubSections.acciones && (
-                  <div className="divide-y divide-glass-border bg-glass">
-                    <button 
-                      onClick={() => setSoundModalAction('ingreso')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
-                    >
-                      <div>
-                        <p className={`text-xs font-bold text-emerald-400 t-mono t-up`}>{tr('Ingresos y Abonos')}</p>
-                        <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundIngreso)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </button>
-
-                    <button 
-                      onClick={() => setSoundModalAction('gasto')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
-                    >
-                      <div>
-                        <p className={`text-xs font-bold text-rose-400 t-mono t-up`}>{tr('Gastos')}</p>
-                        <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundGasto)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </button>
-
-                    <button 
-                      onClick={() => setSoundModalAction('edicion')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
-                    >
-                      <div>
-                        <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Ediciones')}</p>
-                        <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundEdicion)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </button>
-
-                    <button 
-                      onClick={() => setSoundModalAction('eliminacion')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
-                    >
-                      <div>
-                        <p className={`text-xs font-bold text-red-400 t-mono t-up`}>{tr('Eliminaciones')}</p>
-                        <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundEliminacion)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* ACORDEÓN 2: Navegación y Efectos Auditivos */}
-              <div className={`overflow-hidden border transition-all ${
-                'glass-card rounded-2xl t-sq t-flat'
-              }`}>
-                <button data-tour="set-son-nav" 
-                  onClick={() => toggleSoundSubSection('navegacion')}
-                  className={`w-full flex items-center justify-between p-4 text-left transition-colors ${
-                    openSoundSubSections.navegacion ? 'bg-glass border-b border-glass-border' : 'hover:bg-glass'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-cyan-500/10 t-sq`}>
-                      <Volume2 className="w-4 h-4 text-cyan-400" />
-                    </div>
-                    <div>
-                      <p className={`text-sm font-bold t-title t-mono`}>{tr('Navegación y Efectos')}</p>
-                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{tr('Menú inferior y partículas voladoras')}</p>
-                    </div>
-                  </div>
-                  {openSoundSubSections.navegacion ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
-                </button>
-
-                {openSoundSubSections.navegacion && (
-                  <div className="divide-y divide-glass-border bg-glass">
-                    <button 
-                      onClick={() => setSoundModalAction('ui_nav')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
-                    >
-                      <div>
-                        <p className={`text-xs font-bold text-cyan-400 t-mono t-up`}>Menú Inferior & Navegación (PAE)</p>
-                        <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundUINav)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </button>
-
-                    <button 
-                      onClick={() => setSoundModalAction('particles')}
-                      className="w-full flex items-center justify-between p-3.5 sm:px-5 hover:bg-glass transition-colors text-left"
-                    >
-                      <div>
-                        <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Partículas Voladoras')}</p>
-                        <p className="text-[11px] text-text-muted mt-0.5">{getSoundName(soundParticles)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* ACORDEÓN 3: Animaciones Visuales y Voz */}
-              <div className={`overflow-hidden border transition-all ${
-                'glass-card rounded-2xl t-sq t-flat'
-              }`}>
-                <button data-tour="set-son-anim" 
-                  onClick={() => toggleSoundSubSection('animaciones')}
-                  className={`w-full flex items-center justify-between p-4 text-left transition-colors ${
-                    openSoundSubSections.animaciones ? 'bg-glass border-b border-glass-border' : 'hover:bg-glass'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 flex items-center justify-center rounded-xl bg-amber-500/10 t-sq`}>
-                      <Sparkles className="w-4 h-4 text-amber-400" />
-                    </div>
-                    <div>
-                      <p className={`text-sm font-bold t-title t-mono`}>{tr('Animaciones Visuales y Voz')}</p>
-                      <p className={`text-[10px] text-text-muted t-mono t-muted`}>{tr('Tarjeta 3D, confeti, explosiones y asistente')}</p>
-                    </div>
-                  </div>
-                  {openSoundSubSections.animaciones ? <ChevronUp className="w-4 h-4 text-text-muted" /> : <ChevronDown className="w-4 h-4 text-text-muted" />}
-                </button>
-
-                {openSoundSubSections.animaciones && (
-                  <div className="p-4 space-y-3 bg-glass border-t border-glass-border">
-                    {/* Toggle Tarjeta 3D Central */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
-                      <div className="text-left pr-2">
-                        <p className={`text-xs font-bold t-hi t-mono t-up`}>Tarjeta 3D Central (Power Card)</p>
-                        <p className="text-[10px] text-text-muted">{tr('Efecto 3D holográfico en la tarjeta principal')}</p>
-                      </div>
-                      <button 
-                        onClick={toggleAnimCard}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animCardEnabled ? 'bg-accent' : 'bg-gray-600'}`}
-                      >
-                        <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${animCardEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
-                      </button>
-                    </div>
-
-                    {/* Toggle Celebración y Confeti 🎉 */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
-                      <div className="text-left pr-2">
-                        <p className={`text-xs font-bold text-purple-400 t-mono t-up`}>{tr('Celebración y Confeti 🎉')}</p>
-                        <p className="text-[10px] text-text-muted">{tr('Lluvia de confeti al guardar registros')}</p>
-                      </div>
-                      <button 
-                        onClick={toggleAnimConfetti}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animConfettiEnabled ? 'bg-purple-500' : 'bg-gray-600'}`}
-                      >
-                        <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${animConfettiEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
-                      </button>
-                    </div>
-
-                    {/* Toggle Explosión de Partículas ✨ */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
-                      <div className="text-left pr-2">
-                        <p className={`text-xs font-bold text-cyan-400 t-mono t-up`}>{tr('Explosión de Partículas ✨')}</p>
-                        <p className="text-[10px] text-text-muted">{tr('Trayectoria voladora hacia el menú y saldo')}</p>
-                      </div>
-                      <button 
-                        onClick={toggleAnimBurst}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${animBurstEnabled ? 'bg-cyan-500' : 'bg-gray-600'}`}
-                      >
-                        <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${animBurstEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
-                      </button>
-                    </div>
-
-                    {/* Toggle Voz Hablada de Confirmación 🔊 */}
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-glass border border-glass-border">
-                      <div className="text-left pr-2">
-                        <p className={`text-xs font-bold text-emerald-400 t-mono t-up`}>{tr('Voz Hablada de Confirmación 🔊')}</p>
-                        <p className="text-[10px] text-text-muted">{tr('Respuesta por voz al procesar comandos')}</p>
-                      </div>
-                      <button 
-                        onClick={toggleSoundSpeech}
-                        className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${soundSpeechEnabled ? 'bg-emerald-500' : 'bg-gray-600'}`}
-                      >
-                        <div className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${soundSpeechEnabled ? 'translate-x-5 bg-black' : 'translate-x-0 bg-gray-300'}`} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
+        <SoundsSection open={openSections.sonidos} onToggle={() => toggleSection('sonidos')} />
 
         {/* 2. Gestión */}
         <section className="space-y-3" data-tour="cfg-gestion">
@@ -1127,22 +574,6 @@ export default function ConfigPage() {
       )}
       {isBudgetModalOpen && (
         <ManageBudgetModal onClose={() => setIsBudgetModalOpen(false)} />
-      )}
-      {soundModalAction && (
-        <ManageSoundModal
-          actionType={soundModalAction}
-          currentValue={
-            soundModalAction === 'ingreso' ? soundIngreso :
-            soundModalAction === 'gasto' ? soundGasto :
-            soundModalAction === 'edicion' ? soundEdicion :
-            soundModalAction === 'eliminacion' ? soundEliminacion :
-            soundModalAction === 'ui_nav' ? soundUINav :
-            soundModalAction === 'particles' ? soundParticles :
-            notificationSound
-          }
-          onClose={() => setSoundModalAction(null)}
-          onSelect={(val) => handleSelectSound(soundModalAction, val)}
-        />
       )}
     </div>
   );
