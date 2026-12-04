@@ -74,4 +74,10 @@ const epmA = { id: 'ea', userId: 'u', title: 'Luz', type: 'monthly', dayOfMonth:
 const epmB = { id: 'eb', userId: 'u', title: 'Agua', type: 'monthly', dayOfMonth: 20, active: true, kind: 'payment', category: 'Agua', merchant: 'EPM', amount: 40000 };
 s = C.getCommitments([g(41000, '2026-11-18', 'Agua', 'Agua', { merchant: 'EPM' })], [epmA, epmB], [], now);
 eq('comercio compartido: no mezcla valores', s.pending.find(c => c.key === 'r:ea')?.amount, 90000);
+s = C.getCommitments([g(17740, '2026-11-18', 'Gas natural', 'Gas panorama', { isFixed: true, merchant: 'Alcanos' })], [gas], [], now);
+eq('guarda el último valor en el recordatorio', s.amountUpdates, [{ id: 'gas', amount: 17740 }]);
+s = C.getCommitments([g(25000, '2026-11-18', 'Gas natural', 'Gas panorama', { isFixed: true, merchant: 'Alcanos' })], [gas], [], now);
+eq('mismo valor: no guarda nada', s.amountUpdates, []);
+s = C.getCommitments([g(41000, '2026-11-18', 'Agua', 'Agua', { merchant: 'EPM' })], [epmA, epmB], [], now);
+eq('comercio compartido: no cambia el valor', s.amountUpdates, []);
 done();
