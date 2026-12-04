@@ -8,7 +8,6 @@ import { doc, increment } from 'firebase/firestore';
 import { updateDoc } from '@/lib/db';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 
 export interface ServiceItem {
   id: string;
@@ -31,8 +30,6 @@ const LONG_PRESS_MS = 450;
 export function ServiceGrid({ services, groups, query, onProfile }: {
   services: ServiceItem[]; groups: string[]; query: string; onProfile: () => void;
 }) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user, profile } = useAuth();
   const saved = profile?.servicesOrder;
 
@@ -173,15 +170,15 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
   const cardContent = (service: ServiceItem) => (
       <>
         {service.isNew && (
-          <span className={`absolute top-2 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-accent text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Nuevo')}</span>
+          <span className={`absolute top-2 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-accent t-on-accent rounded-full t-sq`}>{tr('Nuevo')}</span>
         )}
         {service.soon && (
-          <span className={`absolute top-2 right-2 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-text-muted/20 text-text-secondary ${isTech ? 'rounded-none' : 'rounded-full'}`}>{tr('Pronto')}</span>
+          <span className={`absolute top-2 right-2 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-text-muted/20 text-text-secondary rounded-full t-sq`}>{tr('Pronto')}</span>
         )}
-        <div className={`w-10 h-10 flex items-center justify-center mb-3 ${isTech ? 'bg-transparent border border-accent/40' : service.bgColor + ' rounded-xl'}`}>
-          <service.icon className={`w-5 h-5 ${isTech ? 'text-accent' : service.color}`} />
+        <div className={`w-10 h-10 flex items-center justify-center mb-3 ${service.bgColor} rounded-xl t-sq t-clear t-frame`}>
+          <service.icon className={`w-5 h-5 ${service.color} t-acc`} />
         </div>
-        <span className={`text-sm font-medium ${isTech ? 'text-accent/90' : 'text-text-primary'} leading-tight`}>{tr(service.title)}</span>
+        <span className={`text-sm font-medium text-text-primary t-hi2 leading-tight`}>{tr(service.title)}</span>
         <span className="mt-1 text-[11px] leading-snug text-text-muted">{tr(service.description)}</span>
       </>
   );
@@ -190,8 +187,7 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
     const dragging = dragId === service.id;
     const content = cardContent(service);
     const cls = `relative flex flex-col justify-start p-4 glass-card select-none [-webkit-touch-callout:none] ${
-      dragging ? 'opacity-25 border-dashed border-accent' : 'transition-all'} ${
-      isTech ? 'border-accent/20 rounded-none hover:border-accent/50' : 'hover:border-glass-border/80'} ${
+      dragging ? 'opacity-25 border-dashed border-accent' : 'transition-all'} hover:border-glass-border/80 t-sq t-flat ${
       service.soon ? 'opacity-60' : ''} ${dragId && !dragging ? 'animate-[pulse_1.2s_ease-in-out_infinite]' : ''}`;
     const common = {
       'data-svc': service.id,
@@ -217,21 +213,21 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
 
   const tipSeen = profile?.servicesTipSeen;
   const header = (text: string) => (
-    <h2 key={`h-${text}`} className={`col-span-full mt-2 first:mt-0 text-[11px] font-bold uppercase tracking-wider ${isTech ? 'text-accent/70' : 'text-text-muted'}`}>{tr(text)}</h2>
+    <h2 key={`h-${text}`} className={`col-span-full mt-2 first:mt-0 text-[11px] font-bold uppercase tracking-wider t-muted`}>{tr(text)}</h2>
   );
 
   return (
     <>
       {profile && !tipSeen && !query && (
-        <div className={`mb-4 p-4 border flex items-start gap-3 ${isTech ? 'rounded-none border-accent/40 bg-accent/5' : 'rounded-2xl border-accent/30 bg-accent/10'}`}>
+        <div className={`mb-4 p-4 border flex items-start gap-3 rounded-2xl border-accent/30 bg-accent/10 t-sq t-line-40`}>
           <Hand className="w-5 h-5 text-accent shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className={`text-sm font-semibold ${isTech ? 'text-accent' : 'text-text-primary'}`}>{tr('Organiza las tarjetas a tu gusto')}</p>
+            <p className={`text-sm font-semibold t-hi`}>{tr('Organiza las tarjetas a tu gusto')}</p>
             <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
               {tr('Mantén presionada una tarjeta hasta que se levante y arrástrala a donde quieras; las demás se corren. Tu orden queda guardado en tu cuenta.')}
             </p>
             <button type="button" onClick={() => user && updateDoc(doc(db, 'users', user.uid), { servicesTipSeen: true }).catch(() => {})}
-                    className={`mt-2 px-4 py-1.5 text-xs font-bold ${isTech ? 'rounded-none border border-accent text-accent' : 'rounded-lg bg-accent text-black'}`}>
+                    className={`mt-2 px-4 py-1.5 text-xs font-bold rounded-lg bg-accent t-on-accent t-sq t-tint t-edge t-acc`}>
               {tr('Entendido')}
             </button>
           </div>
@@ -239,16 +235,16 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
       )}
 
       {showSuggest && (
-        <div className={`mb-4 p-4 border flex items-start gap-3 ${isTech ? 'rounded-none border-accent/40 bg-accent/5' : 'rounded-2xl border-accent/30 bg-accent/10'}`}>
+        <div className={`mb-4 p-4 border flex items-start gap-3 rounded-2xl border-accent/30 bg-accent/10 t-sq t-line-40`}>
           <Sparkles className="w-5 h-5 text-accent shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
-            <p className={`text-sm font-semibold ${isTech ? 'text-accent' : 'text-text-primary'}`}>{tr('Pon arriba lo que más usas')}</p>
+            <p className={`text-sm font-semibold t-hi`}>{tr('Pon arriba lo que más usas')}</p>
             <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
               Lo que más abres: {suggested.slice(0, 3).map(id => byId.get(id)?.title).filter(Boolean).join(', ')}. Puedes seguir moviéndolas a tu gusto.
             </p>
             <div className="flex gap-2 mt-2">
               <button type="button" onClick={() => saveOrder(suggested)}
-                      className={`px-4 py-1.5 text-xs font-bold ${isTech ? 'rounded-none border border-accent text-accent' : 'rounded-lg bg-accent text-black'}`}>{tr('Ordenar por uso')}</button>
+                      className={`px-4 py-1.5 text-xs font-bold rounded-lg bg-accent t-on-accent t-sq t-tint t-edge t-acc`}>{tr('Ordenar por uso')}</button>
               <button type="button" onClick={() => user && updateDoc(doc(db, 'users', user.uid), { servicesSuggestOff: true }).catch(() => {})}
                       className="px-3 py-1.5 text-xs text-text-muted">{tr('No, gracias')}</button>
             </div>
@@ -278,7 +274,7 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
 
       {dragId && ghost && byId.get(dragId) && typeof document !== 'undefined' && createPortal(
         <div aria-hidden="true" data-ghost
-             className={`fixed z-[200] pointer-events-none flex flex-col justify-start p-4 glass-card border-accent shadow-2xl shadow-accent/40 ${isTech ? 'rounded-none' : 'rounded-3xl'}`}
+             className={`fixed z-[200] pointer-events-none flex flex-col justify-start p-4 glass-card border-accent shadow-2xl shadow-accent/40 rounded-3xl t-sq`}
              style={{ left: pos.x - ghost.grabX, top: pos.y - ghost.grabY, width: ghost.w, height: ghost.h, transform: 'scale(1.05) rotate(-1.5deg)', transformOrigin: `${ghost.grabX}px ${ghost.grabY}px` }}>
           {cardContent(byId.get(dragId)!)}
         </div>,
