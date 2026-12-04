@@ -2,7 +2,6 @@
 import { DateInput, MonthInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { currentLang, currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
-import { useThemeKind } from '@/components/ui';
 import { Plus, Trash2, ChevronDown, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
@@ -68,7 +67,6 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
   const [showAllMerchants, setShowAllMerchants] = useState(false);
   const { transactions } = useData();
 
-  const { isTech: isTechTheme } = useThemeKind(); // solo para DictateButton (lo trabaja la sesión de voz)
 
   useEffect(() => {
     document.documentElement.style.overflow = 'hidden';
@@ -229,7 +227,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 space-y-4">
             {/* Dictar el recordatorio completo */}
             {!reminder && (
-              <div data-tour="rem-voice"><DictateButton isTech={isTechTheme} onText={applySpeech} label={tr('Dictar el recordatorio')}
+              <div data-tour="rem-voice"><DictateButton onText={applySpeech} label={tr('Dictar el recordatorio')}
                              example={tr('"Pagar el internet 90 mil el 15 de cada mes"')} /></div>
             )}
             {/* Título + sugerencia de categoría */}

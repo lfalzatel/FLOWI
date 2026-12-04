@@ -5,13 +5,11 @@ import { tr } from '@/lib/i18n';
 import { showLimit, usePlan, usePlanGate } from '@/lib/plans';
 import { useInvestments } from '@/hooks/useInvestments';
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Trash2, Camera, Info } from 'lucide-react';
+import { Trash2, Camera, Info } from 'lucide-react';
 import { FundReading, getAiKey, readFundsWithAi, readSavingsWithAi } from '@/lib/aiAssist';
 import { DictateButton } from '@/components/forms/DictateButton';
 import { ReadingOverlay } from '@/components/forms/ReadingTips';
 import { parseInvestmentSpeech } from '@/lib/formDictation';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccounts } from '@/hooks/useAccounts';
 import { AccountPicker } from '@/components/accounts/AccountPicker';
@@ -22,7 +20,7 @@ import { KIND_INFO, dayKey } from '@/lib/investments';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { formatCurrency } from '@/lib/format';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 // Ahorro que paga intereses (Nu, Lulo…), acciones y fondos (Trii, tyba…) y pensión voluntaria.
 // Los CDT tienen su propio formulario (InvestmentFormModal).
@@ -47,8 +45,6 @@ export function SavingsFormModal(props: SavingsFormProps) {
 }
 
 function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsFormProps) {
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const sym = useCurrencySymbol(); // símbolo de la moneda en los campos de dinero
   const { accounts } = useAccounts();
@@ -248,26 +244,21 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
   }
 
   if (typeof document === 'undefined') return null;
-  const lbl = `${isTech ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`;
-  const input = `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none ${isTech ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`;
+  const lbl = `t-muted text-xs font-medium mb-1.5 block`;
+  const input = `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none border-glass-border rounded-xl focus:border-accent t-sq t-line-30 t-mono`;
   const hint = 'text-[11px] text-text-muted mt-1.5 leading-snug';
   const info = KIND_INFO[kind];
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTech ? 'font-mono' : ''}`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTech ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}>
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3 ${isTech ? 'border-b border-accent/20' : ''}`}>
-          <div>
-            <h2 className={isTech ? 'font-bold text-xl text-accent uppercase' : 'font-syne font-bold text-xl text-text-primary'}>{investment ? tr('Editar') : tr('Nuevo')}: {info.short}</h2>
-            <p className="text-[11px] text-text-muted">{info.examples}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={isTech ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}><X className="w-5 h-5" /></button>
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="ui-bare max-w-md max-h-[88dvh]">
+        <div className="shrink-0 px-5 pt-5 pb-3 pr-12 t-bline">
+          <h2 className="ui-title">{investment ? tr('Editar') : tr('Nuevo')}: {info.short}</h2>
+          <p className="text-[11px] text-text-muted">{info.examples}</p>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 space-y-5">
           {!investment && (
-            <DictateButton isTech={isTech} onText={applySpeech}
+            <DictateButton onText={applySpeech}
                            example={isFund ? tr('"Fondo en Skandia, invertí 3 millones y ya tiene 3,4 millones"') : isSavings ? tr('"Cajita de Nu con 2 millones al 9 %"') : tr('"Pensión en Porvenir con 15 millones"')} />
           )}
           {!investment && (
@@ -275,13 +266,13 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               <input ref={shotsRef} type="file" accept="image/*" multiple className="hidden"
                      onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; readShots(fs); }} />
               {aiState === 'loading' && (
-                <ReadingOverlay isTech={isTech} title={tr('Leyendo {a}', { a: info.short.toLowerCase() })} label="Leyendo las capturas…"
+                <ReadingOverlay title={tr('Leyendo {a}', { a: info.short.toLowerCase() })} label="Leyendo las capturas…"
                                 onCancel={() => { readId.current++; setAiState('idle'); }} />
               )}
               {(
               <button type="button"
                       onClick={() => (getAiKey() ? shotsRef.current?.click() : setAiState('no-key'))}
-                      className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-60 ${isTech ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-accent/40 text-accent bg-accent/5 hover:bg-accent/10'}`}>
+                      className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-60 rounded-xl border-accent/40 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-clear t-up t-xs`}>
                 <Camera className="w-4 h-4" />
                 {tr('Llenar desde captura de la app')}
               </button>
@@ -296,7 +287,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
                       : tr('Sube la captura donde se vea el saldo (y la tasa si aparece). No se guardan números de cuenta.')}
               </p>
               {found.length > 1 && (
-                <div className={`mt-3 border divide-y ${isTech ? 'rounded-none border-accent/30 divide-accent/20' : 'rounded-xl border-glass-border divide-glass-border'}`}>
+                <div className={`mt-3 border divide-y rounded-xl border-glass-border divide-glass-border t-sq t-line-30 t-div`}>
                   {found.map((it, i) => {
                     const gain = it.value && it.invested ? it.value - it.invested : null;
                     return (
@@ -323,12 +314,12 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               <div className="grid grid-cols-2 gap-2">
                 {(['fondo', 'acciones'] as const).map(t => (
                   <button key={t} type="button" onClick={() => setAssetType(t)}
-                          className={`py-2.5 text-sm font-semibold border transition-colors ${isTech ? 'rounded-none' : 'rounded-xl'} ${assetType === t ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
+                          className={`py-2.5 text-sm font-semibold border transition-colors rounded-xl t-sq ${assetType === t ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
                     {t === 'fondo' ? tr('Fondo de inversión') : tr('Acciones o ETF')}
                   </button>
                 ))}
               </div>
-              <div className={`flex gap-2 p-3 text-[11px] leading-relaxed text-text-secondary border ${isTech ? 'rounded-none border-accent/20 bg-accent/5' : 'rounded-xl border-sky-500/20 bg-sky-500/5'}`}>
+              <div className={`flex gap-2 p-3 text-[11px] leading-relaxed text-text-secondary border rounded-xl border-sky-500/20 bg-sky-500/5 t-soft`}>
                 <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                 <p>
                   {isStock
@@ -358,7 +349,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
             <div>
               <label htmlFor="sv-amount" className={lbl}>{isSavings ? (investment ? tr('Saldo inicial') : tr('Saldo de hoy')) : isFund ? tr('Lo que has depositado') : tr('Lo que has invertido')}</label>
               <CalcAmountInput id="sv-amount" placeholder={`${sym} 0`} value={amount} label={tr('Monto')}
-                     onType={(raw) => setAmount(formatMoneyInput(raw))} onValue={(n) => setAmount(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} isTech={isTech} className={`${input} font-bold`} />
+                     onType={(raw) => setAmount(formatMoneyInput(raw))} onValue={(n) => setAmount(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={`${input} font-bold`} />
             </div>
             {isSavings ? (
               <div>
@@ -370,7 +361,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               <div>
                 <label htmlFor="sv-current" className={lbl}>{isFund ? tr('Lo que vale hoy') : tr('Valor actual')}</label>
                 <CalcAmountInput id="sv-current" placeholder={tr('Igual al invertido')} value={current} label={tr('Valor actual')}
-                       onType={(raw) => setCurrent(formatMoneyInput(raw))} onValue={(n) => setCurrent(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} isTech={isTech} className={input} />
+                       onType={(raw) => setCurrent(formatMoneyInput(raw))} onValue={(n) => setCurrent(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={input} />
               </div>
             )}
           </div>
@@ -399,7 +390,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               </div>
               <div>
                 <label htmlFor="sv-div" className={lbl}>{tr('Dividendos')}</label>
-                <CalcAmountInput id="sv-div" value={dividends} isTech={isTech} label={tr('Dividendos')} onType={(raw) => setDividends(formatMoneyInput(raw))} onValue={(n) => setDividends(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={input} placeholder={`${sym} 0`} />
+                <CalcAmountInput id="sv-div" value={dividends} label={tr('Dividendos')} onType={(raw) => setDividends(formatMoneyInput(raw))} onValue={(n) => setDividends(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={input} placeholder={`${sym} 0`} />
               </div>
             </div>
           )}
@@ -431,27 +422,25 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
           {error && <p className="text-xs text-[var(--red)]">{error}</p>}
           {investment && onDelete && (
             <button type="button" onClick={() => onDelete(investment)}
-                    className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 ${isTech ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                    className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 rounded-xl t-sq t-up`}>
               <Trash2 className="w-4 h-4" /> {tr('Eliminar')}
             </button>
           )}
         </div>
 
-        <div className={`shrink-0 px-5 pt-3 pb-4 border-t ${isTech ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
+        <div className={`shrink-0 px-5 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>
           {found.length > 1 ? (
           <button type="button" disabled={saving || (needsFrom && from === undefined)} onClick={saveAll}
-                  className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white'}`}>
+                  className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white t-cta t-widest`}>
             {saving ? tr('Guardando...') : tr('Guardar las {a} inversiones', { a: found.length })}
           </button>
           ) : (
           <button type="button" disabled={!canSave} onClick={save}
-                  className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTech ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white'}`}>
+                  className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white t-cta t-widest`}>
             {saving ? tr('Guardando...') : investment ? tr('Guardar cambios') : tr('Guardar')}
           </button>
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }

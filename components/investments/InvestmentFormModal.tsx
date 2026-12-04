@@ -5,14 +5,12 @@ import { tr, lazyT } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
 import { useInvestments } from '@/hooks/useInvestments';
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Trash2, Camera, ChevronDown } from 'lucide-react';
+import { Trash2, Camera, ChevronDown } from 'lucide-react';
 import { getAiKey, readCdtWithAi } from '@/lib/aiAssist';
 import { DictateButton } from '@/components/forms/DictateButton';
 import { ReadingOverlay } from '@/components/forms/ReadingTips';
 import { parseInvestmentSpeech } from '@/lib/formDictation';
 import { BankField, BankPickerSheet } from '@/components/accounts/BankPickerSheet';
-import { useTheme } from '@/components/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccounts } from '@/hooks/useAccounts';
 import { AccountPicker } from '@/components/accounts/AccountPicker';
@@ -22,7 +20,7 @@ import { formatCurrency } from '@/lib/format';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { DEFAULT_WITHHOLDING, addMonthsKey, days360, dayKey, estimateInterest, investmentStatus, parseDay } from '@/lib/investments';
 import { methodsOf } from '@/lib/accounts';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 const BANKS = ['Bancolombia', 'BBVA', 'Davivienda', 'Banco de Bogotá', 'Nu', 'Lulo Bank', 'Banco Popular', 'Itaú'];
 const TERMS: { label: string; months?: number; days?: number }[] = lazyT(() => [
@@ -49,8 +47,6 @@ export function InvestmentFormModal(props: Props) {
 }
 
 function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onClose, onDelete }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   const { user } = useAuth();
   const base = investment || renewFrom || null;
   const renewing = !!renewFrom;
@@ -234,25 +230,19 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
 
   if (typeof document === 'undefined') return null;
 
-  const labelClass = `${isTechTheme ? 'text-accent/70' : 'text-text-muted'} text-xs font-medium mb-1.5 block`;
-  const inputClass = `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent font-mono' : 'border-glass-border rounded-xl focus:border-accent'}`;
-  const chipClass = (active: boolean) => `px-3 py-2 text-xs font-semibold border transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${
+  const labelClass = `t-muted text-xs font-medium mb-1.5 block`;
+  const inputClass = `w-full bg-glass border px-4 py-3 text-text-primary placeholder-text-muted focus:outline-none border-glass-border rounded-xl focus:border-accent t-sq t-line-30 t-mono`;
+  const chipClass = (active: boolean) => `px-3 py-2 text-xs font-semibold border transition-all active:scale-95 rounded-xl t-sq ${
     active ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'
   }`;
   const hint = 'text-[11px] text-text-muted mt-1.5 leading-snug';
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
-           onClick={(e) => e.stopPropagation()}>
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 ${isTechTheme ? 'border-b border-accent/20' : ''}`}>
-          <h2 className={`${isTechTheme ? 'font-bold text-xl text-accent tracking-wide uppercase' : 'font-syne font-bold text-xl text-text-primary'}`}>
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="ui-bare max-w-md max-h-[88dvh]">
+        <div className="shrink-0 px-5 sm:px-6 pt-5 pb-3 pr-12 t-bline">
+          <h2 className="ui-title">
             {renewing ? tr('Renovar CDT') : investment ? tr('Editar CDT') : tr('Nuevo CDT')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 ${isTechTheme ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}`}>
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
@@ -271,7 +261,7 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
             )}
 
             {!renewing && !investment && (
-              <DictateButton isTech={isTechTheme} onText={applySpeech} label={tr('Dictar el CDT')}
+              <DictateButton onText={applySpeech} label={tr('Dictar el CDT')}
                              example={tr('"CDT de 5 millones en Bancolombia al 11 % a 6 meses"')} />
             )}
 
@@ -280,23 +270,23 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
                 <input ref={shotsRef} type="file" accept="image/*" multiple className="hidden"
                        onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; readShots(fs); }} />
                 {aiState === 'loading' && (
-                  <ReadingOverlay isTech={isTechTheme} title={tr('Leyendo el CDT')} label="Leyendo las capturas del banco…"
+                  <ReadingOverlay title={tr('Leyendo el CDT')} label="Leyendo las capturas del banco…"
                                   onCancel={() => { readId.current++; setAiState('idle'); }} />
                 )}
                 {(
                 <button type="button"
                         onClick={() => (getAiKey() ? shotsRef.current?.click() : setAiState('no-key'))}
-                        className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-60 ${isTechTheme ? 'rounded-none border-accent/40 text-accent uppercase text-xs' : 'rounded-xl border-accent/40 text-accent bg-accent/5 hover:bg-accent/10'}`}>
+                        className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold border transition-all active:scale-[0.98] disabled:opacity-60 rounded-xl border-accent/40 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-clear t-up t-xs`}>
                   <Camera className="w-4 h-4" />
                   {tr('Llenar desde capturas del banco')}
                 </button>
                 )}
                 {aiState === 'loan' && (
-                  <div className={`mt-2 p-3 border border-amber-400/40 bg-amber-400/10 space-y-2 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                  <div className={`mt-2 p-3 border border-amber-400/40 bg-amber-400/10 space-y-2 rounded-xl t-sq`}>
                     <p className="text-xs text-amber-300 leading-snug normal-case">{aiMsg}</p>
                     <button type="button"
                             onClick={() => { const files = lastShots.current; onClose(); setTimeout(() => window.dispatchEvent(new CustomEvent('flowi-open-debt', { detail: { files } })), 80); }}
-                            className={`w-full py-2.5 text-sm font-bold bg-amber-400 text-amber-950 ${isTechTheme ? 'rounded-none uppercase text-xs' : 'rounded-lg'}`}>
+                            className={`w-full py-2.5 text-sm font-bold bg-amber-400 text-amber-950 rounded-lg t-sq t-up t-xs`}>
                       Registrarlo como deuda (crédito)
                     </button>
                   </div>
@@ -327,7 +317,7 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
               <div>
                 <label htmlFor="inv-amount" className={labelClass}>{tr('Monto invertido')}</label>
                 <CalcAmountInput id="inv-amount" placeholder="$ 0" value={amount} label={tr('Monto invertido')}
-                       onType={(raw) => setAmount(formatAmountInput(raw))} onValue={(n) => setAmount(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} isTech={isTechTheme} className={`${inputClass} font-bold`} required />
+                       onType={(raw) => setAmount(formatAmountInput(raw))} onValue={(n) => setAmount(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className={`${inputClass} font-bold`} required />
               </div>
               <div>
                 <label htmlFor="inv-rate" className={labelClass}>{tr('Tasa E.A. (%)')}</label>
@@ -356,7 +346,7 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
             </div>
 
             {amountN > 0 && rateN > 0 && days > 0 && (
-              <div className={`p-3 text-xs text-text-secondary bg-accent/5 border border-accent/20 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+              <div className={`p-3 text-xs text-text-secondary bg-accent/5 border border-accent/20 rounded-xl t-sq`}>
                 {days} días a {rate}% E.A.: unos <b className="text-text-primary">{fmt(preview)}</b> de intereses antes de retención.
               </div>
             )}
@@ -387,7 +377,7 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
             <div>
                   <label htmlFor="inv-bank-interest" className={labelClass}>{tr('Intereses del periodo según el banco (opcional)')}</label>
                   <CalcAmountInput id="inv-bank-interest" placeholder="$ 0" value={bankInterest} label={tr('Intereses según el banco')}
-                         onType={(raw) => setBankInterest(formatAmountInput(raw))} onValue={(n) => setBankInterest(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} isTech={isTechTheme} className={inputClass} />
+                         onType={(raw) => setBankInterest(formatAmountInput(raw))} onValue={(n) => setBankInterest(n ? formatAmountInput(Math.round(n)) : '')} toNum={parseAmountInput} className={inputClass} />
                   <p className={hint}>{tr('Si el banco te muestra la cifra exacta, ponla aquí y uso esa en vez del cálculo.')}</p>
                 </div>
 
@@ -422,21 +412,19 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
 
             {investment && onDelete && (
               <button type="button" onClick={() => onDelete(investment)}
-                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 rounded-xl t-sq t-up`}>
                 <Trash2 className="w-4 h-4" /> {tr('Eliminar CDT')}
               </button>
             )}
           </div>
 
-          <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
+          <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>
             <button type="submit" disabled={!canSave}
-                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : 'rounded-xl bg-accent text-white hover:bg-accent/90'}`}>
+                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-accent text-white hover:bg-accent/90 t-cta t-widest`}>
               {loading ? tr('Guardando...') : renewing ? tr('Renovar') : investment ? tr('Guardar cambios') : tr('Guardar CDT')}
             </button>
           </div>
         </form>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }

@@ -3,7 +3,6 @@ import { DateInput } from '@/components/ui/DateTimePicker';
 import { currentLocale, tr, lazyT } from '@/lib/i18n';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useThemeKind } from '@/components/ui';
 import { X, Landmark, HandCoins, Handshake, Camera } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { addDebt, updateDebt, deleteDebt, addExpense, calculateDebtInterest, estimateInstallment, nextDebtPaymentDate, Debt } from '@/lib/firestore';
@@ -87,7 +86,6 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
   const [aiMsg, setAiMsg] = useState('');
   const readId = useRef(0); // al cancelar la lectura, la respuesta que llegue después se ignora
 
-  const { isTech: isTechTheme } = useThemeKind(); // solo para DictateButton (lo trabaja la sesión de voz)
 
   const isReadOnly = debtToEdit?.status === 'paid';
   // Deuda existente: lo de todos los días (resumen y abono) arriba; editar los datos, plegado
@@ -511,7 +509,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
 
           {/* Dictar la deuda completa */}
           {!debtToEdit && !isReadOnly && (
-            <div data-tour="debt-voice"><DictateButton isTech={isTechTheme} onText={applySpeech} label={tr('Dictar la deuda')}
+            <div data-tour="debt-voice"><DictateButton onText={applySpeech} label={tr('Dictar la deuda')}
                            example={kind === 'banco' ? tr('"Crediágil de 700 mil al 28,17 a 60 meses, pago los 15, desembolso el 5 de noviembre"')
                              : kind === 'preste' ? tr('"Le presté 500 mil a Claudia al 2 % mensual"') : tr('"Mi hermana me prestó un millón ayer"')} /></div>
           )}

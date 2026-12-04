@@ -153,9 +153,9 @@ autorización del dueño.
     nueva `t-nolight`), `MonthStats`/`WeeklyMap` (las gráficas reciben `var(--chart-…)`; `isTech` solo decide si las
     barras son rectas), `WelcomeTour` y `servicios/resumen` (ya no pasa `isTech`). `TransactionList` usa
     `useThemeKind()` porque su fila de Cyber/Kilo es otro diseño (se rehace en el paso 2).
-  - Faltan, esperando a otras sesiones: `Header`,
-    `ranking`, `ManageUsersModal`, voz (`VoiceAssistantModal`, `DictateButton`, `AiAssistantSettings`) e inversiones
-    (`servicios/inversiones`, `InvestmentFormModal`, `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
-    `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
+  - Lote 26 listo (2026-12-04, ya sin otras sesiones trabajando): inversiones (`servicios/inversiones`, `InvestmentFormModal`,
+    `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`) y `DictateButton`, sin ramas de tema y con sus
+    ventanas sobre `Sheet`. Clases nuevas: `t-low` (minúsculas dentro de algo en mayúsculas) y `t-em` (botón verde de contorno).
+  - Faltan: `Header`, `ranking`, `ManageUsersModal` y voz (`VoiceAssistantModal`, `AiAssistantSettings`).
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.
