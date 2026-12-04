@@ -141,9 +141,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   // "Otra foto" sobre un recibo ya leído no gasta otro recibo (hasta 3 veces por apertura)
   const retakeNextRef = useRef(false);
   const freeRetakesRef = useRef(0);
-  // El recibo leído se cuenta en el límite del día solo cuando se GUARDA: si se cierra sin guardar
-  // (por error, o porque leyó mal), se puede volver a leer sin gastar otro
-  const receiptToCountRef = useRef(false);
   // Corregir por voz la transacción en pantalla
   const correctingRef = useRef(false);
   const [correcting, setCorrecting] = useState<'idle' | 'listening' | 'ai'>('idle');
@@ -196,10 +193,12 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
       setReadKind(read.results.length > 1 || read.result.rawText === 'Movimientos del banco' ? 'movimientos' : 'recibo');
       setParsedResults(items);
       setReceiptStatus('done');
+      // El recibo cuenta en el límite del día apenas la IA lo lee bien (se guarde o no). No cuentan
+      // las lecturas que fallan (cámaras malas, poca luz) ni "Otra foto" (hasta 3 por apertura).
       if (free) freeRetakesRef.current++;
-      receiptToCountRef.current = true;
-      // Cuántos le quedarán hoy si guarda este
-      setReceiptsLeft(isPremium(me.p) ? null : Math.max(0, limit - used - 1));
+      else if (me.uid) updateUserProfile(me.uid, { receiptUsage: { day: dayKeyNow(), count: used + 1 } }).catch(() => {});
+      const nowUsed = free ? used : used + 1;
+      setReceiptsLeft(isPremium(me.p) ? null : Math.max(0, limit - nowUsed));
       return;
     }
     setReceiptStatus(read.reason === 'no-key' ? 'no-key' : 'error');
@@ -905,13 +904,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         }
       }
 
-      // Ahora sí cuenta el recibo leído (una vez, aunque traiga varios movimientos)
-      if (receiptToCountRef.current) {
-        receiptToCountRef.current = false;
-        const me = await freshProfile();
-        if (me.uid) updateUserProfile(me.uid, { receiptUsage: { day: dayKeyNow(), count: receiptsUsed(me.p) + 1 } }).catch(() => {});
-      }
-
       // Determinar animación de confeti + tarjeta 3D holográfica
       const isReminder = parsedResults.some(r => 'kind' in r && r.kind === 'command' && r.action === 'create_reminder');
       const isNote = parsedResults.some(r => 'kind' in r && r.kind === 'command' && r.action === 'create_note');
@@ -1216,8 +1208,8 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                     ? (parsedResults.length === 1 ? tr('Leí 1 movimiento de tu banco. Revisa y borra los que no quieras; la foto no se guarda.') : tr('Leí {n} movimientos de tu banco. Revisa y borra los que no quieras; la foto no se guarda.', { n: parsedResults.length }))
                     : tr('Leído del recibo con IA. Revisa el valor antes de guardar; la foto no se guarda.')}
                   {receiptsLeft !== null && (receiptsLeft === 0
-                    ? tr(' Al guardarlo usas tu último recibo de hoy; si cierras sin guardar, no se cuenta.')
-                    : (receiptsLeft === 1 ? tr(' Al guardarlo te queda 1 recibo hoy.') : tr(' Al guardarlo te quedan {n} recibos hoy.', { n: receiptsLeft })))}
+                    ? tr(' Este era tu último recibo de hoy; mañana se renuevan.')
+                    : (receiptsLeft === 1 ? tr(' Te queda 1 recibo hoy.') : tr(' Te quedan {n} recibos hoy.', { n: receiptsLeft })))}
                 </span>
               </p>
             )}
