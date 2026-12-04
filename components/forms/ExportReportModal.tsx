@@ -3,7 +3,6 @@ import { currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Download, Share2, FileSpreadsheet, FileText, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { Transaction, Debt } from '@/lib/firestore';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -18,8 +17,6 @@ interface Props {
 }
 
 export function ExportReportModal({ onClose, title, transactions = [], debts = [], filterType, filterValue }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
   
   const [format, setFormat] = useState<'excel' | 'pdf' | 'image' | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -539,23 +536,23 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
   };
 
   return createPortal(
-    <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+    <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 t-mono t-up`}>
+      <div className="absolute inset-0 t-scrim" onClick={onClose} aria-hidden="true" />
       <div 
-        className={`w-full max-w-md relative z-10 animate-fade-in-up overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
+        className={`w-full max-w-md relative z-10 animate-fade-in-up overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera */}
-        <div className={`p-5 border-b border-glass-border flex justify-between items-center ${isTechTheme ? 'bg-black' : 'bg-gradient-to-r from-[var(--accent-glow)] to-transparent'}`}>
+        <div className={`p-5 border-b border-glass-border flex justify-between items-center bg-gradient-to-r from-[var(--accent-glow)] to-transparent t-noimg t-deep`}>
           <div>
-            <h3 className={`text-lg font-bold ${isTechTheme ? 'font-mono text-accent uppercase tracking-widest' : 'text-text-primary font-syne'}`}>
+            <h3 className={`text-lg font-bold t-widest t-title t-mono`}>
               {format ? 'Vista Previa del Reporte' : 'Exportar Reporte'}
             </h3>
-            <p className={`text-xs mt-0.5 ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-secondary'}`}>
+            <p className={`text-xs mt-0.5 text-text-secondary t-mono t-muted`}>
               {format ? 'Revisa la estructura antes de exportar' : 'Elige el formato de tu preferencia'}
             </p>
           </div>
-          <button onClick={onClose} className={`transition-colors ${isTechTheme ? 'text-accent hover:text-accent/70' : 'text-text-secondary hover:text-text-primary'}`}>
+          <button onClick={onClose} className={`transition-colors text-text-secondary hover:text-text-primary t-acc`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -567,39 +564,39 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
             <div className="grid grid-cols-1 gap-3">
               <button 
                 onClick={() => handleSelectFormat('pdf')}
-                className={`flex items-center gap-4 p-4 text-left border transition-all ${isTechTheme ? 'border-accent/20 bg-accent/5 hover:bg-accent/10 rounded-none' : 'border-glass-border bg-glass hover:bg-glass-hover rounded-2xl'}`}
+                className={`flex items-center gap-4 p-4 text-left border transition-all border-glass-border bg-glass hover:bg-glass-hover rounded-2xl t-soft`}
               >
                 <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5 text-red-400" />
                 </div>
                 <div>
-                  <h4 className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent' : 'text-text-primary'}`}>{tr('Documento PDF (.pdf)')}</h4>
+                  <h4 className={`text-sm font-bold t-hi t-mono`}>{tr('Documento PDF (.pdf)')}</h4>
                   <p className="text-xs text-text-muted mt-0.5">{tr('Reporte formal limpio con tablas ordenadas listo para imprimir.')}</p>
                 </div>
               </button>
 
               <button 
                 onClick={() => handleSelectFormat('excel')}
-                className={`flex items-center gap-4 p-4 text-left border transition-all ${isTechTheme ? 'border-accent/20 bg-accent/5 hover:bg-accent/10 rounded-none' : 'border-glass-border bg-glass hover:bg-glass-hover rounded-2xl'}`}
+                className={`flex items-center gap-4 p-4 text-left border transition-all border-glass-border bg-glass hover:bg-glass-hover rounded-2xl t-soft`}
               >
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
                   <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
-                  <h4 className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent' : 'text-text-primary'}`}>{tr('Hoja de Cálculo (.csv)')}</h4>
+                  <h4 className={`text-sm font-bold t-hi t-mono`}>{tr('Hoja de Cálculo (.csv)')}</h4>
                   <p className="text-xs text-text-muted mt-0.5">{tr('Ideal para importar y analizar en Excel o Google Sheets.')}</p>
                 </div>
               </button>
 
               <button 
                 onClick={() => handleSelectFormat('image')}
-                className={`flex items-center gap-4 p-4 text-left border transition-all ${isTechTheme ? 'border-accent/20 bg-accent/5 hover:bg-accent/10 rounded-none' : 'border-glass-border bg-glass hover:bg-glass-hover rounded-2xl'}`}
+                className={`flex items-center gap-4 p-4 text-left border transition-all border-glass-border bg-glass hover:bg-glass-hover rounded-2xl t-soft`}
               >
                 <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0">
                   <ImageIcon className="w-5 h-5 text-blue-400" />
                 </div>
                 <div>
-                  <h4 className={`text-sm font-bold ${isTechTheme ? 'font-mono text-accent' : 'text-text-primary'}`}>{tr('Captura de Imagen (.png)')}</h4>
+                  <h4 className={`text-sm font-bold t-hi t-mono`}>{tr('Captura de Imagen (.png)')}</h4>
                   <p className="text-xs text-text-muted mt-0.5">{tr('Ficha ejecutiva visual ideal para compartir por redes sociales.')}</p>
                 </div>
               </button>
@@ -608,7 +605,7 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
             // Estado de Carga
             <div className="py-12 flex flex-col items-center justify-center gap-3">
               <Loader2 className="w-8 h-8 text-accent animate-spin" />
-              <p className={`text-sm ${isTechTheme ? 'font-mono text-accent' : 'text-text-secondary'}`}>{tr('Generando reporte...')}</p>
+              <p className={`text-sm t-hi2 t-mono`}>{tr('Generando reporte...')}</p>
             </div>
           ) : (
             // Pantalla 2: Previsualización del Reporte
@@ -716,20 +713,20 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
               <div className="flex gap-3">
                 <button
                   onClick={() => setFormat(null)}
-                  className={`flex-1 py-3 text-xs font-bold transition-all border ${isTechTheme ? 'border-accent/30 hover:border-accent text-accent rounded-none' : 'border-white/10 hover:bg-white/5 text-text-secondary rounded-xl'}`}
+                  className={`flex-1 py-3 text-xs font-bold transition-all border border-glass-border hover:bg-glass text-text-secondary rounded-xl t-sq t-line-30 t-acc`}
                 >
                   Volver
                 </button>
                 <button
                   onClick={handleShare}
-                  className={`py-3 px-4 text-xs font-bold transition-all border flex items-center justify-center gap-2 ${isTechTheme ? 'border-accent/30 hover:border-accent text-accent rounded-none' : 'border-white/10 hover:bg-white/5 text-text-secondary rounded-xl'}`}
+                  className={`py-3 px-4 text-xs font-bold transition-all border flex items-center justify-center gap-2 border-glass-border hover:bg-glass text-text-secondary rounded-xl t-sq t-line-30 t-acc`}
                   title={tr('Compartir Reporte')}
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
                 <button
                   onClick={format === 'excel' ? exportToCSV : format === 'pdf' ? exportToPDF : exportToImage}
-                  className={`flex-[2] py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 ${isTechTheme ? 'bg-accent/20 border border-accent text-accent hover:bg-accent hover:text-black rounded-none font-mono uppercase' : 'bg-gradient-to-r from-accent to-accent-dim text-white rounded-xl hover:opacity-90'}`}
+                  className={`flex-[2] py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-accent to-accent-dim text-white rounded-xl hover:opacity-90 t-sq t-tint t-edge t-acc t-mono t-up`}
                 >
                   <Download className="w-4 h-4" />
                   {tr('Descargar')}

@@ -134,8 +134,10 @@ autorización del dueño.
     Cyber/Kilo es otro diseño: queda para el final).
   - Lote 22 listo: `servicios/presupuestos` (el borde de la torta sigue con `isTech`: recharts) y `ProfileModal`,
     los dos sin blancos/negros fijos.
-  - Faltan (revisado el 2026-12-03): `ReminderFormModal`, `ExportReportModal`,
-    `QuickActionsSheet`, `ManageBudgetModal`, `ServiceGrid`, `SplashScreen`, `BalanceCard`, `MonthStats`, `WelcomeTour`,
+  - Lote 23 listo: `ReminderFormModal` (se quitaron `ToggleSwitch` y `neonClass`, que no se usaban),
+    `ExportReportModal` (el reporte impreso mantiene sus colores: es un documento, no una pantalla) y
+    `QuickActionsSheet` (clases nuevas `t-scrim-soft`, `t-hide`).
+  - Faltan (revisado el 2026-12-03): `ManageBudgetModal`, `ServiceGrid`, `SplashScreen`, `BalanceCard`, `MonthStats`, `WelcomeTour`,
     `ConfirmDialog` y `NotificationDialog` (paso 2), `TransactionList`. Esperando a otras sesiones: `Header`,
     `ranking`, `ManageUsersModal`, voz (`VoiceAssistantModal`, `DictateButton`, `AiAssistantSettings`) e inversiones
     (`servicios/inversiones`, `InvestmentFormModal`, `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
