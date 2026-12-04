@@ -2,10 +2,10 @@
 import { pickAppVoice, appSpeechLang, appSpeechLocale } from '@/lib/voiceParser';
 import { tr, lazyT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Volume2, VolumeX, X } from 'lucide-react';
 import { startOpenRouterConnect } from '@/lib/aiAssist';
 import { speechText } from '@/lib/speech';
+import { Sheet } from '@/components/ui';
 
 // Paso a paso (con voz del navegador, sin costo) para conectar la IA gratuita de OpenRouter.
 // Lo importante: OpenRouter puede pedir una tarjeta al crear la cuenta; no hace falta, se omite.
@@ -74,12 +74,9 @@ export function AiConnectGuide({ onClose }: { onClose: () => void }) {
     startOpenRouterConnect();
   };
 
-  if (typeof document === 'undefined') return null;
   const btn = 'rounded-xl text-sm t-sq t-mono t-up t-xs t-wide';
-  return createPortal(
-    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-4 t-mono`}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-      <div className={`relative w-full max-w-sm p-5 animate-fade-in-up glass-dropdown rounded-3xl t-sq t-dialog`}>
+  return (
+    <Sheet variant="dialog" onClose={onClose} z={120}>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] uppercase tracking-wider text-text-muted">Paso {i + 1} de {STEPS.length}</span>
           <div className="flex items-center gap-1">
@@ -123,8 +120,6 @@ export function AiConnectGuide({ onClose }: { onClose: () => void }) {
             </button>
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }

@@ -74,7 +74,7 @@ autorización del dueño.
   `AlertDialog` (ventana de aviso: ícono, etiqueta, título, mensaje y botones; `tone` danger/accent/warning) y `useThemeKind()`.
   `Sheet` acepta `backdrop="theme"` para poner detrás las partículas del tema (`ModalBackdrop`).
   Migradas: `InvestmentKindSheet`, `ConfirmDialog` y `NotificationDialog` (las dos sobre `AlertDialog`; en Cyber/Kilo
-  solo cambian sus textos «[ EXEC // … ]»), `PhotoSourceSheet`, `MoneyInfoModal`, `BalanceInfoModal`, `BankPickerSheet` y `GoalMovementSheet` (sobre `Sheet`).
+  solo cambian sus textos «[ EXEC // … ]»), `PhotoSourceSheet`, `MoneyInfoModal`, `BalanceInfoModal`, `BankPickerSheet`, `GoalMovementSheet`, `GoalFormModal`, `SupportModal` y `AiConnectGuide` (sobre `Sheet`).
   `Sheet` también acepta `dragClose` (cerrar arrastrando) y la clase `ui-bare` (sin relleno, para encabezado + cuerpo + pie propios).
   Faltan las demás ventanas y botones.
 - [~] Temas solo por variables (quitar las ramas `theme === …` / `isTech ? … : …` de las pantallas).
