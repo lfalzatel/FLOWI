@@ -80,12 +80,13 @@ export function FriendCelebration() {
          onClick={() => setFriend(null)} role="dialog" aria-label={tr('Ahora eres amigo de {a}', { a: first })}>
       <div className="flex flex-col items-center gap-5 px-6 text-center">
         <div className="relative flex items-center justify-center h-28 w-72">
-          {/* Las dos fotos llegan desde los lados y se juntan */}
+          {/* Las dos fotos llegan desde los lados y se juntan. overflow-hidden: en temas con fotos cuadradas (Terminal)
+              la foto se salía del anillo redondo; aquí siempre queda recortada en círculo */}
           <div className="absolute transition-all duration-[650ms] ease-out" style={{ transform: `translateX(${met ? -34 : -140}px)`, opacity: met ? 1 : 0.6 }}>
-            <div className="rounded-full ring-4 ring-cyan-400/70 shadow-[0_0_30px_rgba(34,211,238,0.6)]"><Avatar p={me} size={84} /></div>
+            <div className="rounded-full overflow-hidden ring-4 ring-cyan-400/70 shadow-[0_0_30px_rgba(34,211,238,0.6)]"><Avatar p={me} size={84} /></div>
           </div>
           <div className="absolute transition-all duration-[650ms] ease-out" style={{ transform: `translateX(${met ? 34 : 140}px)`, opacity: met ? 1 : 0.6 }}>
-            <div className="rounded-full ring-4 ring-emerald-400/70 shadow-[0_0_30px_rgba(16,185,129,0.6)]"><Avatar p={friend} size={84} /></div>
+            <div className="rounded-full overflow-hidden ring-4 ring-emerald-400/70 shadow-[0_0_30px_rgba(16,185,129,0.6)]"><Avatar p={friend} size={84} /></div>
           </div>
           <span className={`absolute text-4xl transition-all duration-300 ${met ? 'scale-125 opacity-100' : 'scale-0 opacity-0'}`} style={{ transitionDelay: met ? '80ms' : '0ms' }}>🤝</span>
         </div>
