@@ -11,10 +11,9 @@ import Link from 'next/link';
 import { FriendActions } from '@/components/friends/FriendActions';
 import { getPublicProfile } from '@/lib/friends';
 import Image from 'next/image';
-import { useTheme } from '@/components/ThemeProvider';
+import { Sheet, useThemeKind } from '@/components/ui';
 import { updateUserProfile } from '@/lib/firestore';
 import { loadAdminUsers, peekAdminUsers, type AdminUser } from '@/lib/adminUsers';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 // @usuario de cada persona (fl_profiles), para buscar y mostrarlo; se guarda mientras la app está abierta
 const handleCache = new Map<string, string>();
@@ -47,8 +46,7 @@ interface Props {
 }
 
 export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para el texto «>_ GESTION_USUARIOS»
   const [users, setUsers] = useState<AdminUser[]>(() => peekAdminUsers()?.users || []);
   const [fromAuth, setFromAuth] = useState(() => peekAdminUsers()?.fromAuth ?? true);
   const [loading, setLoading] = useState(() => !peekAdminUsers());
@@ -179,30 +177,25 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
   };
 
   return (
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono uppercase text-sm' : ''}`}>
-      <ModalBackdrop onClick={onClose} />
-      <div 
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[95vh] flex flex-col overflow-hidden glass-dropdown ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-3xl'}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet variant="dialog" backdrop="theme" onClose={onClose} z={100} className="ui-bare max-w-md max-h-[95vh] t-up">
         {/* Encabezado fijo (solo se desplaza la lista de abajo): flecha para volver (a Configuración o a la
             lista), título y, en la lista, el buscador. Sin fondo propio: es el mismo vidrio de la ventana,
             separado por una línea, como en Mis Categorías */}
-        <div className={`shrink-0 px-4 pt-4 pb-3 space-y-3 border-b ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}>
+        <div className={`shrink-0 px-4 pt-4 pb-3 space-y-3 border-b border-glass-border t-line-30`}>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => { if (selectedUser) setSelectedUser(null); else onClose(); }}
               aria-label={selectedUser ? tr('Volver a la lista') : tr('Volver')}
-              className={`w-9 h-9 shrink-0 flex items-center justify-center border transition-colors ${isTechTheme ? 'rounded-none border-accent/40 text-accent' : 'rounded-full border-glass-border bg-glass text-text-primary hover:bg-glass-hover'}`}
+              className={`w-9 h-9 shrink-0 flex items-center justify-center border transition-colors rounded-full border-glass-border bg-glass text-text-primary hover:bg-glass-hover t-sq t-line-40 t-acc t-clear`}
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <h2 className={`truncate ${isTechTheme ? 'font-mono font-bold text-accent uppercase tracking-widest text-base' : 'font-syne font-bold text-text-primary text-lg'}`}>
+              <h2 className={`truncate ui-title t-widest`}>
                 {isTechTheme ? '>_ GESTION_USUARIOS' : tr('Gestión de Usuarios')}
               </h2>
-              <p className={`text-xs truncate ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>
+              <p className={`text-xs truncate text-text-muted t-muted`}>
                 {selectedUser ? tr('Detalle del usuario') : tr('Administra el acceso y roles')}
               </p>
             </div>
@@ -213,7 +206,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
                      placeholder={tr('Buscar por nombre, correo o @usuario')} aria-label={tr('Buscar usuario')}
-                     className={`w-full bg-glass border py-2 pl-9 pr-9 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTechTheme ? 'border-accent/30 rounded-none font-mono normal-case' : 'border-glass-border rounded-xl'}`} />
+                     className={`w-full bg-glass border py-2 pl-9 pr-9 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent border-glass-border rounded-xl t-sq t-line-30 t-low`} />
               {query && (
                 <button type="button" onClick={() => setQuery('')} aria-label={tr('Borrar búsqueda')}
                         className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-primary">
@@ -248,7 +241,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                   const guests = users.filter(u => u.isGuest).length;
                   const accounts = users.length - guests;
                   return (
-                    <div className={`p-3 text-xs ${isTechTheme ? 'border border-accent/20 rounded-none font-mono' : 'bg-glass border border-glass-border rounded-xl'}`}>
+                    <div className={`p-3 text-xs bg-glass border border-glass-border rounded-xl t-sq t-line t-clear`}>
                       <p className="font-semibold text-text-primary mb-1.5">
                         {accounts} {accounts === 1 ? tr('cuenta') : tr('cuentas')} · {guests} {guests === 1 ? tr('invitado') : tr('invitados')}
                       </p>
@@ -287,9 +280,9 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                     <button 
                       key={u.id} 
                       onClick={() => handleSelectUser(u)}
-                      className={`w-full text-left ${isTechTheme ? 'bg-black border border-accent/20 rounded-none hover:bg-accent/10' : 'bg-glass rounded-xl border border-glass-border hover:bg-glass-hover'} p-3 flex items-center gap-3 transition-colors`}
+                      className={`w-full text-left bg-glass rounded-xl border border-glass-border hover:bg-glass-hover t-sq t-line t-off p-3 flex items-center gap-3 transition-colors`}
                     >
-                      <div className={`relative w-10 h-10 overflow-hidden flex-shrink-0 flex items-center justify-center font-bold text-sm ${isTechTheme ? 'rounded-none border border-accent/30' : 'rounded-full'} ${!u.photoURL ? avatarColorClass : ''}`}>
+                      <div className={`relative w-10 h-10 overflow-hidden flex-shrink-0 flex items-center justify-center font-bold text-sm rounded-full t-sq t-frame ${!u.photoURL ? avatarColorClass : ''}`}>
                         {u.photoURL ? (
                           <Image src={u.photoURL} alt={displayName} fill className="object-cover" />
                         ) : (
@@ -298,20 +291,20 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                       </div>
                       
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-semibold truncate ${isTechTheme ? 'font-mono text-white' : 'text-text-primary'}`}>{displayName}</p>
-                        <p className={`text-[10px] truncate ${isTechTheme ? 'font-mono text-accent/50' : 'text-text-muted'}`}>{u.isGuest ? tr('Sin cuenta de Google') : <>{handles[u.id] ? <span className="text-accent">@{handles[u.id]} · </span> : null}{u.email}</>}</p>
+                        <p className={`text-sm font-semibold truncate text-text-primary t-bright`}>{displayName}</p>
+                        <p className={`text-[10px] truncate text-text-muted t-muted`}>{u.isGuest ? tr('Sin cuenta de Google') : <>{handles[u.id] ? <span className="text-accent">@{handles[u.id]} · </span> : null}{u.email}</>}</p>
                         {(u.activeDays ?? 0) > 0 && (
-                          <p className={`text-[10px] ${isTechTheme ? 'font-mono text-accent' : 'text-accent'}`}>📅 {u.activeDays} {u.activeDays === 1 ? 'día' : 'días'} de uso{typeof u.txCount === 'number' ? ` · ${u.txCount} registros` : ''}{u.lastActiveDay ? ` · último: ${new Date(u.lastActiveDay + 'T12:00:00').toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}` : ''}</p>
+                          <p className={`text-[10px] text-accent`}>📅 {u.activeDays} {u.activeDays === 1 ? 'día' : 'días'} de uso{typeof u.txCount === 'number' ? ` · ${u.txCount} registros` : ''}{u.lastActiveDay ? ` · último: ${new Date(u.lastActiveDay + 'T12:00:00').toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}` : ''}</p>
                         )}
                       </div>
 
                       <div className="flex-shrink-0">
                         {u.isGuest ? (
-                          <span className={`text-[10px] px-2 py-1 uppercase tracking-widest ${isTechTheme ? 'font-mono border border-amber-400/40 text-amber-300' : 'border border-amber-400/40 text-amber-500 rounded-lg'}`}>{tr('Invitado')}</span>
+                          <span className={`text-[10px] px-2 py-1 uppercase tracking-widest border border-amber-400/40 text-amber-500 rounded-lg t-sq`}>{tr('Invitado')}</span>
                         ) : u.email === currentUserEmail ? (
-                          <span className={`text-[10px] px-2 py-1 uppercase tracking-widest font-bold ${isTechTheme ? 'font-mono text-black bg-accent rounded-none' : 'rounded-full bg-accent text-black'}`}>{tr('Tú')}</span>
+                          <span className={`text-[10px] px-2 py-1 uppercase tracking-widest font-bold rounded-full bg-accent text-black t-sq`}>{tr('Tú')}</span>
                         ) : (
-                          <span className={`text-[10px] px-2 py-1 uppercase tracking-widest ${isTechTheme ? 'font-mono border border-accent/30 text-accent' : 'bg-glass border border-glass-border text-text-primary rounded-lg'}`}>
+                          <span className={`text-[10px] px-2 py-1 uppercase tracking-widest bg-glass border border-glass-border text-text-primary rounded-lg t-sq t-clear t-line-30 t-acc`}>
                             {u.role === 'admin' ? 'ADMIN' : 'USUARIO'}
                           </span>
                         )}
@@ -329,12 +322,12 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
               const initials = displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
               const colors = ['bg-[#FF5B5B]/20 text-[#FF5B5B]', 'bg-[#F5A623]/20 text-[#F5A623]', 'bg-[#A855F7]/20 text-[#A855F7]', 'bg-[#00E5A0]/20 text-[#00E5A0]', 'bg-[#3B82F6]/20 text-[#3B82F6]', 'bg-[#EC4899]/20 text-[#EC4899]'];
               const avatarColorClass = colors[displayName.length % colors.length];
-              const box = `p-3 ${isTechTheme ? 'border border-accent/20 bg-accent/5' : 'bg-glass rounded-2xl border border-glass-border'}`;
-              const lbl = `text-[10px] uppercase tracking-wider ${isTechTheme ? 'font-mono text-white/50' : 'text-text-muted'}`;
-              const val = `text-sm font-semibold ${isTechTheme ? 'font-mono' : ''}`;
+              const box = `p-3 bg-glass rounded-2xl border border-glass-border t-soft`;
+              const lbl = `text-[10px] uppercase tracking-wider text-text-muted`;
+              const val = `text-sm font-semibold`;
               const isMe = selectedUser.email === currentUserEmail;
               const isAdmin = selectedUser.role === 'admin';
-              const roleChip = (on: boolean) => `px-3 py-1.5 text-xs font-semibold border transition-all active:scale-95 disabled:opacity-50 ${isTechTheme ? 'rounded-none font-mono uppercase' : 'rounded-xl'} ${
+              const roleChip = (on: boolean) => `px-3 py-1.5 text-xs font-semibold border transition-all active:scale-95 disabled:opacity-50 rounded-xl t-sq ${
                 on ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary'}`;
               const fmtDay = (d?: Date | null) => d ? d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
               const last = userStats.lastTx ?? (selectedUser.lastTxDay ? new Date(selectedUser.lastTxDay + 'T12:00:00') : null);
@@ -344,21 +337,21 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                 <div className="space-y-3">
                   {/* Encabezado compacto: volver, foto, nombre y datos en una fila */}
                   <div className="flex items-center gap-3">
-                    <div className={`relative w-12 h-12 shrink-0 overflow-hidden flex items-center justify-center font-bold ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-full'} ${!selectedUser.photoURL ? avatarColorClass : ''}`}>
+                    <div className={`relative w-12 h-12 shrink-0 overflow-hidden flex items-center justify-center font-bold rounded-full t-sq t-dialog ${!selectedUser.photoURL ? avatarColorClass : ''}`}>
                       {selectedUser.photoURL ? <Image src={selectedUser.photoURL} alt={displayName} fill className="object-cover" /> : <span>{initials}</span>}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className={`text-sm font-semibold truncate ${isTechTheme ? 'font-mono text-white' : 'text-text-primary'}`}>{displayName}</h3>
-                      <p className={`text-[11px] truncate ${isTechTheme ? 'font-mono text-accent/70' : 'text-text-muted'}`}>{selectedUser.email}</p>
+                      <h3 className={`text-sm font-semibold truncate text-text-primary t-bright`}>{displayName}</h3>
+                      <p className={`text-[11px] truncate text-text-muted t-muted`}>{selectedUser.email}</p>
                       {selectedUser.phone && <p className="text-[10px] text-text-muted">{selectedUser.phone}</p>}
                     </div>
                   </div>
 
-                  {!selectedUser.isGuest && !selectedUser.noProfile && <FriendActions uid={selectedUser.id} isTech={isTechTheme} />}
+                  {!selectedUser.isGuest && !selectedUser.noProfile && <FriendActions uid={selectedUser.id} />}
                   {/* Soporte FLOWI: el administrador le escribe aunque no sean amigos (le llega como "Soporte FLOWI") */}
                   {!selectedUser.isGuest && !isMe && (
                     <Link href={`/amigos/chat?u=${selectedUser.id}`} onClick={onClose}
-                          className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border border-glass-border bg-glass text-text-primary hover:bg-glass-hover ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                          className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border border-glass-border bg-glass text-text-primary hover:bg-glass-hover rounded-xl t-sq`}>
                       <LifeBuoy className="w-4 h-4 text-accent" />{tr('Escribir como Soporte FLOWI')}
                     </Link>
                   )}
@@ -369,7 +362,7 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
                     {selectedUser.noProfile ? (
                       <span className="text-[11px] text-text-muted text-right leading-snug">{tr('Aún no tiene perfil en FLOWI (no ha terminado de entrar).')}</span>
                     ) : isMe ? (
-                      <span className={`text-xs px-2 py-1 uppercase tracking-widest font-bold ${isTechTheme ? 'font-mono text-black bg-accent rounded-none' : 'rounded-full bg-accent text-black'}`}>{tr('Tú (Administrador)')}</span>
+                      <span className={`text-xs px-2 py-1 uppercase tracking-widest font-bold rounded-full bg-accent text-black t-sq`}>{tr('Tú (Administrador)')}</span>
                     ) : (
                       <div className="flex gap-1.5">
                         <button type="button" disabled={savingId === selectedUser.id || !isAdmin} onClick={() => handleChangeRole(selectedUser.id!, 'Usuario')} className={roleChip(!isAdmin)}>{tr('Usuario')}</button>
@@ -417,7 +410,6 @@ export function ManageUsersModal({ onClose, currentUserEmail }: Props) {
           </>
         )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
