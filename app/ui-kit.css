@@ -27,6 +27,7 @@
 /* Anchos más grandes de ventana: ui-lg (historiales, listas) y ui-wide (ventanas con muchas opciones) */
 .ui-dialog.ui-lg { max-width: 32rem; }
 .ui-dialog.ui-wide { max-width: 48rem; }
+.ui-dialog.ui-xl { max-width: 64rem; }
 /* Ventana sin relleno, en columna: encabezado + cuerpo que se desplaza + pie (cada parte pone su relleno) */
 .ui-dialog.ui-bare, .ui-sheet.ui-bare { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 

@@ -1,5 +1,5 @@
 'use client';
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { tr } from '@/lib/i18n';
@@ -13,7 +13,10 @@ import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 //  backdrop="theme" → detrás, las partículas y ondas del tema (ModalBackdrop) en vez del velo oscuro
 //  dragClose        → permite cerrar arrastrando hacia abajo (por defecto solo en variant="sheet")
 //  className="ui-bare" → sin relleno y en columna, para ventanas con encabezado, cuerpo y pie propios
-//  className="ui-lg" / "ui-wide" → ventana más ancha (32rem / 48rem)
+//  className="ui-lg" / "ui-wide" / "ui-xl" → ventana más ancha (32rem / 48rem / 64rem)
+// Ventanas abiertas, en orden (la última es la de encima)
+const openSheets: symbol[] = [];
+
 export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', showClose = false, z = 100, className = '', backdrop = 'plain', dragClose }: {
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -26,11 +29,16 @@ export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', s
   backdrop?: 'plain' | 'theme';
   dragClose?: boolean;
 }) {
+  // Escape cierra solo la ventana de más arriba (si hay una encima de otra, no se cierran las dos)
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const id = Symbol('sheet');
+    openSheets.push(id);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openSheets[openSheets.length - 1] === id) closeRef.current(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => { window.removeEventListener('keydown', onKey); openSheets.splice(openSheets.indexOf(id), 1); };
+  }, []);
 
   if (typeof document === 'undefined') return null;
   const dialog = variant === 'dialog';
