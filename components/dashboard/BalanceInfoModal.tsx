@@ -2,16 +2,15 @@
 import { currentLocale, tr } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { CalendarCheck, ChevronRight, TrendingDown, X } from 'lucide-react';
+import { CalendarCheck, ChevronRight, TrendingDown } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { useDebts } from '@/hooks/useDebts';
 import { useDebtTotals } from '@/hooks/useDebtTotals';
 import { formatCurrency } from '@/lib/format';
 import { DailyBudget } from '@/lib/dailyBudget';
 
 import { MONEY_TEXT, MoneyTone } from '@/lib/moneyTone';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 type Props =
   | { kind: 'today'; today: DailyBudget; currency?: string; onClose: () => void }
   | { kind: 'debts'; balance: number; currency?: string; onClose: () => void };
@@ -25,15 +24,10 @@ export function BalanceInfoModal(props: Props) {
     return () => { document.documentElement.style.overflow = ''; };
   }, []);
 
-  if (typeof document === 'undefined') return null;
-
   const isToday = props.kind === 'today';
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto p-5 sm:p-6 glass-dropdown rounded-3xl t-sq t-dialog t-deep`}
-           onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 border-b border-glass-border mb-4">
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="max-w-md max-h-[88dvh] overflow-y-auto sm:p-6 t-deep">
+        <div className="flex items-center pr-8 pb-4 border-b border-glass-border mb-4">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isToday ? 'bg-accent/15 text-accent' : 'bg-[var(--yellow)]/15 text-[var(--yellow)]'}`}>
               {isToday ? <CalendarCheck className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
@@ -45,17 +39,12 @@ export function BalanceInfoModal(props: Props) {
               <p className="text-xs text-text-muted">{isToday ? 'Cómo se calcula tu cuota de hoy' : 'Lo que te falta por pagar'}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-2 rounded-xl text-text-muted hover:text-text-primary">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {props.kind === 'today'
           ? <TodayContent today={props.today} currency={props.currency} />
           : <DebtsContent balance={props.balance} currency={props.currency} onClose={onClose} />}
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
 
