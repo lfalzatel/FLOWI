@@ -81,7 +81,7 @@ autorización del dueño.
   las celebraciones y animaciones, `AppTour`, `LangMenu` y la calculadora de `CalcAmountInput`.
   `Sheet` también acepta `dragClose` (cerrar arrastrando) y la clase `ui-bare` (sin relleno, para encabezado + cuerpo + pie propios).
   Faltan las demás ventanas y botones.
-- [~] Temas solo por variables (quitar las ramas `theme === …` / `isTech ? … : …` de las pantallas).
+- [x] Temas solo por variables (quitar las ramas `theme === …` / `isTech ? … : …` de las pantallas).
   Cómo: las clases `t-*` de `app/ui-kit.css` (lista al final de ese archivo) deciden el estilo según el tema:
   `rounded-xl t-sq` (recto en Cyber/Kilo), `t-mono`, `t-syne`, `t-title`, `t-hi`, `t-muted`, `t-up`, `t-wide`,
   `t-line`/`t-line-30`/`t-line-15` (bordes), `glass-card t-panel`, `t-deep`, `t-frame`, `t-cta`, `t-on-accent`, `t-ink`.
@@ -159,6 +159,8 @@ autorización del dueño.
   - Lote 27 listo: `ranking` (tarjetas con `t-panel`) y `ManageUsersModal` (sobre `Sheet`; queda `useThemeKind` solo para «>_ GESTION_USUARIOS»).
   - Lote 28 listo: `Header` (colores del logo con `--logo-*`, clase nueva `t-tagline`; queda `useThemeKind` solo para «>_FLOWI»,
     «[ 01_INICIO ]» y «>_ título»).
-  - Faltan: voz (`VoiceAssistantModal`, `AiAssistantSettings`).
+  - Lote 29 listo: voz (`VoiceAssistantModal` y `AiAssistantSettings`); el selector de categoría del asistente usa `Sheet`.
+    La ventana principal del asistente se queda con su propio contenedor (fondo animado mientras lee la foto y aviso de éxito).
+  - Paso terminado: lo que queda con el tema en el código son textos de Cyber/Kilo («>_ …», «SALIR») y formas de las gráficas.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.

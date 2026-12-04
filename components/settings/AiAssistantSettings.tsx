@@ -6,7 +6,7 @@ import { AiConnectGuide } from './AiConnectGuide';
 import { AI_CALLBACK_PATH, completeOpenRouterConnect, disconnectAi, getAiKey, startOpenRouterConnect } from '@/lib/aiAssist';
 
 // Tarjeta de Configuración para conectar la IA gratuita (cuenta OpenRouter del propio usuario)
-export function AiAssistantSettings({ isTechTheme, open = true, onToggle }: { isTechTheme: boolean; open?: boolean; onToggle?: () => void }) {
+export function AiAssistantSettings({ open = true, onToggle }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTechTheme?: boolean; open?: boolean; onToggle?: () => void }) {
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState<'idle' | 'connecting' | 'error' | 'success'>('idle');
   const [showGuide, setShowGuide] = useState(false);
@@ -33,24 +33,24 @@ export function AiAssistantSettings({ isTechTheme, open = true, onToggle }: { is
     setStatus('idle');
   };
 
-  const mono = isTechTheme ? 'font-mono' : '';
+  const mono = 't-mono';
 
   return (
     <section id="ia" data-tour="cfg-ia" className="space-y-3 scroll-mt-20">
       {onToggle ? (
-        <button onClick={onToggle} className={`w-full flex items-center justify-between ${isTechTheme ? 'border-b border-accent/20 pb-1' : 'ml-2 pr-2'}`}>
-          <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide' : 'font-syne font-semibold text-sm text-text-secondary'}`}>{tr('Asistente de voz con IA')}</h2>
-          {open ? <ChevronUp className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} /> : <ChevronDown className={`w-4 h-4 ${isTechTheme ? 'text-accent' : 'text-text-muted'}`} />}
+        <button onClick={onToggle} className={`w-full flex items-center justify-between ml-2 pr-2 t-flush t-bb`}>
+          <h2 className={`font-syne font-semibold text-sm text-text-secondary t-syne t-mono t-hi2 t-bold t-up t-wide`}>{tr('Asistente de voz con IA')}</h2>
+          {open ? <ChevronUp className={`w-4 h-4 text-text-muted t-acc`} /> : <ChevronDown className={`w-4 h-4 text-text-muted t-acc`} />}
         </button>
       ) : (
-      <h2 className={`${isTechTheme ? 'font-mono font-bold text-sm text-accent uppercase tracking-wide border-b border-accent/20 pb-1' : 'font-syne font-semibold text-sm text-text-secondary ml-2'}`}>
+      <h2 className={`font-syne font-semibold text-sm text-text-secondary ml-2 t-syne t-mono t-hi2 t-bold t-up t-wide t-flush t-bb`}>
         {tr('Asistente de voz con IA')}
       </h2>
       )}
       {(!onToggle || open) && (
-      <div className={`p-4 space-y-3 ${isTechTheme ? 'border border-accent/20 rounded-none bg-deep' : 'glass-card rounded-2xl'}`}>
+      <div className={`p-4 space-y-3 glass-card rounded-2xl t-panel`}>
         <div className="flex items-start gap-3">
-          <div className={`w-8 h-8 shrink-0 flex items-center justify-center ${isTechTheme ? 'border border-accent/20 rounded-none bg-accent/5' : 'rounded-xl bg-accent/10'}`}>
+          <div className={`w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-accent/10 t-soft`}>
             <Sparkles className="w-4 h-4 text-accent" />
           </div>
           <div className={`text-left ${mono}`}>
@@ -77,7 +77,7 @@ export function AiAssistantSettings({ isTechTheme, open = true, onToggle }: { is
             <button
               type="button"
               onClick={handleDisconnect}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border border-glass-border text-text-secondary hover:text-text-primary ${isTechTheme ? 'rounded-none font-mono' : 'rounded-lg'}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border border-glass-border text-text-secondary hover:text-text-primary rounded-lg t-sq t-mono`}
             >
               <Unplug className="w-3.5 h-3.5" /> {tr('Desconectar')}
             </button>
@@ -87,7 +87,7 @@ export function AiAssistantSettings({ isTechTheme, open = true, onToggle }: { is
           <button data-tour="set-ia-conectar"
             type="button"
             onClick={() => startOpenRouterConnect()}
-            className={`w-full py-2.5 text-sm font-bold bg-accent/15 border border-accent text-accent hover:bg-accent/25 transition-colors ${isTechTheme ? 'rounded-none font-mono uppercase tracking-wider' : 'rounded-xl'}`}
+            className={`w-full py-2.5 text-sm font-bold bg-accent/15 border border-accent text-accent hover:bg-accent/25 transition-colors rounded-xl t-sq t-mono t-up t-wide`}
           >
             {tr('Conectar IA gratis')}
           </button>
@@ -99,7 +99,7 @@ export function AiAssistantSettings({ isTechTheme, open = true, onToggle }: { is
         <button data-tour="set-ia-guia"
           type="button"
           onClick={() => setShowGuide(true)}
-          className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 border border-glass-border text-text-primary hover:bg-white/5 transition-colors ${isTechTheme ? 'rounded-none font-mono uppercase tracking-wider text-xs' : 'rounded-xl'}`}
+          className={`w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 border border-glass-border text-text-primary hover:bg-white/5 transition-colors rounded-xl t-sq t-mono t-up t-wide t-xs`}
         >
           <PlayCircle className="w-4 h-4 text-accent" /> {connected ? tr('Ver el paso a paso con voz') : tr('¿Cómo se conecta? Ver paso a paso con voz')}
         </button>

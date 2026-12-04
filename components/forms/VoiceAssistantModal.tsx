@@ -24,8 +24,8 @@ import { SharedPaymentModal } from '@/components/shared/SharedPaymentModal';
 import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { Sheet } from '@/components/ui';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/components/ThemeProvider';
 import { Mic, MicOff, X, Sparkles, Check, RefreshCw, Keyboard, AlertCircle, Trash2, Layers, Compass, StickyNote, Bell, ArrowRight, Search, ChevronDown, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -75,7 +75,6 @@ interface VoiceAssistantModalProps {
 
 export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onSuccessBulk, receipt = null, context = null, restore = null, resumeRead = false }: VoiceAssistantModalProps) {
   const router = useRouter();
-  const { theme } = useTheme();
   const { user, profile } = useAuth();
   // Opciones de "¿Con qué pagaste?": las cuentas de la persona; si no tiene, las más comunes
   const { accounts } = useAccounts();
@@ -93,7 +92,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   // Captura de movimientos del banco (varios a la vez) en vez de un recibo
   const [readKind, setReadKind] = useState<'recibo' | 'movimientos'>('recibo');
   const { allCategories } = useCategories();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
 
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -952,16 +950,14 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const hl = (k: string) => (flashKeys.includes(k) ? 'ring-2 ring-accent shadow-[0_0_12px_var(--accent)]' : '');
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono text-sm' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       {/* Backdrop (mientras la IA lee la foto: el fondo animado del tema) */}
       {receiptStatus === 'loading' ? <ReadingBackdrop /> : (
         <ModalBackdrop onClick={onClose} />
       )}
 
       <div 
-        className={`voice-modal w-full max-w-md relative z-10 animate-fade-in-up p-6 glass-dropdown flex flex-col items-center text-center overflow-hidden ${
-          isTechTheme ? 'rounded-none border border-accent bg-deep uppercase' : 'rounded-3xl shadow-2xl'
-        }`}
+        className={`voice-modal w-full max-w-md relative z-10 animate-fade-in-up p-6 glass-dropdown flex flex-col items-center text-center overflow-hidden rounded-3xl shadow-2xl t-edge t-sq t-deep t-up`}
       >
         {/* Overlay Animado de Éxito 🎉 */}
         <AnimatePresence>
@@ -990,9 +986,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         <button 
           type="button"
           onClick={onClose} 
-          className={`absolute top-4 right-4 p-2 rounded-xl transition-colors ${
-            isTechTheme ? 'text-accent hover:bg-accent/10' : 'text-text-muted hover:text-text-primary hover:bg-white/10'
-          }`}
+          className={`absolute top-4 right-4 p-2 rounded-xl transition-colors text-text-muted hover:text-text-primary hover:bg-white/10 t-acc`}
         >
           <X className="w-5 h-5" />
         </button>
@@ -1000,19 +994,19 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         {/* Header */}
         <div className="flex items-center gap-2 mb-2">
           <Sparkles className="w-5 h-5 text-accent animate-pulse" />
-          <h2 className={`font-bold text-lg ${isTechTheme ? 'text-accent font-mono' : 'text-text-primary font-syne'}`}>
+          <h2 className={`font-bold text-lg text-text-primary font-syne t-acc t-mono`}>
             {tr('Asistente de Voz IA')}
           </h2>
         </div>
 
         {/* Selector de foto (sirve para la primera foto y para "Otra foto") */}
-        <PhotoSourceSheet open={photoAsk} isTech={isTechTheme} onClose={() => setPhotoAsk(false)}
+        <PhotoSourceSheet open={photoAsk} onClose={() => setPhotoAsk(false)}
                           onPick={(src) => { setPhotoAsk(false); openPhotoPicker(receiptInputRef.current, src); }} />
         <input ref={receiptInputRef} type="file" accept="image/*" multiple className="hidden"
                onChange={(e) => { const retake = retakeNextRef.current; retakeNextRef.current = false; const fs = Array.from(e.target.files || []).slice(0, 4); handleReceiptFile(fs.length > 1 ? fs : fs[0], retake); e.target.value = ''; }} />
 
         {!reviewing && (<>
-        {!investFlow && <p className={`text-xs max-w-xs mb-4 ${isTechTheme ? 'text-accent/70' : 'text-text-muted'}`}>
+        {!investFlow && <p className={`text-xs max-w-xs mb-4 text-text-muted t-muted`}>
           {tr('Dicta transacciones, comandos como "abrir estadísticas" o crea notas y recordatorios. También puedes registrar un gasto con la foto del recibo.')}
         </p>}
 
@@ -1044,15 +1038,15 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         {/* Estado en Texto */}
         <div className="my-2 min-h-[2.5rem] flex flex-col items-center justify-center">
           {isListening ? (
-            <span className={`text-xs font-bold animate-pulse ${isTechTheme ? 'text-accent' : 'text-accent'}`}>
+            <span className={`text-xs font-bold animate-pulse text-accent t-acc`}>
               🎙️ {tr('Escuchando...')} {investFlow ? (investFlow.step === 'kind' ? tr('Di "CDT" o "la 1"') : investFlow.step === 'pick' ? tr('Di "la 2" o el nombre') : tr('Di "200 mil"')) : context === 'ingreso' ? tr('Di "Me pagaron 500 mil"') : context === 'deuda' ? tr('Di "Le presté 100 mil a Juan"') : context === 'gasto' ? tr('Di "Almuerzo 20 mil y tinto 3 mil"') : tr('Di "Estadísticas" o "Gasté 9000 en cerveza"')}
             </span>
           ) : transcript ? (
-            <span className={`text-xs font-medium italic max-w-xs ${isTechTheme ? 'text-accent/90' : 'text-text-primary'}`}>
+            <span className={`text-xs font-medium italic max-w-xs text-text-primary t-acc`}>
               "{transcript}"
             </span>
           ) : (
-            <span className={`text-xs font-semibold ${isTechTheme ? 'text-accent/70' : 'text-text-muted'}`}>
+            <span className={`text-xs font-semibold text-text-muted t-muted`}>
               {tr('Toca el micrófono para hablar')}
             </span>
           )}
@@ -1060,11 +1054,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
         {investFlow && (() => {
           const inv = investFlow.invId ? activeInv.find(i => i.id === investFlow.invId) : undefined;
-          const optBtn = `w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm border transition-colors active:scale-[0.98] ${isTechTheme ? 'rounded-none border-accent/40 text-accent hover:bg-accent/10' : 'rounded-xl border-glass-border text-text-primary hover:bg-white/10'}`;
-          const num = (i: number) => <span className={`w-6 h-6 shrink-0 flex items-center justify-center text-xs font-bold bg-accent/15 text-accent ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}>{i + 1}</span>;
+          const optBtn = `w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm border transition-colors active:scale-[0.98] rounded-xl border-glass-border text-text-primary hover:bg-white/10 t-sq t-line-40 t-acc`;
+          const num = (i: number) => <span className={`w-6 h-6 shrink-0 flex items-center justify-center text-xs font-bold bg-accent/15 text-accent rounded-full t-sq`}>{i + 1}</span>;
           return (
             <div className="w-full mt-1 mb-2 space-y-2 text-left normal-case">
-              <p className={`text-sm font-bold ${isTechTheme ? 'text-accent uppercase' : 'text-text-primary'}`}>
+              <p className={`text-sm font-bold text-text-primary t-acc t-up`}>
                 {investFlow.step === 'kind' ? tr('¿En qué quieres depositar?')
                   : investFlow.step === 'pick' ? tr('¿En cuál?')
                   : investFlow.step === 'amount' ? tr('¿Cuánto quieres depositar en {a}?', { a: inv ? invName(inv) : '' })
@@ -1083,11 +1077,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 </button>
               ))}
               {(investFlow.step === 'amount' || investFlow.step === 'confirm') && (
-                <CalcAmountInput id="voice-invest-amount" isTech={isTechTheme} label={tr('¿Cuánto?')}
+                <CalcAmountInput id="voice-invest-amount" label={tr('¿Cuánto?')}
                                  value={investFlow.amount ? formatMoneyInput(investFlow.amount) : ''}
                                  onType={(raw) => setInvestFlow(f => f && ({ ...f, amount: parseMoneyInput(formatMoneyInput(raw)) || null, step: 'confirm' }))}
                                  onValue={(n) => setInvestFlow(f => f && ({ ...f, amount: n || null, step: 'confirm' }))} toNum={parseMoneyInput}
-                                 className={`w-full bg-glass border px-4 py-3 font-bold text-text-primary focus:outline-none ${isTechTheme ? 'border-accent/30 rounded-none focus:border-accent' : 'border-glass-border rounded-xl focus:border-accent'}`} />
+                                 className={`w-full bg-glass border px-4 py-3 font-bold text-text-primary focus:outline-none border-glass-border rounded-xl focus:border-accent t-line-30 t-sq`} />
               )}
               {investFlow.step === 'confirm' && (<>
                 <AccountPicker accounts={accounts} value={investAccount} onChange={setInvestAccount}
@@ -1098,7 +1092,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 )}
                 <button type="button" onClick={saveInvest}
                         disabled={!investFlow.amount || investSaving || (activeAccounts.length > 0 && investAccount === undefined)}
-                        className={`w-full py-3 font-bold disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase' : 'rounded-xl bg-accent text-white'}`}>
+                        className={`w-full py-3 font-bold disabled:opacity-50 rounded-xl bg-accent text-white t-edge t-cta t-sq t-acc t-up`}>
                   {investSaving ? tr('Guardando...') : tr('Guardar')}
                 </button>
               </>)}
@@ -1117,9 +1111,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         {!investFlow && <button
           type="button"
           onClick={() => getAiKey() ? setPhotoAsk(true) : setReceiptStatus('no-key')}
-          className={`mb-1 px-4 py-2 text-xs font-semibold flex items-center gap-2 border transition-colors ${
-            isTechTheme ? 'rounded-none border-accent/40 text-accent hover:bg-accent/10 font-mono uppercase' : 'rounded-xl border-glass-border text-text-primary hover:bg-white/10'
-          }`}
+          className={`mb-1 px-4 py-2 text-xs font-semibold flex items-center gap-2 border transition-colors rounded-xl border-glass-border text-text-primary hover:bg-white/10 t-sq t-line-40 t-acc t-mono t-up`}
         >
           <Camera className="w-4 h-4 text-accent" />
           {tr('Registrar con foto del recibo')}
@@ -1132,13 +1124,13 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
             <div className="grid grid-cols-2 gap-2">
               <button type="button" disabled={correcting === 'ai'}
                       onClick={isListening ? stopListening : (canCorrect ? startCorrection : startListening)}
-                      className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors disabled:opacity-60 ${isListening ? 'border-red-500/60 bg-red-500/15 text-red-400' : isTechTheme ? 'border-accent/40 text-accent hover:bg-accent/10' : 'border-glass-border text-text-primary hover:bg-white/10'} ${isTechTheme ? 'rounded-none font-mono uppercase' : 'rounded-xl'}`}>
+                      className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors disabled:opacity-60 ${isListening ? 'border-red-500/60 bg-red-500/15 text-red-400' : 'border-glass-border text-text-primary hover:bg-white/10 t-line-40 t-acc'} rounded-xl t-sq t-mono t-up`}>
                 {isListening ? <MicOff className="w-4 h-4 animate-pulse" /> : correcting === 'ai' ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Mic className="w-4 h-4 text-accent" />}
                 {isListening ? tr('Escuchando…') : correcting === 'ai' ? tr('Corrigiendo…') : canCorrect ? tr('Corregir con la voz') : tr('Dictar de nuevo')}
               </button>
               <button type="button"
                       onClick={() => { if (!getAiKey()) { setReceiptStatus('no-key'); return; } retakeNextRef.current = receiptStatus === 'done'; setPhotoAsk(true); }}
-                      className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${isTechTheme ? 'rounded-none border-accent/40 text-accent hover:bg-accent/10 font-mono uppercase' : 'rounded-xl border-glass-border text-text-primary hover:bg-white/10'}`}>
+                      className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors rounded-xl border-glass-border text-text-primary hover:bg-white/10 t-sq t-line-40 t-acc t-mono t-up`}>
                 <Camera className="w-4 h-4 text-accent" />
                 {receiptStatus === 'done' ? tr('Otra foto') : tr('Usar foto')}
               </button>
@@ -1151,10 +1143,10 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
             )}
           </div>
         )}
-        {receiptStatus === 'loading' && <ReadingTips isTech={isTechTheme} />}
+        {receiptStatus === 'loading' && <ReadingTips />}
         {receiptStatus === 'no-key' && (
           // Sin IA no se leen recibos: aviso grande con el botón para conectarla ahí mismo
-          <div className={`w-full max-w-xs mt-2 mb-1 p-4 text-left normal-case border-2 border-accent bg-accent/10 shadow-[0_0_24px_-6px_var(--accent)] ${isTechTheme ? 'rounded-none' : 'rounded-2xl'}`}>
+          <div className={`w-full max-w-xs mt-2 mb-1 p-4 text-left normal-case border-2 border-accent bg-accent/10 shadow-[0_0_24px_-6px_var(--accent)] rounded-2xl t-sq`}>
             <div className="flex items-center gap-2 mb-1.5">
               <Sparkles className="w-5 h-5 text-accent shrink-0 animate-pulse" />
               <p className="text-sm font-bold text-text-primary">{tr('Activa la IA para leer recibos')}</p>
@@ -1165,12 +1157,12 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
             <button
               type="button"
               onClick={() => { onClose(); router.push('/configuracion#ia'); }}
-              className={`w-full py-3 text-sm font-bold bg-accent text-black flex items-center justify-center gap-2 hover:opacity-90 ${isTechTheme ? 'rounded-none uppercase font-mono' : 'rounded-xl'}`}
+              className={`w-full py-3 text-sm font-bold bg-accent text-black flex items-center justify-center gap-2 hover:opacity-90 rounded-xl t-sq t-up t-mono`}
             >
               <Sparkles className="w-4 h-4" /> {tr('Conectar IA gratis')}
             </button>
             <button type="button" onClick={() => setShowAiGuide(true)}
-                    className={`w-full mt-2 py-2.5 text-xs font-bold border border-accent/50 text-accent flex items-center justify-center gap-1.5 hover:bg-accent/10 ${isTechTheme ? 'rounded-none uppercase font-mono' : 'rounded-xl'}`}>
+                    className={`w-full mt-2 py-2.5 text-xs font-bold border border-accent/50 text-accent flex items-center justify-center gap-1.5 hover:bg-accent/10 rounded-xl t-sq t-up t-mono`}>
               <Compass className="w-4 h-4" /> {tr('Tutorial: cómo conectarla paso a paso')}
             </button>
             <p className="text-[10px] text-text-muted mt-2 text-center">{tr('Después vuelve a tomar o compartir la foto.')}</p>
@@ -1231,9 +1223,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               return (
                 <div 
                   key={idx} 
-                  className={`w-full p-3 text-left transition-all relative ${
-                    isTechTheme ? 'bg-accent/10 border border-accent/40 font-mono' : 'bg-white/5 border border-white/10 rounded-2xl'
-                  }`}
+                  className={`w-full p-3 text-left transition-all relative bg-white/5 border border-white/10 rounded-2xl t-tint t-line-40 t-mono`}
                 >
                   {/* Botón eliminar en la esquina */}
                   <div className="absolute top-2 right-2 flex items-center gap-1">
@@ -1291,9 +1281,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 value={cmd.time || '08:00'}
                                 onFocus={() => stopListening()}
                                 onChange={(e) => handleUpdateItem(idx, 'time', e.target.value)}
-                                className={`w-full px-2 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-amber-400 ${
-                                  isTechTheme ? 'bg-black/60 border border-amber-500/40 text-amber-400 font-mono' : 'bg-black/40 border border-white/20 text-white'
-                                }`}
+                                className={`w-full px-2 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-amber-400 bg-black/40 border border-white/20 text-white t-mono`}
                               />
                             </div>
                             <div>
@@ -1302,9 +1290,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 value={cmd.dueDate || ''}
                                 onFocus={() => stopListening()}
                                 onChange={(e) => handleUpdateItem(idx, 'dueDate', e.target.value)}
-                                className={`w-full px-2 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-amber-400 ${
-                                  isTechTheme ? 'bg-black/60 border border-amber-500/40 text-amber-400 font-mono' : 'bg-black/40 border border-white/20 text-white'
-                                }`}
+                                className={`w-full px-2 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-amber-400 bg-black/40 border border-white/20 text-white t-mono`}
                               />
                             </div>
                           </div>
@@ -1318,9 +1304,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                               onFocus={() => stopListening()}
                               onChange={(e) => handleUpdateItem(idx, 'content', e.target.value)}
                               placeholder={tr('Escribe el detalle...')}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:border-amber-400 ${
-                                isTechTheme ? 'bg-black/60 border border-amber-500/40 text-amber-400 font-mono' : 'bg-black/40 border border-white/20 text-text-primary'
-                              }`}
+                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:border-amber-400 bg-black/40 border border-white/20 text-text-primary t-mono`}
                             />
                           </div>
                         </div>
@@ -1340,9 +1324,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                               onFocus={() => stopListening()}
                               onChange={(e) => handleUpdateItem(idx, 'title', e.target.value)}
                               placeholder={tr('Ej: Citas médicas, Lista de compras...')}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-purple-400 ${
-                                isTechTheme ? 'bg-black/60 border border-purple-500/40 text-purple-300 font-mono' : 'bg-black/40 border border-white/20 text-white'
-                              }`}
+                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-purple-400 bg-black/40 border border-white/20 text-white t-mono`}
                             />
                           </div>
 
@@ -1355,9 +1337,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                               onFocus={() => stopListening()}
                               onChange={(e) => handleUpdateItem(idx, 'content', e.target.value)}
                               placeholder={tr('Escribe o corrige el contenido...')}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-400 leading-relaxed resize-none ${
-                                isTechTheme ? 'bg-black/60 border border-purple-500/40 text-white font-mono' : 'bg-black/40 border border-white/20 text-text-primary'
-                              }`}
+                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-400 leading-relaxed resize-none bg-black/40 border border-white/20 text-text-primary t-bright t-mono`}
                             />
                           </div>
                         </div>
@@ -1376,7 +1356,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                               {cmd.action === 'navigate' ? <Compass className="w-5 h-5 text-blue-400" /> : <Bell className="w-5 h-5 text-amber-400" />}
                             </div>
                             <div className="flex-1 truncate">
-                              <p className={`text-xs font-bold truncate ${isTechTheme ? 'text-accent' : 'text-text-primary'}`}>
+                              <p className={`text-xs font-bold truncate text-text-primary t-acc`}>
                                 {cmd.title}
                               </p>
                               <p className="text-[11px] text-amber-300 font-medium truncate">
@@ -1402,7 +1382,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                       setAbono({ tx: m.entry.tx, index: m.entry.index, amount: res.amount || 0, when });
                                       handleRemoveResult(idx);
                                     }}
-                                    className={`w-full text-left mb-1 p-2.5 border-2 border-accent bg-accent/10 normal-case ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                                    className={`w-full text-left mb-1 p-2.5 border-2 border-accent bg-accent/10 normal-case rounded-xl t-sq`}>
                               <span className="block text-xs font-bold text-accent">🤝 {tr('¿Es un abono de {a}?', { a: first })}</span>
                               <span className="block text-[11px] text-text-secondary">
                                 {tr('Te debe {a} de «{b}». Toca para registrarlo como abono.', { a: formatCurrency(m.entry.pending, 'COP'), b: m.entry.tx.description?.trim() || m.entry.tx.category })}
@@ -1460,9 +1440,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 value={res.amount || ''}
                                 onFocus={() => stopListening()}
                                 onChange={(e) => handleUpdateItem(idx, 'amount', parseFloat(e.target.value) || 0)}
-                                className={`w-full pl-6 pr-2 py-1.5 text-xs font-extrabold focus:outline-none focus:border-accent transition-shadow ${hl('amount')} ${
-                                  isTechTheme ? 'rounded-none bg-black/60 border border-accent/40 text-accent font-mono' : 'rounded-xl bg-black/40 border border-white/20 text-accent'
-                                }`}
+                                className={`w-full pl-6 pr-2 py-1.5 text-xs font-extrabold focus:outline-none focus:border-accent transition-shadow ${hl('amount')} rounded-xl bg-black/40 border border-white/20 text-accent t-sq t-line-40 t-acc t-mono`}
                               />
                             </div>
                           </div>
@@ -1475,9 +1453,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 stopListening();
                                 setShowCategoryPickerIdx(idx);
                               }}
-                              className={`w-full flex items-center justify-between p-1.5 text-xs border truncate active:scale-95 transition-all ${hl('category')} ${
-                                isTechTheme ? 'rounded-none bg-black/60 border-accent/40 text-accent font-mono' : 'rounded-xl bg-black/40 border border-white/20 text-text-primary'
-                              }`}
+                              className={`w-full flex items-center justify-between p-1.5 text-xs border truncate active:scale-95 transition-all ${hl('category')} rounded-xl bg-black/40 border border-white/20 text-text-primary t-sq t-line-40 t-acc t-mono`}
                             >
                               <span className="flex items-center gap-1.5 truncate">
                                 <CategoryIcon icon={res.category} label={res.category} className="w-3.5 h-3.5 text-accent shrink-0" />
@@ -1496,9 +1472,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                             onFocus={() => stopListening()}
                             onChange={(e) => handleUpdateItem(idx, 'description', e.target.value)}
                             placeholder={tr('Escribe la descripción...')}
-                            className={`w-full px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-accent transition-shadow ${hl('description')} ${
-                              isTechTheme ? 'rounded-none bg-black/60 border border-accent/40 text-accent font-mono' : 'rounded-xl bg-black/40 border border-white/20 text-text-primary'
-                            }`}
+                            className={`w-full px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-accent transition-shadow ${hl('description')} rounded-xl bg-black/40 border border-white/20 text-text-primary t-sq t-line-40 t-acc t-mono`}
                           />
                         </div>
                         {/* Fecha: si no es de hoy se destaca (si no, el gasto "desaparece" de la lista de hoy) y se puede cambiar */}
@@ -1506,7 +1480,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                           const today = new Date().toLocaleDateString('en-CA');
                           const days = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${res.date}T12:00:00`).getTime()) / 86400000);
                           return (
-                            <div className={`p-2 border border-amber-400/50 bg-amber-400/10 normal-case space-y-1.5 ${hl('date')} ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                            <div className={`p-2 border border-amber-400/50 bg-amber-400/10 normal-case space-y-1.5 ${hl('date')} rounded-xl t-sq`}>
                               <p className="text-[11px] text-amber-300 font-semibold leading-snug">
                                 📅 {tr('Se guardará con fecha del')} {new Date(`${res.date}T12:00:00`).toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long', ...(res.date.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })}
                                 {days > 0 ? (days === 1 ? tr(' (hace 1 día)') : tr(' (hace {n} días)', { n: days })) : ''}{receiptStatus === 'done' && readKind === 'recibo' ? tr(', la que dice el recibo.') : '.'}
@@ -1515,11 +1489,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 <DateInput autoComplete="off" value={res.date} max={today}
                                        onChange={(e) => { if (e.target.value) { handleUpdateItem(idx, 'date', e.target.value); handleUpdateItem(idx, 'time', undefined); } }}
                                        aria-label={tr('Cambiar la fecha')}
-                                       className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                                       className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
                                 <TimeInput autoComplete="off" value={res.time || '12:00'}
                                        onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
                                        aria-label={tr('Cambiar la hora')}
-                                       className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                                       className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
                               </div>
                             </div>
                           );
@@ -1531,24 +1505,24 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                               <DateInput autoComplete="off" value={res.date} max={new Date().toLocaleDateString('en-CA')}
                                      onChange={(e) => { if (e.target.value) handleUpdateItem(idx, 'date', e.target.value); }}
                                      aria-label={tr('Cambiar la fecha')}
-                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
                               <TimeInput autoComplete="off" value={res.time || new Date().toTimeString().slice(0, 5)}
                                      onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
                                      aria-label={tr('Cambiar la hora')}
-                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
+                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
                             </div>
                           </div>
                         ) : null}
                         {res.type === 'gasto' && res.items?.length ? (
                           <div className="space-y-2">
-                            <ReceiptItemsList items={res.items} total={res.amount} isTech={isTechTheme}
+                            <ReceiptItemsList items={res.items} total={res.amount}
                                               fallbackCategory={res.category}
                                               categories={allCategories.filter(c => !c.type || c.type === 'gasto')}
                                               suggest={(n) => suggestItemCategory(n, transactions, allCategories.filter(c => !c.type || c.type === 'gasto'))}
                                               onChange={(next) => handleUpdateItem(idx, 'items', next)}
                                               onUseSum={(s) => handleUpdateItem(idx, 'amount', s)}
                                               onAddToTotal={(v) => handleUpdateItem(idx, 'amount', (res.amount || 0) + v)} />
-                            <ItemsByCategory items={res.items} total={res.amount || 0} fallbackCategory={res.category} isTech={isTechTheme}
+                            <ItemsByCategory items={res.items} total={res.amount || 0} fallbackCategory={res.category}
                                              split={false}
                                              onSplit={(v) => handleUpdateItem(idx, '_split', v)}
                                              categories={allCategories}
@@ -1565,7 +1539,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 const on = (res as any).paymentMethod === m;
                                 return (
                                   <button key={m} type="button" onClick={() => handleUpdateItem(idx, 'paymentMethod', on ? undefined : m)}
-                                          className={`px-2.5 py-1 text-[11px] font-semibold border transition-colors normal-case ${isTechTheme ? 'rounded-none' : 'rounded-full'} ${on ? 'border-accent bg-accent/15 text-accent' : 'border-white/15 text-text-secondary hover:bg-white/5'}`}>
+                                          className={`px-2.5 py-1 text-[11px] font-semibold border transition-colors normal-case rounded-full t-sq ${on ? 'border-accent bg-accent/15 text-accent' : 'border-white/15 text-text-secondary hover:bg-white/5'}`}>
                                     {m}
                                   </button>
                                 );
@@ -1581,7 +1555,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                           }).slice(0, 5) : [];
                           const chosen = (res as any)._commitmentKey as string | undefined;
                           return (
-                            <div className={`space-y-1.5 p-2 border normal-case ${res.isFixed ? 'border-orange-400/40 bg-orange-500/5' : 'border-white/10'} ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
+                            <div className={`space-y-1.5 p-2 border normal-case ${res.isFixed ? 'border-orange-400/40 bg-orange-500/5' : 'border-white/10'} rounded-xl t-sq`}>
                               <button type="button" role="switch" aria-checked={!!res.isFixed}
                                       onClick={() => { handleUpdateItem(idx, 'isFixed', !res.isFixed); if (res.isFixed) handleUpdateItem(idx, '_commitmentKey', undefined); }}
                                       className="w-full flex items-center justify-between gap-2 text-left">
@@ -1601,7 +1575,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                       const on = chosen === c.key;
                                       return (
                                         <button key={c.key} type="button" onClick={() => handleUpdateItem(idx, '_commitmentKey', on ? undefined : c.key)}
-                                                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left border transition-colors ${isTechTheme ? 'rounded-none' : 'rounded-lg'} ${on ? 'border-accent bg-accent/15' : 'border-white/10 hover:bg-white/5'}`}>
+                                                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left border transition-colors rounded-lg t-sq ${on ? 'border-accent bg-accent/15' : 'border-white/10 hover:bg-white/5'}`}>
                                           <span className={`w-3.5 h-3.5 shrink-0 rounded-full border flex items-center justify-center ${on ? 'border-accent bg-accent' : 'border-white/30'}`}>
                                             {on && <Check className="w-2.5 h-2.5 text-white" />}
                                           </span>
@@ -1644,11 +1618,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
               type="button"
               onClick={handleSaveAllBulk}
               disabled={savingBulk}
-              className={`w-full py-3.5 px-4 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
-                isTechTheme
-                  ? 'bg-accent/20 border border-accent text-accent hover:bg-accent/30 font-mono uppercase tracking-wider'
-                  : 'bg-gradient-to-r from-accent to-accent-dim text-black rounded-xl shadow-lg shadow-accent/25 hover:opacity-90 font-syne'
-              }`}
+              className={`w-full py-3.5 px-4 font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] bg-gradient-to-r from-accent to-accent-dim text-black rounded-xl shadow-lg shadow-accent/25 hover:opacity-90 font-syne t-edge t-cta t-acc t-mono t-up t-wide`}
             >
               {savingBulk ? (
                 <RefreshCw className="w-5 h-5 animate-spin" />
@@ -1668,9 +1638,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
           <button
             type="button"
             onClick={onOpenManual}
-            className={`w-full py-2.5 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
-              isTechTheme ? 'text-accent/60 hover:text-accent font-mono' : 'text-text-muted hover:text-text-primary'
-            }`}
+            className={`w-full py-2.5 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 text-text-muted hover:text-text-primary t-muted t-mono`}
           >
             <Keyboard className="w-4 h-4" />
             <span>{tr('Cambiar a entrada manual con teclado')}</span>
@@ -1681,20 +1649,13 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
     {/* Modal Selector de Categorías (Centrado y Adaptativo al Tema) */}
     {showCategoryPickerIdx !== null && (
-      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-        <ModalBackdrop onClick={() => { setShowCategoryPickerIdx(null); setCategorySearch(''); }} />
-        <div 
-          className={`w-full max-w-md h-[80vh] max-h-[85vh] p-5 flex flex-col shadow-2xl relative z-10 animate-scale-in overflow-hidden ${
-            isTechTheme 
-              ? 'bg-slate-950 border border-accent font-mono text-accent rounded-none' 
-              : 'glass-dropdown text-text-primary rounded-3xl'
-          }`}
-        >
+      <Sheet variant="dialog" backdrop="theme" onClose={() => { setShowCategoryPickerIdx(null); setCategorySearch(''); }} z={200}
+             className="max-w-md h-[80vh] max-h-[85vh] flex flex-col shadow-2xl overflow-hidden text-text-primary t-edge t-deep t-acc">
           {/* Header Modal */}
-          <div className={`flex items-center justify-between pb-3 mb-3 border-b ${isTechTheme ? 'border-accent/30' : 'border-glass-border'}`}>
+          <div className={`flex items-center justify-between pb-3 mb-3 border-b border-glass-border t-line-30`}>
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-accent" />
-              <h3 className={`font-bold ${isTechTheme ? 'text-sm uppercase tracking-wider' : 'text-base font-syne text-text-primary'}`}>{tr('Seleccionar Categoría')}</h3>
+              <h3 className={`font-bold text-base font-syne text-text-primary t-up t-wide`}>{tr('Seleccionar Categoría')}</h3>
             </div>
             <button
               type="button"
@@ -1702,11 +1663,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 setShowCategoryPickerIdx(null);
                 setCategorySearch('');
               }}
-              className={`p-1.5 transition-colors ${
-                isTechTheme 
-                  ? 'rounded-none border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20' 
-                  : 'rounded-xl text-text-muted hover:text-text-primary'
-              }`}
+              className={`p-1.5 transition-colors rounded-xl text-text-muted hover:text-text-primary t-tint t-sq t-line-40 t-acc`}
             >
               <X className="w-5 h-5" />
             </button>
@@ -1714,18 +1671,14 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
           {/* Buscador de Categorías */}
           <div className="relative mb-4">
-            <Search className={`w-4 h-4 absolute left-3 top-3 ${isTechTheme ? 'text-accent/60' : 'text-text-muted'}`} />
+            <Search className={`w-4 h-4 absolute left-3 top-3 text-text-muted t-muted`} />
             <input autoComplete="off"
               type="text"
               placeholder={tr('Buscar categoría...')}
               value={categorySearch}
               onChange={(e) => setCategorySearch(e.target.value)}
               onFocus={() => stopListening()}
-              className={`w-full pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-accent ${
-                isTechTheme
-                  ? 'rounded-none bg-black border border-accent text-accent font-mono placeholder:text-accent/40'
-                  : 'rounded-xl bg-glass border border-glass-border text-text-primary placeholder:text-text-muted'
-              }`}
+              className={`w-full pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-accent rounded-xl bg-glass border border-glass-border text-text-primary placeholder:text-text-muted t-edge t-sq t-acc t-mono`}
             />
           </div>
 
@@ -1748,21 +1701,13 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                       setShowCategoryPickerIdx(null);
                       setCategorySearch('');
                     }}
-                    className={`flex items-center gap-2.5 p-3 text-left text-xs transition-all ${
-                      isTechTheme ? 'rounded-none font-mono' : 'rounded-xl font-semibold'
-                    } ${
+                    className={`flex items-center gap-2.5 p-3 text-left text-xs transition-all rounded-xl font-semibold t-sq t-mono ${
                       isSelected
-                        ? isTechTheme
-                          ? 'bg-accent/20 border-2 border-accent text-accent font-bold shadow-lg'
-                          : 'bg-accent/25 border-2 border-accent text-accent font-bold shadow-lg'
-                        : isTechTheme
-                          ? 'bg-black/60 border border-accent/30 hover:bg-accent/10 text-accent/80'
-                          : 'bg-glass border border-glass-border hover:border-accent/50 text-text-primary'
+                        ? 'bg-accent/25 border-2 border-accent text-accent font-bold shadow-lg t-edge t-cta t-acc'
+                        : 'bg-glass border border-glass-border hover:border-accent/50 text-text-primary t-line-30'
                     }`}
                   >
-                    <div className={`w-8 h-8 flex items-center justify-center shrink-0 ${
-                      isTechTheme ? 'rounded-none bg-accent/10 border border-accent/30' : 'rounded-lg bg-accent/15'
-                    }`}>
+                    <div className={`w-8 h-8 flex items-center justify-center shrink-0 rounded-lg bg-accent/15 t-tint t-sq t-line-30`}>
                       <CategoryIcon icon={cat.icon || cat.label} label={cat.label} className="w-4 h-4 text-accent" />
                     </div>
                     <span className="truncate font-semibold">{cat.label}</span>
@@ -1770,8 +1715,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 );
               })}
           </div>
-        </div>
-      </div>
+      </Sheet>
     )}
     {sendIdx !== null && (() => {
       const r = parsedResults[sendIdx] as any;
@@ -1780,7 +1724,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
       const [yy, mm, dd] = d.split('-').map(Number);
       const [hh, mi] = (r.time || new Date().toTimeString().slice(0, 5)).split(':').map(Number);
       return (
-        <SendToFriendSheet isTech={isTechTheme} money={(n) => formatCurrency(n, profile?.currency)} onClose={() => setSendIdx(null)}
+        <SendToFriendSheet money={(n) => formatCurrency(n, profile?.currency)} onClose={() => setSendIdx(null)}
           data={{ amount: r.amount || 0, category: r.category || 'Otros', description: r.description || '', merchant: r.merchant || '',
                   date: new Date(yy, mm - 1, dd, hh, mi).toISOString(), items: r.items?.length ? cleanReceiptItems(r.items) : undefined }}
           onSent={(msg) => {
