@@ -11,7 +11,9 @@ import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 //  variant="sheet"  → sale desde abajo en el celular (fondo sólido del tema)
 //  variant="dialog" → tarjeta de vidrio centrada, más angosta (avisos y formularios cortos)
 //  backdrop="theme" → detrás, las partículas y ondas del tema (ModalBackdrop) en vez del velo oscuro
-export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', showClose = false, z = 100, className = '', backdrop = 'plain' }: {
+//  dragClose        → permite cerrar arrastrando hacia abajo (por defecto solo en variant="sheet")
+//  className="ui-bare" → sin relleno y en columna, para ventanas con encabezado, cuerpo y pie propios
+export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', showClose = false, z = 100, className = '', backdrop = 'plain', dragClose }: {
   title?: ReactNode;
   subtitle?: ReactNode;
   onClose: () => void;
@@ -21,6 +23,7 @@ export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', s
   z?: number;
   className?: string;
   backdrop?: 'plain' | 'theme';
+  dragClose?: boolean;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -36,7 +39,7 @@ export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', s
       {backdrop === 'theme'
         ? <ModalBackdrop onClick={onClose} />
         : <div className={`ui-backdrop ${dialog ? 'backdrop-blur-sm' : ''}`} onClick={onClose} aria-hidden="true" />}
-      <div data-drag-close={dialog ? undefined : true} className={`${dialog ? 'ui-dialog glass-dropdown' : 'ui-sheet'} animate-fade-in-up ${className}`}>
+      <div data-drag-close={(dragClose ?? !dialog) ? true : undefined} className={`${dialog ? 'ui-dialog glass-dropdown' : 'ui-sheet'} animate-fade-in-up ${className}`}>
         {showClose && (
           <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="ui-close"><X className="w-5 h-5" /></button>
         )}

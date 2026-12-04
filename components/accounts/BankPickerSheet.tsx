@@ -1,11 +1,10 @@
 'use client';
 import { tr, useT } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Search, Check, ChevronDown } from 'lucide-react';
+import { Search, Check, ChevronDown } from 'lucide-react';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { PAYMENT_METHODS, getPaymentMethodsForLang, findCatalogEntry, normalizeText } from '@/lib/categories';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 // Selector de bancos, billeteras y medios de pago con su logo: un campo que abre una hoja con
 // buscador y cuadrícula, en vez de decenas de botones ocupando el formulario.
@@ -42,18 +41,13 @@ interface SheetProps {
 
 export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, onlyBanks, extra = [], favorites = [], disabled = {}, allowCustom, onChange, onClose }: SheetProps) {
   const { lang } = useT();
-  // Vidrio del tema, como las demás ventanas (antes era un fondo sólido)
-  const surface = 'glass-dropdown t-deep';
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>(selected);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (window.matchMedia('(pointer: fine)').matches) searchRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const sections = useMemo(() => {
     const q = normalizeText(query);
@@ -83,16 +77,12 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
     setPicked(p => (p.includes(label) ? p.filter(x => x !== label) : [...p, label]));
   };
 
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 t-mono`} role="dialog" aria-modal="true" aria-label={title}>
-      <ModalBackdrop onClick={onClose} />
-      <div data-drag-close className={`relative w-full max-w-md max-h-[85dvh] flex flex-col overflow-hidden ${surface} border animate-fade-in-up rounded-3xl border-glass-border shadow-2xl t-sq t-dialog`}>
+  // Vidrio del tema, como las demás ventanas; se cierra también arrastrando hacia abajo
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose dragClose onClose={onClose} z={110}
+           className="ui-bare max-w-md max-h-[85dvh] border border-glass-border shadow-2xl t-deep">
         <div className={`shrink-0 px-5 pt-4 pb-3 border-b t-line`}>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-bold text-lg t-title t-wide">{title}</h2>
-            <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="text-text-secondary hover:text-text-primary t-acc"><X className="w-5 h-5" /></button>
-          </div>
+          <h2 className="ui-title pr-8 mb-3">{title}</h2>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input autoComplete="off" ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Buscar banco o medio de pago…')}
@@ -138,9 +128,7 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
             </button>
           </div>
         )}
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }
 

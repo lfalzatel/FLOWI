@@ -24,6 +24,8 @@
 /* Tarjeta de vidrio centrada (avisos y formularios cortos). El vidrio lo pone .glass-dropdown */
 .ui-dialog { position: relative; width: 100%; max-width: 24rem; padding: 1.25rem; border-radius: 1.5rem; }
 .ui-dialog.max-w-md { max-width: 28rem; }
+/* Ventana sin relleno, en columna: encabezado + cuerpo que se desplaza + pie (cada parte pone su relleno) */
+.ui-dialog.ui-bare, .ui-sheet.ui-bare { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 
 /* Botón X de cerrar en la esquina */
 .ui-close { position: absolute; top: 1rem; right: 1rem; color: var(--text-muted); }
