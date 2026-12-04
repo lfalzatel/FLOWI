@@ -1,8 +1,8 @@
 'use client';
 import { tr, lazyT } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Play, Check, Music, Volume2, Sparkles, Zap, Radio } from 'lucide-react';
+import { Play, Check, Music, Volume2, Sparkles, Zap, Radio } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { playSoundPreview } from '@/lib/audioPlayer';
 
 export type SoundActionType = 'ingreso' | 'gasto' | 'edicion' | 'eliminacion' | 'ui_nav' | 'particles' | 'notification';
@@ -125,23 +125,11 @@ export function ManageSoundModal({ actionType, currentValue, onClose, onSelect }
     onClose();
   };
 
-  if (typeof document === 'undefined') return null;
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 t-mono t-up`}>
-      <div 
-        className={`absolute inset-0 transition-opacity t-scrim backdrop-blur-md`} 
-        onClick={onClose} 
-        aria-hidden="true" 
-      />
-
-      {/* Modal Container con ancho del 90% */}
-      <div 
-        className={`w-[92vw] max-w-3xl h-[80vh] max-h-[700px] relative z-10 animate-fade-in-up flex flex-col glass-dropdown overflow-hidden rounded-3xl t-sq t-dialog t-deep`}
-        onClick={(e) => e.stopPropagation()}
-      >
+  return (
+    <Sheet variant="dialog" showClose onClose={onClose} z={100} className="ui-bare ui-wide h-[80vh] max-h-[700px] t-deep t-up">
         {/* Cabecera */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5 t-line-30`}>
+        <div className={`flex items-center pl-6 pr-14 py-4 border-b border-white/10 bg-white/5 t-line-30`}>
           <div className="flex items-center gap-3">
             <div className={`w-9 h-9 flex items-center justify-center rounded-xl bg-accent/20 t-sq`}>
               <Volume2 className="w-5 h-5 text-accent" />
@@ -155,13 +143,6 @@ export function ManageSoundModal({ actionType, currentValue, onClose, onSelect }
               </p>
             </div>
           </div>
-
-          <button 
-            onClick={onClose} 
-            className={`p-2 rounded-xl transition-all text-text-secondary hover:text-text-primary hover:bg-white/10 t-acc`}
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Listado de Opciones con Reproducción de Prueba */}
@@ -239,8 +220,6 @@ export function ManageSoundModal({ actionType, currentValue, onClose, onSelect }
             {tr('Guardar Tono')}
           </button>
         </div>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
