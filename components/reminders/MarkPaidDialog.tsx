@@ -1,8 +1,8 @@
 'use client';
 import { currentLocale, tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowLeft, CalendarCheck, CheckCircle2, ListChecks, Receipt, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, CheckCircle2, ListChecks, Receipt, Search, Trash2 } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { AddExpenseModal } from '@/components/forms/AddExpenseModal';
@@ -13,7 +13,6 @@ import { formatCurrency } from '@/lib/format';
 import { normalizeText } from '@/lib/categories';
 import { ReminderDue, dateKey, dueLabel, eventDueLabel, isPaymentReminder } from '@/lib/reminderDue';
 import { askForNotifications } from '@/lib/notifPrompt';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 
 interface Props {
   due: ReminderDue;
@@ -121,12 +120,9 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
 
   const dueText = dueDate.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' });
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-sm relative z-10 animate-fade-in-up glass-dropdown p-5 rounded-3xl t-sq t-dialog`}
-           onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 mb-4">
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100}>
+        <div className="flex items-start gap-3 mb-4 pr-8">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-accent/15 flex items-center justify-center shrink-0">
               {isPayment ? <CheckCircle2 className="w-5 h-5 text-accent" /> : <CalendarCheck className="w-5 h-5 text-accent" />}
@@ -136,9 +132,6 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
               <p className={`text-xs ${daysLeft < 0 ? 'text-[var(--red)]' : 'text-text-muted'}`}>{isPayment ? `Vence el ${dueText} · ${dueLabel(daysLeft)}` : `${dueText} · ${eventDueLabel(daysLeft)}`}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-1 -mr-1 text-text-secondary hover:text-text-primary">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {picking ? (
@@ -238,8 +231,6 @@ export function MarkPaidDialog({ due, amount = null, onClose }: Props) {
         </div>
         )}
         </>)}
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }

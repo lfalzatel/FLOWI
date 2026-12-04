@@ -1,8 +1,8 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Download, FileJson, FileSpreadsheet, Loader2, Lock, Trash2, X } from 'lucide-react';
+import { Download, FileJson, FileSpreadsheet, Loader2, Lock, Trash2 } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { clearLocalData, deleteMyAccount, deleteMyRecords, exportCsv, exportJson, RECORD_COLLECTIONS } from '@/lib/myData';
 
@@ -73,14 +73,8 @@ export function MyDataRows(_: { /** @deprecated El tema lo pone CSS (app/ui-kit.
         </div>
       </button>
 
-      {open && uid && createPortal(
-        <div className="fixed inset-0 z-[9000] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={close}>
-          <div onClick={e => e.stopPropagation()}
-               className={`relative w-full sm:max-w-md bg-deep border border-glass-border p-6 space-y-4 max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl t-sq`}
-               style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
-            <button type="button" onClick={close} aria-label={tr('Cerrar')} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-glass flex items-center justify-center">
-              <X className="w-4 h-4 text-text-muted" />
-            </button>
+      {open && uid && (
+        <Sheet showClose onClose={close} z={9000} className="space-y-4 max-h-[90vh] overflow-y-auto">
 
             {open === 'export' && (
               <>
@@ -151,9 +145,7 @@ export function MyDataRows(_: { /** @deprecated El tema lo pone CSS (app/ui-kit.
             {done && open === 'records' && (
               <button type="button" onClick={() => window.location.reload()} className={`${btn} border border-glass-border text-text-primary`}>{tr('Cerrar')}</button>
             )}
-          </div>
-        </div>,
-        document.body,
+        </Sheet>
       )}
     </>
   );

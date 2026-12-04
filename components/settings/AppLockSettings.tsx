@@ -1,8 +1,8 @@
 'use client';
 import { tr, lazyT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, Fingerprint, KeyRound, Lock, Timer, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Fingerprint, KeyRound, Lock, Timer } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { PinPad } from '@/components/security/PinPad';
 import {
@@ -146,15 +146,9 @@ export function AppLockSettings({ open = true, onToggle }: { /** @deprecated El 
         </div>
       )}
 
-      {step && createPortal(
-        <div className="fixed inset-0 z-[9000] t-scrim-strong backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={() => go(null)}>
-          <div onClick={e => e.stopPropagation()}
-               className={`relative w-full sm:max-w-sm bg-deep border border-glass-border p-6 pb-8 space-y-5 rounded-t-3xl sm:rounded-3xl t-sq`}
-               style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
-            <button type="button" onClick={() => go(null)} aria-label={tr('Cerrar')} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-glass flex items-center justify-center">
-              <X className="w-4 h-4 text-text-muted" />
-            </button>
-            <div className="text-center space-y-1">
+      {step && (
+        <Sheet showClose onClose={() => go(null)} z={9000} className="space-y-5">
+            <div className="text-center space-y-1 px-8">
               <h3 className="text-lg font-bold font-syne text-text-primary">{TITLES[step].title}</h3>
               {TITLES[step].text && <p className="text-sm text-text-muted">{TITLES[step].text}</p>}
             </div>
@@ -172,9 +166,7 @@ export function AppLockSettings({ open = true, onToggle }: { /** @deprecated El 
             ) : (
               <PinPad key={`${step}-${error?.n ?? 0}`} onComplete={onPin} error={error?.text} />
             )}
-          </div>
-        </div>,
-        document.body,
+        </Sheet>
       )}
     </section>
   );
