@@ -1,11 +1,10 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { X, Search, Plus, Settings2, Check } from 'lucide-react';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryOption } from '@/hooks/useCategories';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 import {
   CUSTOM_GROUP, EXPENSE_GROUPS, INCOME_GROUPS, MERCHANTS, MerchantDef, TransactionKind, normalizeText, softHyphenate,
 } from '@/lib/categories';
@@ -24,28 +23,16 @@ interface Props {
 const RECENT_GROUP = 'Recientes';
 
 export function CategoryPickerSheet({ type, categories, selected, recent, onSelect, onClose, onCreate, onManage }: Props) {
-  // kiloCode usa una tarjeta translúcida; la hoja y sus títulos fijos necesitan un fondo opaco
-  // Vidrio del tema, como las demás ventanas (antes era un fondo sólido)
-  const surface = 'glass-dropdown t-deep';
-
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState(RECENT_GROUP);
-  const [dragOffset, setDragOffset] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const dragStartY = useRef<number | null>(null);
 
   // Teclado abierto solo en equipos con mouse; en el celular taparía la mitad de la hoja
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (window.matchMedia('(pointer: fine)').matches) searchRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const sections = useMemo(() => {
     const order = [...(type === 'gasto' ? EXPENSE_GROUPS : INCOME_GROUPS), CUSTOM_GROUP];
@@ -101,18 +88,6 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
     if (current && current !== activeGroup) setActiveGroup(current);
   };
 
-  // Deslizar hacia abajo desde la manija o el título cierra la hoja
-  const onDragStart = (e: React.TouchEvent) => { dragStartY.current = e.touches[0].clientY; };
-  const onDragMove = (e: React.TouchEvent) => {
-    if (dragStartY.current === null) return;
-    setDragOffset(Math.max(0, e.touches[0].clientY - dragStartY.current));
-  };
-  const onDragEnd = () => {
-    if (dragOffset > 110) onClose();
-    dragStartY.current = null;
-    setDragOffset(0);
-  };
-
   const tile = (cat: CategoryOption, merchant?: string, key?: string) => {
     const isSelected = !merchant && cat.label === selected;
     return (
@@ -145,33 +120,17 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
     );
   };
 
-  if (typeof document === 'undefined') return null;
-
   const totalResults = searchResults ? searchResults.cats.length + searchResults.merchants.length : 0;
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[120] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-
-      {/* La animación de entrada va en el contenedor para no pisar el transform del arrastre */}
-      <div data-drag-close className="relative z-10 w-full sm:max-w-lg animate-fade-in-up">
-      <div
-        role="dialog"
-        aria-label={tr('Elegir categoría')}
-        className={`w-full h-[min(82dvh,48rem)] flex flex-col overflow-hidden ${surface} border border-glass-border shadow-2xl rounded-3xl t-sq t-dialog`}
-        style={{ transform: dragOffset ? `translateY(${dragOffset}px)` : undefined, transition: dragOffset ? 'none' : 'transform 0.2s' }}
-      >
-        {/* Manija + título */}
-        <div onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} className="px-4 pt-4 pb-3 select-none">
-          
-          <div className="flex items-center justify-between">
-            <h3 className={`font-bold text-lg t-wide t-title`}>
-              {type === 'gasto' ? tr('Categoría del gasto') : tr('Categoría del ingreso')}
-            </h3>
-            <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-2 -mr-2 text-text-secondary hover:text-text-primary">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+  // Vidrio del tema; se cierra con la X, Escape, tocando afuera o arrastrando hacia abajo (lo maneja Sheet)
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose dragClose onClose={onClose} z={120}
+           className="ui-bare ui-lg h-[min(82dvh,48rem)] border border-glass-border shadow-2xl t-deep">
+        {/* Título */}
+        <div className="px-4 pt-4 pb-3 pr-12 select-none">
+          <h3 className="ui-title">
+            {type === 'gasto' ? tr('Categoría del gasto') : tr('Categoría del ingreso')}
+          </h3>
         </div>
 
         {/* Buscador */}
@@ -268,9 +227,6 @@ export function CategoryPickerSheet({ type, categories, selected, recent, onSele
             <Settings2 className="w-4 h-4" /> {tr('Gestionar')}
           </button>
         </div>}
-      </div>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
