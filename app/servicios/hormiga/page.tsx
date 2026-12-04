@@ -37,7 +37,8 @@ export default function HormigaPage() {
   useEffect(() => { if (!authLoading && !user) router.push('/login'); }, [authLoading, user, router]);
 
   // "Todo" muestra el promedio al mes; Mes / Semana / Día, lo que de verdad se gastó en ese periodo
-  const [filterType, setFilterType] = useState<FilterType>('all');
+  // Arranca en el mes actual (como las demás páginas); "Todo" muestra el promedio de los últimos 90 días
+  const [filterType, setFilterType] = useState<FilterType>('month');
   const [filterValue, setFilterValue] = useState(getLocalMonthString());
   const [target, setTarget] = useState<HistoryTarget | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
