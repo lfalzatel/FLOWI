@@ -1,9 +1,9 @@
 'use client';
 import { currentLocale, tr, lazyT } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { TrendingDown, TrendingUp, X } from 'lucide-react';
+import { TrendingDown, TrendingUp } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import type { Transaction } from '@/lib/firestore';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { findCatalogEntry } from '@/lib/categories';
@@ -52,11 +52,9 @@ export function SpendingHistoryModal({ target, transactions, resolve, fmt, onClo
   const accent = target.kind === 'sub' ? '#F43F5E' : '#F59E0B';
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
     document.documentElement.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
-  }, [onClose]);
+    return () => { document.documentElement.style.overflow = ''; };
+  }, []);
 
   const pick = (k: string) => {
     setSelected(s => (s === k ? null : k));
@@ -66,14 +64,11 @@ export function SpendingHistoryModal({ target, transactions, resolve, fmt, onClo
   const listMonths = (selected ? months.filter(m => m.month === selected) : months).filter(m => m.items.length).slice().reverse();
   const box = 'rounded-2xl t-sq';
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-4" onClick={onClose}>
-      {/* Mismo fondo que las demás ventanas: se opaca y las luces del tema pasan difuminadas */}
-      <div className="ui-backdrop backdrop-blur-md" aria-hidden="true" />
-      <div onClick={e => e.stopPropagation()}
-           className={`relative w-full sm:max-w-lg glass-dropdown border border-glass-border max-h-[min(88dvh,calc(100dvh_-_2*max(1rem,env(safe-area-inset-top))))] flex flex-col animate-fade-in-up rounded-3xl t-sq t-mono`}>
+  return (
+    <Sheet variant="dialog" showClose onClose={onClose} z={9000}
+           className="ui-bare ui-lg border border-glass-border max-h-[min(88dvh,calc(100dvh_-_2*max(1rem,env(safe-area-inset-top))))]">
         {/* Encabezado */}
-        <div className="flex items-center gap-3 p-5 pb-3">
+        <div className="flex items-center gap-3 p-5 pb-3 pr-12">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${c.color}18` }}>
             <CategoryIcon icon={c.icon} label={c.label} className="w-5 h-5 text-lg" />
           </div>
@@ -81,9 +76,6 @@ export function SpendingHistoryModal({ target, transactions, resolve, fmt, onClo
             <h3 className="text-lg font-bold font-syne text-text-primary truncate">{target.label}</h3>
             <p className="text-[11px] text-text-muted">{target.kind === 'sub' ? 'Historial de cobros' : 'Todo lo que has gastado en esto, mes a mes'}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="w-8 h-8 rounded-full hover:bg-glass flex items-center justify-center">
-            <X className="w-4 h-4 text-text-muted" />
-          </button>
         </div>
 
         <div className="overflow-y-auto px-5 pb-6 space-y-4" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
@@ -204,8 +196,6 @@ export function SpendingHistoryModal({ target, transactions, resolve, fmt, onClo
             </>
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }

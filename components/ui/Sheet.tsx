@@ -13,6 +13,7 @@ import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 //  backdrop="theme" → detrás, las partículas y ondas del tema (ModalBackdrop) en vez del velo oscuro
 //  dragClose        → permite cerrar arrastrando hacia abajo (por defecto solo en variant="sheet")
 //  className="ui-bare" → sin relleno y en columna, para ventanas con encabezado, cuerpo y pie propios
+//  className="ui-lg" / "ui-wide" → ventana más ancha (32rem / 48rem)
 export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', showClose = false, z = 100, className = '', backdrop = 'plain', dragClose }: {
   title?: ReactNode;
   subtitle?: ReactNode;
