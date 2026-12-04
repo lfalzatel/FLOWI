@@ -255,3 +255,50 @@
   --chart-in: #00FF9D; --chart-out: #f97316; --chart-grid: rgba(0,255,157,0.1); --chart-tick: rgba(0,255,157,0.5); --chart-cursor: rgba(0,255,157,0.1);
   --chart-tip-bg: #051114; --chart-tip-border: #00FF9D; --chart-tip-text: #00FF9D; --chart-tip-radius: 0; --chart-tip-font: monospace;
 }
+
+/* ── Ventana de aviso (components/ui/AlertDialog.tsx) ── */
+.ui-alert { padding: 1.5rem; }
+.ui-alert-icon {
+  width: 2.5rem; height: 2.5rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 1rem; border: 1px solid rgb(var(--accent) / 0.2);
+  background: rgb(var(--accent) / 0.15); color: rgb(var(--accent));
+}
+.ui-alert-warning .ui-alert-icon { background: rgb(245 158 11 / 0.15); color: rgb(251 191 36); border-color: rgb(245 158 11 / 0.2); }
+.ui-alert-danger .ui-alert-icon { background: rgb(239 68 68 / 0.15); color: rgb(248 113 113); border-color: rgb(239 68 68 / 0.25); }
+.ui-alert-badge {
+  display: block; font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: rgb(var(--accent));
+}
+.ui-alert-warning .ui-alert-badge { color: rgb(251 191 36); }
+.ui-alert-danger .ui-alert-badge { color: rgb(248 113 113); }
+.ui-alert-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.25; color: var(--text-primary); }
+.ui-alert-text { margin-bottom: 1.5rem; font-size: 0.875rem; line-height: 1.625; color: var(--text-secondary); }
+.ui-alert .ui-btn-primary { box-shadow: 0 10px 15px -3px rgb(var(--accent) / 0.25); }
+.ui-alert .ui-btn-secondary { background: var(--glass); }
+.ui-btn-danger { background: rgb(239 68 68 / 0.9); color: #fff; box-shadow: 0 10px 15px -3px rgb(239 68 68 / 0.2); }
+.ui-btn-danger:hover { background: rgb(239 68 68); }
+/* Cyber/Kilo: fondo profundo con borde grueso, letra de terminal, todo recto */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert {
+  background: var(--bg-deep); border: 2px solid rgb(var(--accent) / 0.5); font-size: 0.75rem;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-danger { border-color: rgb(239 68 68 / 0.5); text-transform: uppercase; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-icon { border-radius: 0; background: rgb(var(--accent) / 0.1); border-color: rgb(var(--accent) / 0.4); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-danger .ui-alert-icon { background: rgb(239 68 68 / 0.1); border-color: rgb(239 68 68 / 0.4); color: rgb(239 68 68); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) :is(.ui-alert-badge, .ui-alert-title) { font-family: inherit; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-title { color: rgb(var(--accent)); text-transform: uppercase; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-danger .ui-alert-badge { color: rgb(239 68 68); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-danger .ui-alert-title { color: rgb(248 113 113); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-text { font-size: 11px; color: rgb(255 255 255 / 0.75); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-danger .ui-alert-text { font-size: 10px; color: rgb(254 202 202 / 0.8); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert .ui-btn-primary {
+  background: rgb(var(--accent) / 0.2); border: 1px solid rgb(var(--accent)); color: rgb(var(--accent)); text-transform: uppercase; box-shadow: none;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert .ui-btn-secondary {
+  background: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.1); color: rgb(255 255 255 / 0.6); text-transform: uppercase;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-btn-danger {
+  background: rgb(239 68 68 / 0.2); border: 1px solid rgb(239 68 68); color: rgb(248 113 113); box-shadow: 0 0 15px rgba(239, 68, 68, 0.15);
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert .ui-close { color: rgb(var(--accent) / 0.7); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .ui-alert-danger .ui-close { color: rgb(248 113 113); }

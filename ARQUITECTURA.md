@@ -70,7 +70,11 @@ autorización del dueño.
 ## 5. Estado del orden (plan en curso)
 
 - [x] Sitio de pruebas (staging) antes de publicar.
-- [~] Kit de componentes en `components/ui/` + estilos por tema en `app/ui-kit.css`: listo `Sheet`, `Button`, `OptionRow`, `Card` y `useThemeKind()`. Migradas: `InvestmentKindSheet`. Faltan las demás ventanas y botones.
+- [~] Kit de componentes en `components/ui/` + estilos por tema en `app/ui-kit.css`: listo `Sheet`, `Button`, `OptionRow`, `Card`,
+  `AlertDialog` (ventana de aviso: ícono, etiqueta, título, mensaje y botones; `tone` danger/accent/warning) y `useThemeKind()`.
+  `Sheet` acepta `backdrop="theme"` para poner detrás las partículas del tema (`ModalBackdrop`).
+  Migradas: `InvestmentKindSheet`, `ConfirmDialog` y `NotificationDialog` (las dos sobre `AlertDialog`; en Cyber/Kilo
+  solo cambian sus textos «[ EXEC // … ]»). Faltan las demás ventanas y botones.
 - [~] Temas solo por variables (quitar las ramas `theme === …` / `isTech ? … : …` de las pantallas).
   Cómo: las clases `t-*` de `app/ui-kit.css` (lista al final de ese archivo) deciden el estilo según el tema:
   `rounded-xl t-sq` (recto en Cyber/Kilo), `t-mono`, `t-syne`, `t-title`, `t-hi`, `t-muted`, `t-up`, `t-wide`,
@@ -143,7 +147,7 @@ autorización del dueño.
     nueva `t-nolight`), `MonthStats`/`WeeklyMap` (las gráficas reciben `var(--chart-…)`; `isTech` solo decide si las
     barras son rectas), `WelcomeTour` y `servicios/resumen` (ya no pasa `isTech`). `TransactionList` usa
     `useThemeKind()` porque su fila de Cyber/Kilo es otro diseño (se rehace en el paso 2).
-  - Faltan: `ConfirmDialog` y `NotificationDialog` (paso 2). Esperando a otras sesiones: `Header`,
+  - Faltan, esperando a otras sesiones: `Header`,
     `ranking`, `ManageUsersModal`, voz (`VoiceAssistantModal`, `DictateButton`, `AiAssistantSettings`) e inversiones
     (`servicios/inversiones`, `InvestmentFormModal`, `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.

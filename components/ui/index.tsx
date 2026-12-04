@@ -5,6 +5,7 @@ import { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useTheme } from '@/components/ThemeProvider';
 
 export { Sheet } from './Sheet';
+export { AlertDialog } from './AlertDialog';
 
 /** Rasgos del tema actual, para los pocos casos en que la estructura (no el estilo) cambia. */
 export function useThemeKind() {
