@@ -1,4 +1,5 @@
 'use client';
+import { DateInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 import { MAX_LISTEN_MS, SILENCE_MS, transcriptFromEvent } from '@/lib/speechInput';
 import { currentLocale, tr } from '@/lib/i18n';
@@ -1294,8 +1295,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                           <div className="grid grid-cols-2 gap-2">
                             <div>
                               <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Hora')}</label>
-                              <input autoComplete="off"
-                                type="time"
+                              <TimeInput autoComplete="off"
                                 value={cmd.time || '08:00'}
                                 onFocus={() => stopListening()}
                                 onChange={(e) => handleUpdateItem(idx, 'time', e.target.value)}
@@ -1306,8 +1306,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                             </div>
                             <div>
                               <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Fecha')}</label>
-                              <input autoComplete="off"
-                                type="date"
+                              <DateInput autoComplete="off"
                                 value={cmd.dueDate || ''}
                                 onFocus={() => stopListening()}
                                 onChange={(e) => handleUpdateItem(idx, 'dueDate', e.target.value)}
@@ -1521,11 +1520,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                 {days > 0 ? (days === 1 ? tr(' (hace 1 día)') : tr(' (hace {n} días)', { n: days })) : ''}{receiptStatus === 'done' && readKind === 'recibo' ? tr(', la que dice el recibo.') : '.'}
                               </p>
                               <div className="flex items-center gap-2">
-                                <input autoComplete="off" type="date" value={res.date} max={today}
+                                <DateInput autoComplete="off" value={res.date} max={today}
                                        onChange={(e) => { if (e.target.value) { handleUpdateItem(idx, 'date', e.target.value); handleUpdateItem(idx, 'time', undefined); } }}
                                        aria-label={tr('Cambiar la fecha')}
                                        className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
-                                <input autoComplete="off" type="time" value={res.time || '12:00'}
+                                <TimeInput autoComplete="off" value={res.time || '12:00'}
                                        onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
                                        aria-label={tr('Cambiar la hora')}
                                        className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
@@ -1537,11 +1536,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                           <div className={`space-y-0.5 normal-case ${hl('date')}`}>
                             <span className="text-[9px] font-bold text-text-muted uppercase block">{tr('Fecha y hora')}</span>
                             <div className="flex items-center gap-2">
-                              <input autoComplete="off" type="date" value={res.date} max={new Date().toLocaleDateString('en-CA')}
+                              <DateInput autoComplete="off" value={res.date} max={new Date().toLocaleDateString('en-CA')}
                                      onChange={(e) => { if (e.target.value) handleUpdateItem(idx, 'date', e.target.value); }}
                                      aria-label={tr('Cambiar la fecha')}
                                      className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />
-                              <input autoComplete="off" type="time" value={res.time || new Date().toTimeString().slice(0, 5)}
+                              <TimeInput autoComplete="off" value={res.time || new Date().toTimeString().slice(0, 5)}
                                      onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
                                      aria-label={tr('Cambiar la hora')}
                                      className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`} />

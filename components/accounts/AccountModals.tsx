@@ -1,4 +1,5 @@
 'use client';
+import { DateInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { currentLocale, tr } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
 import { useState } from 'react';
@@ -480,11 +481,11 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
         <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="tr-date" className={s.label}>{tr('Fecha')}</label>
-          <input id="tr-date" type="date" autoComplete="off" value={date} onChange={(e) => setDate(e.target.value)} className={s.input} />
+          <DateInput id="tr-date" autoComplete="off" value={date} onChange={(e) => setDate(e.target.value)} className={s.input} />
         </div>
         <div>
           <label htmlFor="tr-time" className={s.label}>{tr('Hora')}</label>
-          <input id="tr-time" type="time" autoComplete="off" value={time} onChange={(e) => setTime(e.target.value)} className={s.input} />
+          <TimeInput id="tr-time" autoComplete="off" value={time} onChange={(e) => setTime(e.target.value)} className={s.input} />
         </div>
         </div>
       </div>

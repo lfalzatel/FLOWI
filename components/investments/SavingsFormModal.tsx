@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/components/ui/DateTimePicker';
 import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 import { tr } from '@/lib/i18n';
 import { showLimit, usePlan, usePlanGate } from '@/lib/plans';
@@ -376,7 +377,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
           {isSavings && (
             <div className="-mt-1">
               <label htmlFor="sv-since" className={lbl}>{investment ? tr('Ese saldo es del') : tr('¿Desde cuándo tienes ese saldo?')}</label>
-              <input id="sv-since" type="date" value={since} max={dayKey(new Date())}
+              <DateInput id="sv-since" value={since} max={dayKey(new Date())}
                      onChange={(e) => e.target.value && setSince(e.target.value)} className={input} />
             </div>
           )}

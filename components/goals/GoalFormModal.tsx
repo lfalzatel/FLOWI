@@ -1,4 +1,5 @@
 'use client';
+import { MonthInput } from '@/components/ui/DateTimePicker';
 import { currentLocale, tr } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
 import { useGoals } from '@/hooks/useGoals';
@@ -180,7 +181,7 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
             <div data-tour="goal-deadline">
               <label htmlFor="goal-deadline" className={labelClass}>{tr('¿Para cuándo la quieres? (opcional)')}</label>
               <div className="flex gap-2">
-                <input autoComplete="off" id="goal-deadline" type="month" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
+                <MonthInput autoComplete="off" id="goal-deadline" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
                 {deadline && (
                   <button type="button" onClick={() => setDeadline('')} className={`shrink-0 px-3 text-xs border rounded-xl t-sq t-hi2 t-line-30`}>
                     {tr('Quitar')}

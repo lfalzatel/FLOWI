@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/components/ui/DateTimePicker';
 import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 import { tr, lazyT } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
@@ -338,11 +339,11 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
             <div className="grid grid-cols-2 gap-3" data-tour="inv-dates">
               <div>
                 <label htmlFor="inv-start" className={labelClass}>{renewing ? tr('Se renueva el') : tr('Fecha de apertura')}</label>
-                <input autoComplete="off" id="inv-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} className={inputClass} required />
+                <DateInput autoComplete="off" id="inv-start" value={start} onChange={(e) => setStart(e.target.value)} className={inputClass} required />
               </div>
               <div>
                 <label htmlFor="inv-end" className={labelClass}>{tr('Vence el')}</label>
-                <input autoComplete="off" id="inv-end" type="date" value={maturity} min={start} onChange={(e) => setMaturity(e.target.value)} className={inputClass} required />
+                <DateInput autoComplete="off" id="inv-end" value={maturity} min={start} onChange={(e) => setMaturity(e.target.value)} className={inputClass} required />
               </div>
             </div>
             <div className="grid grid-cols-4 gap-1.5 -mt-3">

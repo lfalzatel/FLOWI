@@ -3676,4 +3676,13 @@ export const PT: Record<string, string> = {
   'Nueva amistad': 'Nova amizade',
   'Meta cumplida': 'Meta alcançada',
   'Mes cerrado': 'Mês fechado',
+  'Elegir fecha': 'Escolher data',
+  'Elegir hora': 'Escolher hora',
+  'Elegir mes': 'Escolher mês',
+  'Ahora': 'Agora',
+  'Año anterior': 'Ano anterior',
+  'Año siguiente': 'Próximo ano',
+  'Minutos': 'Minutos',
+  'a. m.': 'AM',
+  'p. m.': 'PM',
 };
