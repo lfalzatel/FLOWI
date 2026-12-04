@@ -51,7 +51,7 @@ const CFG_TOUR: Record<CfgKey, PageTourId> = {
 export default function ConfigPage() {
   const router = useRouter();
   const { t, lang, setLang } = useT();
-  const { isTech: isTechTheme } = useThemeKind(); // textos tech («MI_PERFIL»…) y AiAssistantSettings
+  const { isTech: isTechTheme } = useThemeKind(); // textos tech («MI_PERFIL»…)
   const { user, profile, loading: authLoading } = useAuth();
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -984,7 +984,7 @@ export default function ConfigPage() {
           )}
         </section>
 
-        <AiAssistantSettings isTechTheme={isTechTheme} open={openSections.ia} onToggle={() => toggleSection('ia')} />
+        <AiAssistantSettings open={openSections.ia} onToggle={() => toggleSection('ia')} />
 
         <SupportProject open={openSections.apoyar} onToggle={() => toggleSection('apoyar')} />
 
