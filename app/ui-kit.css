@@ -223,3 +223,14 @@
 .t-scrim-soft { background-color: rgb(0 0 0 / 0.2); }
 :is([data-theme='light'], [data-theme='nova']) .t-scrim-soft { background-color: rgb(0 0 0 / 0.1); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-hide { display: none; }
+/* Lote 24: colores del logo en la pantalla de carga (SplashScreen), por tema.
+   Por defecto (Noche, Glass y Día): cian, verde y punto naranja. */
+:root { --logo-outer: #00C4CC; --logo-inner: #10B981; --logo-dot: #F97316; }
+[data-theme='cyberpunk'] { --logo-outer: #00FF41; --logo-inner: #0FF0FC; --logo-dot: #0FF0FC; }
+[data-theme='kiloCode'] { --logo-outer: #F0DB4F; --logo-inner: #F97316; --logo-dot: #F97316; }
+[data-theme='nebula'] { --logo-outer: #C4B5FD; --logo-inner: #F0ABFC; --logo-dot: #F97316; }
+[data-theme='obsidiana'] { --logo-outer: #E5E7EB; --logo-inner: #9BD7FF; --logo-dot: #9BD7FF; }
+[data-theme='carbon'] { --logo-outer: #C9A86A; --logo-inner: #F3EBDD; --logo-dot: #C9A86A; }
+[data-theme='nova'] { --logo-outer: #1C1917; --logo-inner: #A8643C; --logo-dot: #A8643C; }
+/* t-clear → solo en Cyber/Kilo, sin fondo (íconos de la cuadrícula de servicios) */
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-clear { background: transparent; }

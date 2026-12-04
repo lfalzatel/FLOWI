@@ -137,7 +137,9 @@ autorización del dueño.
   - Lote 23 listo: `ReminderFormModal` (se quitaron `ToggleSwitch` y `neonClass`, que no se usaban),
     `ExportReportModal` (el reporte impreso mantiene sus colores: es un documento, no una pantalla) y
     `QuickActionsSheet` (clases nuevas `t-scrim-soft`, `t-hide`).
-  - Faltan (revisado el 2026-12-03): `ManageBudgetModal`, `ServiceGrid`, `SplashScreen`, `BalanceCard`, `MonthStats`, `WelcomeTour`,
+  - Lote 24 listo: `ManageBudgetModal`, `ServiceGrid` (clase nueva `t-clear`) y `SplashScreen`: los colores del
+    logo pasaron a variables `--logo-outer`/`--logo-inner`/`--logo-dot` por tema en `app/ui-kit.css`.
+  - Faltan (revisado el 2026-12-03): `BalanceCard`, `MonthStats`, `WelcomeTour`,
     `ConfirmDialog` y `NotificationDialog` (paso 2), `TransactionList`. Esperando a otras sesiones: `Header`,
     `ranking`, `ManageUsersModal`, voz (`VoiceAssistantModal`, `DictateButton`, `AiAssistantSettings`) e inversiones
     (`servicios/inversiones`, `InvestmentFormModal`, `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,

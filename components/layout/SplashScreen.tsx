@@ -13,6 +13,7 @@ const RELOAD_MESSAGES = ["Restaurando sesión...", "Cargando datos...", "Listo"]
 const LOGOUT_MESSAGES = ["Borrando caché...", "Cerrando conexión...", "Desconectando perfil...", "Apagando..."];
 
 import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { GlitterParticles, GLITTER_THEMES } from '@/components/effects/GlitterParticles';
 
 // Se muestra una sola vez por apertura de la app (en Inicio o en cualquier otra pantalla)
@@ -86,53 +87,14 @@ export function SplashScreen({ duration = 2500, mode = 'login', onComplete }: Sp
   const messages = mode === 'login' ? LOGIN_MESSAGES : mode === 'reload' ? RELOAD_MESSAGES : LOGOUT_MESSAGES;
   const currentMessage = messages[messageIndex];
 
-  // Dynamic colors for the logo based on theme
-  let logoOuterColor = '#10B981'; // Default / Dark theme
-  let logoInnerColor = '#3B82F6';
-  let logoDotColor = '#3B82F6';
-  
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  // Colores del logo: variables --logo-* de cada tema (app/ui-kit.css)
+  const logoOuterColor = 'var(--logo-outer)';
+  const logoInnerColor = 'var(--logo-inner)';
+  const logoDotColor = 'var(--logo-dot)';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para el texto «>_FLOWI»
   const bgConf = GLITTER_THEMES[theme] || GLITTER_THEMES.glassmorphism;
   const isLight = !!bgConf.light;
   
-  if (theme === 'cyberpunk') {
-    logoOuterColor = '#00FF41'; // Neon Green
-    logoInnerColor = '#0FF0FC'; // Cyan
-    logoDotColor = '#0FF0FC';
-  } else if (theme === 'kiloCode') {
-    logoOuterColor = '#F0DB4F'; // JS Yellow
-    logoInnerColor = '#F97316'; // Orange
-    logoDotColor = '#F97316';
-  } else if (theme === 'nebula') {
-    logoOuterColor = '#C4B5FD'; // Lavanda
-    logoInnerColor = '#F0ABFC'; // Rosado
-    logoDotColor = '#F97316';
-  } else if (theme === 'obsidiana') {
-    // Obsidiana: plata con un toque de azul hielo
-    logoOuterColor = '#E5E7EB'; // Plata
-    logoInnerColor = '#9BD7FF'; // Hielo
-    logoDotColor = '#9BD7FF';
-  } else if (theme === 'carbon') {
-    // Carbón y oro: dorado apagado con trazo marfil
-    logoOuterColor = '#C9A86A'; // Oro
-    logoInnerColor = '#F3EBDD'; // Marfil
-    logoDotColor = '#C9A86A';
-  } else if (theme === 'nova') {
-    // Nova: tinta casi negra con cobre (como un papel cálido)
-    logoOuterColor = '#1C1917'; // Tinta
-    logoInnerColor = '#A8643C'; // Cobre
-    logoDotColor = '#A8643C';
-  } else if (theme === 'light') {
-    // Colores originales del diseño en modo día
-    logoOuterColor = '#00C4CC'; // Cyan (trazos F)
-    logoInnerColor = '#10B981'; // Green (barra superior y anillo)
-    logoDotColor = '#F97316';   // Orange (punto)
-  } else {
-    // Default / Dark
-    logoDotColor = '#F97316';   // Naranja por defecto para que resalte
-    logoOuterColor = '#00C4CC'; // Cyan
-    logoInnerColor = '#10B981'; // Green
-  }
 
   return (
     <div className="fixed inset-0 bg-[#0A0A0F] z-[9999] flex flex-col items-center justify-center">
@@ -188,8 +150,8 @@ export function SplashScreen({ duration = 2500, mode = 'login', onComplete }: Sp
       
       {/* Text */}
       <h1 
-        className={`mt-6 font-bold text-4xl tracking-widest relative z-10 ${isTechTheme ? 'font-mono uppercase' : 'font-syne uppercase'}`}
-        style={{ color: logoOuterColor, textShadow: `0 0 12px ${logoOuterColor}80` }}
+        className={`mt-6 font-bold text-4xl tracking-widest relative z-10 uppercase t-mono t-syne`}
+        style={{ color: logoOuterColor, textShadow: '0 0 12px color-mix(in srgb, var(--logo-outer) 50%, transparent)' }}
       >
         {isTechTheme ? '>_FLOWI' : 'FLOWI'}
       </h1>
