@@ -14,7 +14,7 @@
   position: relative;
   width: 100%;
   max-width: 28rem;
-  padding: 1.25rem 1.25rem 1.75rem;
+  padding: 1.25rem 1.25rem max(1.75rem, env(safe-area-inset-bottom));
   background: var(--bg-card);
   border: 1px solid var(--glass-border);
   border-radius: 28px 28px 0 0;
