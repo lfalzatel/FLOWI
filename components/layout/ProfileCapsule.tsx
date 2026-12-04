@@ -12,7 +12,7 @@ import { ManageCategoriesModal } from '@/components/forms/ManageCategoriesModal'
 import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
 import { useTheme } from '@/components/ThemeProvider';
-import { useThemeKind } from '@/components/ui';
+import { Sheet, useThemeKind } from '@/components/ui';
 import { requestNotificationPermission, scheduleNotificationViaSW } from '@/lib/notifications';
 import { removePushToken, syncPushToken } from '@/lib/push';
 import { askForNotifications, CHANGED_EVENT, notificationsState } from '@/lib/notifPrompt';
@@ -539,10 +539,7 @@ export function ProfileCapsule() {
       )}
 
       {/* Detailed PWA Install Instructions Modal */}
-      {showInstallAlert && typeof document !== 'undefined' && createPortal(
-        <InstallInstructionsModal onClose={() => setShowInstallAlert(false)} />,
-        document.body
-      )}
+      {showInstallAlert && <InstallInstructionsModal onClose={() => setShowInstallAlert(false)} />}
     </>
   );
 }
@@ -566,11 +563,7 @@ function InstallInstructionsModal({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[110] flex items-center justify-center p-4">
-      <div className={`
-        w-full max-w-md overflow-hidden transition-all duration-300
-        bg-card border border-glass-border rounded-3xl shadow-2xl t-sq t-edge t-deep
-      `}>
+    <Sheet variant="dialog" onClose={onClose} z={110} className="ui-bare max-w-md border border-glass-border shadow-2xl t-edge t-deep">
         {/* Cabecera */}
         <div className={`p-5 border-b border-glass-border bg-gradient-to-r from-[var(--accent-glow)] to-transparent t-noimg t-deep`}>
           <h3 className={`text-lg font-bold t-widest t-title t-mono`}>
@@ -680,7 +673,6 @@ function InstallInstructionsModal({ onClose }: { onClose: () => void }) {
             {isTechTheme ? 'CERRAR_MENU.SYS' : tr('¡Entendido!')}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
