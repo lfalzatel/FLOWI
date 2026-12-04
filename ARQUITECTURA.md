@@ -163,4 +163,5 @@ autorización del dueño.
     La ventana principal del asistente se queda con su propio contenedor (fondo animado mientras lee la foto y aviso de éxito).
   - Paso terminado: lo que queda con el tema en el código son textos de Cyber/Kilo («>_ …», «SALIR») y formas de las gráficas.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
+  - `configuracion/page` (en curso): Notificaciones y Sonidos ya viven en `components/settings/NotificationsSection.tsx` y `SoundsSection.tsx` (cada una con su estado y su ventana de tono). La página bajó de ~1.150 a ~590 líneas; faltan Apariencia, Finanzas y Categorías.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.
