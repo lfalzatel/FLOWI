@@ -1,8 +1,8 @@
 'use client';
 import { currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Download, Share2, FileSpreadsheet, FileText, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Sheet } from '@/components/ui';
+import { Download, Share2, FileSpreadsheet, FileText, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { Transaction, Debt } from '@/lib/firestore';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -535,15 +535,10 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
     }
   };
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 t-mono t-up`}>
-      <div className="absolute inset-0 t-scrim" onClick={onClose} aria-hidden="true" />
-      <div 
-        className={`w-full max-w-md relative z-10 animate-fade-in-up overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
-        onClick={(e) => e.stopPropagation()}
-      >
+  return (
+    <Sheet variant="dialog" showClose onClose={onClose} z={110} className="ui-bare max-w-md t-up">
         {/* Cabecera */}
-        <div className={`p-5 border-b border-glass-border flex justify-between items-center bg-gradient-to-r from-[var(--accent-glow)] to-transparent t-noimg t-deep`}>
+        <div className={`p-5 pr-12 border-b border-glass-border bg-gradient-to-r from-[var(--accent-glow)] to-transparent t-noimg t-deep`}>
           <div>
             <h3 className={`text-lg font-bold t-widest t-title t-mono`}>
               {format ? 'Vista Previa del Reporte' : 'Exportar Reporte'}
@@ -552,9 +547,6 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
               {format ? 'Revisa la estructura antes de exportar' : 'Elige el formato de tu preferencia'}
             </p>
           </div>
-          <button onClick={onClose} className={`transition-colors text-text-secondary hover:text-text-primary t-acc`}>
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Cuerpo del Modal */}
@@ -735,8 +727,6 @@ export function ExportReportModal({ onClose, title, transactions = [], debts = [
             </div>
           )}
         </div>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }

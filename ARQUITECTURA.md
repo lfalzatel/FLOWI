@@ -75,7 +75,7 @@ autorización del dueño.
   `Sheet` acepta `backdrop="theme"` para poner detrás las partículas del tema (`ModalBackdrop`).
   Migradas: `InvestmentKindSheet`, `ConfirmDialog` y `NotificationDialog` (las dos sobre `AlertDialog`; en Cyber/Kilo
   solo cambian sus textos «[ EXEC // … ]»), `PhotoSourceSheet`, `MoneyInfoModal`, `BalanceInfoModal`, `BankPickerSheet`, `GoalMovementSheet`, `GoalFormModal`, `SupportModal`, `AiConnectGuide`, `MarkPaidDialog`, `MyDataRows`, `AppLockSettings`, `ManageSoundModal`, `SpendingHistoryModal`, `CategoryPickerSheet`, `NextActionCard`, `NetWorthCard`, `MonthCloseCard`, `AccountModals` (su `Shell` de formulario y el selector de cuenta),
-  `ReminderFormModal` y `ManageCategoriesModal` (sobre `Sheet`; anchos `ui-lg`, `ui-wide` y `ui-xl`).
+  `ReminderFormModal`, `ManageCategoriesModal`, `ExportReportModal` y `BudgetProjection` (sobre `Sheet`; anchos `ui-lg`, `ui-wide` y `ui-xl`).
   Con ventanas una encima de otra, Escape cierra solo la de arriba.
   `Sheet` también acepta `dragClose` (cerrar arrastrando) y la clase `ui-bare` (sin relleno, para encabezado + cuerpo + pie propios).
   Faltan las demás ventanas y botones.
