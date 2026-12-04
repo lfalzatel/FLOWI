@@ -26,8 +26,8 @@ export function investmentMoves(inv: Investment, accounts: Account[]): Move[] {
   return out.sort((x, y) => y.at.localeCompare(x.at));
 }
 
-export function InvestmentMovements({ inv, accounts, fmt, isTech }: {
-  inv: Investment; accounts: Account[]; fmt: (n: number) => string; isTech: boolean;
+export function InvestmentMovements({ inv, accounts, fmt }: {
+  inv: Investment; accounts: Account[]; fmt: (n: number) => string; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const moves = investmentMoves(inv, accounts);
@@ -36,12 +36,12 @@ export function InvestmentMovements({ inv, accounts, fmt, isTech }: {
   return (
     <div className="mt-3">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
-              className={`w-full flex items-center justify-between text-[11px] font-semibold text-text-secondary ${isTech ? 'uppercase tracking-wider' : ''}`}>
+              className={`w-full flex items-center justify-between text-[11px] font-semibold text-text-secondary t-up t-wide`}>
         Movimientos ({moves.length})
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <ul className={`mt-2 divide-y divide-glass-border border-t border-glass-border ${isTech ? 'normal-case' : ''}`}>
+        <ul className={`mt-2 divide-y divide-glass-border border-t border-glass-border t-low`}>
           {moves.map((m, i) => {
             const I = Icon(m.kind);
             const d = new Date(m.at);

@@ -9,9 +9,9 @@ import { Mic, MicOff } from 'lucide-react';
 
 // Botón para dictar dentro de un formulario: escucha, muestra lo que va entendiendo y entrega el texto.
 // Quien lo usa decide cómo llenar los campos con lo dicho.
-export function DictateButton({ onText, isTech, example, label = 'Dictarlo' }: {
+export function DictateButton({ onText, example, label = 'Dictarlo' }: {
   onText: (text: string) => string | void; // puede devolver un resumen de lo que llenó
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   example: string;
   label?: string;
 }) {
@@ -78,7 +78,7 @@ export function DictateButton({ onText, isTech, example, label = 'Dictarlo' }: {
       <button type="button" onClick={listening ? stop : start}
               className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold border transition-all active:scale-[0.98] ${listening
                 ? 'border-red-500/60 bg-red-500/15 text-red-400'
-                : isTech ? 'border-accent/40 text-accent' : 'border-glass-border text-text-primary hover:bg-white/5'} ${isTech ? 'rounded-none uppercase text-xs' : 'rounded-xl'}`}>
+                : 'border-glass-border text-text-primary hover:bg-white/5 t-line-40 t-acc'} rounded-xl t-sq t-up t-xs`}>
         {listening ? <MicOff className="w-4 h-4 animate-pulse" /> : <Mic className="w-4 h-4 text-accent" />}
         {listening ? tr('Escuchando… toca para terminar') : label}
       </button>
