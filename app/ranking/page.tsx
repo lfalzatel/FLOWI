@@ -6,7 +6,6 @@ import { ChevronLeft, ChevronRight, Trophy, Gift, Users, Eye, EyeOff, Loader2, G
 import { Header } from '@/components/layout/Header';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/ThemeProvider';
 import { useFriends } from '@/components/FriendsProvider';
 import { Avatar } from '@/components/friends/Avatar';
 import { FriendActions } from '@/components/friends/FriendActions';
@@ -29,8 +28,6 @@ const monthLabel = (m: string, withYear = true) =>
 
 export default function RankingPage() {
   const { user, profile } = useAuth();
-  const { theme } = useTheme();
-  const isTech = theme === 'cyberpunk' || theme === 'kiloCode';
   const { friends } = useFriends();
   const nowMonth = currentMonth();
   const [tab, setTab] = useState<Tab>('todos');
@@ -80,8 +77,8 @@ export default function RankingPage() {
   const place = shown && user ? placeOf(shown, user.uid) : null;
   const toNext = shown && user ? daysToNext(shown, user.uid) : 0;
   const left = daysLeftInMonth();
-  const card = `p-4 ${isTech ? 'border border-accent/30 rounded-none bg-deep' : 'glass-card rounded-2xl'}`;
-  const pill = isTech ? 'rounded-none' : 'rounded-xl';
+  const card = `p-4 glass-card rounded-2xl t-panel`;
+  const pill = 'rounded-xl t-sq';
 
   const tabs: { id: Tab; label: string; icon: typeof Trophy }[] = [
     { id: 'todos', label: tr('Todos'), icon: Globe2 },
@@ -91,15 +88,15 @@ export default function RankingPage() {
 
   // Selector ‹ mes › o ‹ año ›
   const Stepper = ({ label, sub, onPrev, onNext, prevOk, nextOk }: { label: string; sub: string; onPrev: () => void; onNext: () => void; prevOk: boolean; nextOk: boolean }) => (
-    <div className={`flex items-center justify-between px-2 py-1.5 border border-accent/30 bg-accent/10 ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+    <div className={`flex items-center justify-between px-2 py-1.5 border border-accent/30 bg-accent/10 rounded-full t-sq`}>
       <button type="button" onClick={onPrev} disabled={!prevOk} aria-label={tr('Anterior')}
-              className={`p-2 text-accent disabled:opacity-25 ${isTech ? 'rounded-none' : 'rounded-full hover:bg-accent/15'}`}><ChevronLeft className="w-5 h-5" /></button>
+              className={`p-2 text-accent disabled:opacity-25 rounded-full hover:bg-accent/15 t-sq`}><ChevronLeft className="w-5 h-5" /></button>
       <div className="text-center leading-tight">
         <p className="text-[10px] font-bold uppercase tracking-widest text-accent/80">{sub}</p>
         <p className="text-base font-bold text-text-primary">{label}</p>
       </div>
       <button type="button" onClick={onNext} disabled={!nextOk} aria-label={tr('Siguiente')}
-              className={`p-2 text-accent disabled:opacity-25 ${isTech ? 'rounded-none' : 'rounded-full hover:bg-accent/15'}`}><ChevronRight className="w-5 h-5" /></button>
+              className={`p-2 text-accent disabled:opacity-25 rounded-full hover:bg-accent/15 t-sq`}><ChevronRight className="w-5 h-5" /></button>
     </div>
   );
 
@@ -108,13 +105,13 @@ export default function RankingPage() {
   return (
     <div className="relative min-h-screen flex flex-col bg-deep">
       <Header />
-      <main className={`relative flex-1 pb-32 p-4 pt-2 max-w-2xl mx-auto w-full space-y-4 ${isTech ? 'font-mono' : ''}`}>
+      <main className={`relative flex-1 pb-32 p-4 pt-2 max-w-2xl mx-auto w-full space-y-4 t-mono`}>
         <div className="flex items-center gap-3">
           <Link href="/" aria-label={tr('Volver')}
-                className={`p-2 -ml-2 bg-glass border transition-colors ${isTech ? 'border-accent/30 rounded-none text-accent' : 'border-glass-border rounded-full text-text-primary'}`}>
+                className={`p-2 -ml-2 bg-glass border transition-colors border-glass-border rounded-full text-text-primary t-sq t-line-30 t-acc`}>
             <ChevronLeft className="w-5 h-5" />
           </Link>
-          <h1 className={`text-2xl font-bold leading-tight ${isTech ? 'text-accent uppercase tracking-wider' : 'font-syne text-text-primary'}`}>{tr('Ranking del mes')}</h1>
+          <h1 className={`text-2xl font-bold leading-tight font-syne text-text-primary t-title t-wide`}>{tr('Ranking del mes')}</h1>
         </div>
 
         {/* Premio */}
@@ -146,7 +143,7 @@ export default function RankingPage() {
         )}
 
         {/* Pestañas */}
-        <div className={`grid grid-cols-3 gap-1 p-1 border border-glass-border bg-glass ${isTech ? 'rounded-none' : 'rounded-2xl'}`} role="tablist">
+        <div className={`grid grid-cols-3 gap-1 p-1 border border-glass-border bg-glass rounded-2xl t-sq`} role="tablist">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                     className={`flex items-center justify-center gap-1.5 py-2 text-sm font-semibold transition-colors ${pill} ${
@@ -212,14 +209,14 @@ export default function RankingPage() {
                   {shown.map((e, i) => {
                     const isMe = e.uid === user?.uid;
                     return (
-                      <li key={e.uid} className={`flex items-center gap-3 py-2 px-2 -mx-2 ${isTech ? 'rounded-none' : 'rounded-xl'} ${isMe ? 'bg-accent/10' : ''}`}>
+                      <li key={e.uid} className={`flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl t-sq ${isMe ? 'bg-accent/10' : ''}`}>
                         <span className="w-8 flex justify-center shrink-0"><Medal place={i + 1} size={28} /></span>
                         <Avatar p={{ name: e.name || '?', photo: e.photo }} size={38} />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-text-primary truncate">{e.name || tr('Usuario')}{isMe ? ` · ${tr('Tú')}` : ''}</p>
                           <p className="text-[11px] text-text-muted truncate">{e.username ? `@${e.username} · ` : ''}{e.count === 1 ? tr('1 día') : tr('{a} días', { a: e.count })}</p>
                         </div>
-                        {!isMe && <FriendActions uid={e.uid} isTech={isTech} compact />}
+                        {!isMe && <FriendActions uid={e.uid} compact />}
                       </li>
                     );
                   })}
@@ -247,7 +244,7 @@ export default function RankingPage() {
                 <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted px-1">{tr('Medallas del año')}</p>
                 <div className={`${card} space-y-1`}>
                   {tally.map(r => (
-                    <div key={r.uid} className={`flex items-center gap-3 py-2 px-2 -mx-2 ${isTech ? 'rounded-none' : 'rounded-xl'} ${r.uid === user?.uid ? 'bg-accent/10' : ''}`}>
+                    <div key={r.uid} className={`flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl t-sq ${r.uid === user?.uid ? 'bg-accent/10' : ''}`}>
                       <Avatar p={{ name: r.name || '?', photo: r.photo }} size={36} />
                       <p className="flex-1 min-w-0 text-sm font-semibold text-text-primary truncate">{r.name || tr('Usuario')}</p>
                       {[r.gold, r.silver, r.bronze].map((n, k) => (
