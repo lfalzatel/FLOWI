@@ -8,14 +8,7 @@ import { Header } from '@/components/layout/Header';
 import { ServiceGrid, ServiceItem } from '@/components/services/ServiceGrid';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { ProfileModal } from '@/components/forms/ProfileModal';
-import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
-import { triggerDualBurst } from '@/components/dashboard/DualTrajectoryBurst';
-import { triggerPremiumCelebration } from '@/components/plans/PremiumCelebration';
-import { triggerFriendCelebration } from '@/components/friends/FriendCelebration';
-import { speakText } from '@/lib/voiceParser';
-import { useAuth } from '@/hooks/useAuth';
-import { Sparkles, TrendingUp, TrendingDown, RefreshCw, Trash2, Volume2, Crown } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { Sparkles } from 'lucide-react';
 
 // Orden por defecto, por grupos: lo que más se usa arriba; lo que aún no funciona y los ajustes, al final
 const SERVICE_GROUPS = ['Lo más usado', 'Tu plata', 'Entiende tus gastos', 'Herramientas', 'Próximamente', 'Tu cuenta'];
@@ -62,8 +55,6 @@ const SERVICES: ServiceItem[] = [
 ];
 
 export default function ServiciosPage() {
-  const { profile } = useAuth();
-  const isAdmin = profile?.role === 'admin';
   const [showProfileModal, setShowProfileModal] = useState(false);
 
   // Al volver de una tarjeta (Comentarios, Metas…) la página queda donde ibas, no arriba del todo.
@@ -120,91 +111,6 @@ export default function ServiciosPage() {
       {/* Grid de Servicios (agrupada; se puede reordenar manteniendo presionada una tarjeta) */}
       <ServiceGrid services={SERVICES} groups={SERVICE_GROUPS} query="" onProfile={() => setShowProfileModal(true)} />
 
-      {/* 3 Botones de prueba para ver las animaciones */}
-      <div className="mt-8 space-y-2">
-        <div className="flex items-center gap-2 mb-3">
-          <Sparkles className={`w-4 h-4 text-emerald-500 t-acc`} />
-          <span className={`text-xs font-bold uppercase tracking-wider t-hi2 t-mono`}>
-            {tr('Probar animaciones y sonidos')}
-          </span>
-        </div>
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-          <button
-            onClick={() => triggerPowerAnimation(50000, 'ingreso')}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 rounded-2xl hover:bg-emerald-500/20 t-sq`}
-          >
-            <TrendingUp className="w-4 h-4 mb-1" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Ingreso')}</span>
-            <span className="text-[9px] opacity-80">{tr('$50k')}</span>
-          </button>
-
-          <button
-            onClick={() => triggerPowerAnimation(25000, 'gasto')}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-rose-500/10 border border-rose-500/30 text-rose-600 rounded-2xl hover:bg-rose-500/20 t-sq`}
-          >
-            <TrendingDown className="w-4 h-4 mb-1" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Gasto')}</span>
-            <span className="text-[9px] opacity-80">{tr('$25k')}</span>
-          </button>
-
-          <button
-            onClick={() => triggerPowerAnimation(15000, 'eliminacion')}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-red-500/10 border border-red-500/30 text-red-600 rounded-2xl hover:bg-red-500/20 t-sq`}
-          >
-            <Trash2 className="w-4 h-4 mb-1" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Eliminación')}</span>
-            <span className="text-[9px] opacity-80">{tr('$15k')}</span>
-          </button>
-
-          <button
-            onClick={() => triggerDualBurst({ type: 'ingreso' })}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 rounded-2xl hover:bg-cyan-500/20 t-sq`}
-          >
-            <Sparkles className="w-4 h-4 mb-1 animate-pulse" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Partículas')}</span>
-            <span className="text-[9px] opacity-80">{tr('Voladoras')}</span>
-          </button>
-
-          <button
-            onClick={() => triggerConfettiWithSynth(3.0)}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-amber-500/10 border border-amber-500/30 text-amber-600 rounded-2xl hover:bg-amber-500/20 t-sq`}
-          >
-            <Sparkles className="w-4 h-4 mb-1" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Confeti')}</span>
-            <span className="text-[9px] opacity-80">{tr('Celebración')}</span>
-          </button>
-
-          {/* Solo el administrador: ver la bienvenida a Premium sin pagar */}
-          {isAdmin && (
-            <button
-              onClick={() => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); triggerPremiumCelebration(d, 'anual'); }}
-              className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-yellow-400/10 border border-yellow-400/40 text-yellow-600 rounded-2xl hover:bg-yellow-400/20 t-sq`}
-            >
-              <Crown className="w-4 h-4 mb-1" />
-              <span className="text-[10px] font-extrabold uppercase">{tr('Premium')}</span>
-              <span className="text-[9px] opacity-80">{tr('Bienvenida')}</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => triggerFriendCelebration({ name: 'Leidy' })}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-cyan-400/10 border border-cyan-400/40 text-cyan-600 rounded-2xl hover:bg-cyan-400/20 t-sq`}
-          >
-            <UserPlus className="w-4 h-4 mb-1" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Amigo')}</span>
-            <span className="text-[9px] opacity-80">{tr('Aceptado')}</span>
-          </button>
-
-          <button
-            onClick={() => speakText(tr('Transacción guardada con éxito en FLOWI'), 'es-CO', undefined, true)}
-            className={`flex flex-col items-center justify-center p-2.5 text-center transition-all active:scale-95 bg-purple-500/10 border border-purple-500/30 text-purple-600 rounded-2xl hover:bg-purple-500/20 t-sq`}
-          >
-            <Volume2 className="w-4 h-4 mb-1 animate-bounce" />
-            <span className="text-[10px] font-extrabold uppercase">{tr('Voz Hablada')}</span>
-            <span className="text-[9px] opacity-80">{tr('Confirmación')}</span>
-          </button>
-        </div>
-      </div>
       </main>
       <BottomNav />
       {showProfileModal && <ProfileModal onClose={() => setShowProfileModal(false)} />}

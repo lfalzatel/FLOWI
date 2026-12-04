@@ -3745,4 +3745,11 @@ export const EN: Record<string, string> = {
   'Puede que aún no la tenga, o que no deje que la encuentren.': 'They may not have it yet, or they don’t let others find them.',
   'Soporte': 'Support',
   'Soporte FLOWI': 'FLOWI Support',
+  'Probar animaciones': 'Try animations',
+  'Toca un botón para verla y escucharla. Es solo una prueba: no cambia nada.': 'Tap a button to see and hear it. It’s just a test: nothing changes.',
+  'Al registrar': 'When you log',
+  'Celebraciones': 'Celebrations',
+  'Nueva amistad': 'New friend',
+  'Meta cumplida': 'Goal reached',
+  'Mes cerrado': 'Month closed',
 };
