@@ -42,6 +42,8 @@ export interface CommitmentsSummary {
   paidCount: number;         // compromisos de este mes que ya están cubiertos
   paid: PaidCommitment[];
   month: string;             // YYYY-MM del cálculo
+  // Recordatorios cuyo valor guardado quedó viejo: los servicios suben, así que se guarda el del último pago
+  amountUpdates: { id: string; amount: number }[];
 }
 
 // Palabras que no ayudan a reconocer un pago ("Admin septiembre" vs "Administración noviembre")
@@ -286,6 +288,8 @@ export function getCommitments(
     dueReminders.push({ r, due, words, group });
   }
 
+  const lastPaidById = new Map<string, number>();
+  const amountUpdates: { id: string; amount: number }[] = [];
   for (const { r, due, words, group } of dueReminders) {
     if (group) usedGroups.add(group.key);
 
@@ -301,6 +305,7 @@ export function getCommitments(
     const ownLinked = r.id ? lastLinked.get(`r:${r.id}`) : undefined;
     const merchantAlone = !!r.merchant && !reminders.some(o => o !== r && o.active && o.merchant && normalize(o.merchant) === normalize(r.merchant!));
     const lastPaid = ownLinked ? ownLinked.amount : merchantAlone && merchantPay ? merchantPay.amount : null;
+    if (lastPaid !== null) lastPaidById.set(r.id || '', lastPaid);
     let amount: number | null = lastPaid ?? (r.amount && r.amount > 0 ? r.amount : merchantPay ? merchantPay.amount : group ? group.amount : null);
     if (shared && lastPaid === null && !(r.amount && r.amount > 0) && !merchantPay) {
       const best = group!.txs.find(t => ownWords.some(w => t.words.some(x => sameWord(w, x))));
@@ -344,6 +349,12 @@ export function getCommitments(
             || (!!group && normalize(t.category) === normalize(group.category) && normalize(t.description || '') === normalize(r.title)))), r.title, group, (r.amount && r.amount > 0) ? r.amount : group ? group.amount : null)
         : findPaidThisMonth(undefined, words) || (group ? findPaidThisMonth(group.category, group.words) : undefined);
     if (coveringTx) takenTx.add(coveringTx);
+    // El pago de este mes (unido o reconocido) es el valor más reciente; si no hay, el último pago conocido
+    // (con varios recordatorios en la misma categoría el pago reconocido es una suposición: no se guarda)
+    const realAmount = (linkedTx ?? (marked || shared ? undefined : coveringTx))?.amount ?? lastPaidById.get(r.id || '') ?? null;
+    if (r.id && realAmount && realAmount > 0 && Math.round(realAmount) !== Math.round(r.amount || 0)) {
+      amountUpdates.push({ id: r.id, amount: realAmount });
+    }
     if (linkedTx || marked || coveringTx) {
       addPaid({ key, title: r.title, category: r.category || group?.category || '', dueDate: due }, linkedTx ?? (marked ? undefined : coveringTx), amount);
       continue;
@@ -423,6 +434,7 @@ export function getCommitments(
 
   items.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
   return {
+    amountUpdates,
     pending: items,
     pendingTotal: items.reduce((s, c) => s + (c.amount || 0), 0),
     paidCount,
