@@ -1,13 +1,12 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { X, Plus, Trash2, Edit2, Search, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories, CategoryOption } from '@/hooks/useCategories';
 import { addCustomCategory, updateCustomCategory, deleteCustomCategory, CustomCategory, hideBaseCategory } from '@/lib/firestore';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 import { CUSTOM_GROUP, EXPENSE_GROUPS, INCOME_GROUPS } from '@/lib/categories';
 import { GROUP_BUDGET_CONFIG } from '@/lib/categoryGroups';
 
@@ -220,15 +219,9 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
 
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 t-mono t-up`}>
-      <ModalBackdrop onClick={onClose} />
-
-      {/* Modal Container con ancho del 90% (w-[92vw] max-w-5xl) y altura del 85% (h-[85vh]) */}
-      <div 
-        className={`w-[92vw] max-w-5xl h-[85vh] max-h-[85vh] relative z-10 animate-fade-in-up flex flex-col glass-dropdown overflow-hidden rounded-3xl t-sq t-dialog t-deep`}
-        onClick={(e) => e.stopPropagation()}
-      >
+  // La X de la cabecera es propia: en el formulario vuelve a la lista en vez de cerrar
+  return (
+    <Sheet variant="dialog" backdrop="theme" onClose={onClose} z={100} className="ui-bare ui-xl h-[85vh] t-deep t-up">
         {/* Cabecera del Modal */}
         <div className={`flex items-center justify-between px-6 py-4 border-b border-glass-border t-line-30`}>
           <div className="flex items-center gap-3">
@@ -563,8 +556,6 @@ export function ManageCategoriesModal({ onClose, onCreated, initialView = 'list'
             </form>
           </div>
         )}
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }

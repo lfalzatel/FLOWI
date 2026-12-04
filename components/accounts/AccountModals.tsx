@@ -3,7 +3,6 @@ import { DateInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { currentLocale, tr } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Account, AccountKind, Transfer, addAccount, addTransfer, updateAccount, updateTransfer, deleteTransfer } from '@/lib/firestore';
@@ -11,7 +10,7 @@ import { KIND_EMOJI, KIND_LABEL, methodsOf, suggestMethods } from '@/lib/account
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { BankLogo, BankPickerSheet } from '@/components/accounts/BankPickerSheet';
 import { Plus, ArrowRightLeft } from 'lucide-react';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 // Montos con miles y hasta dos decimales con coma, como en la app del banco ("1.234.567,89")
 export function formatMoneyInput(value: string | number): string {
   let raw = typeof value === 'number' ? value.toFixed(2).replace('.', ',').replace(/,00$/, '') : value;
@@ -47,24 +46,16 @@ export function useStyles() {
   };
 }
 
+// Ventana de formulario (cuentas, transferencias, abonos): título arriba, cuerpo que se desplaza y botón fijo abajo
 export function Shell({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
-           onClick={(e) => e.stopPropagation()}>
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 t-bb`}>
-          <h2 className={'font-bold text-xl t-wide t-title'}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 text-text-secondary hover:text-text-primary t-acc`}>
-            <X className="w-5 h-5" />
-          </button>
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="ui-bare max-w-md max-h-[88dvh]">
+        <div className={`shrink-0 px-5 sm:px-6 pt-5 pb-3 pr-12 t-bb`}>
+          <h2 className="ui-title">{title}</h2>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-3 pb-5 space-y-5">{children}</div>
         <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>{footer}</div>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }
 
@@ -428,11 +419,9 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
             </div>
           : accField(to, 'to')}</div>
       </div>
-      {choosing && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center">
-          <div className={`absolute inset-0 t-scrim`} onClick={() => setChoosing(null)} aria-hidden="true" />
-          <div className={`relative w-full max-w-md max-h-[70dvh] overflow-y-auto p-4 border animate-fade-in-up bg-card rounded-t-[28px] sm:rounded-3xl border-glass-border t-sq t-deep t-dialog t-mono`}>
-            <h3 className={`mb-3 px-1 font-bold text-lg t-title`}>{choosing === 'from' ? tr('¿De dónde sale?') : tr('¿A dónde llega?')}</h3>
+      {choosing && (
+        <Sheet title={choosing === 'from' ? tr('¿De dónde sale?') : tr('¿A dónde llega?')} onClose={() => setChoosing(null)} z={110}
+               className="max-h-[70dvh] overflow-y-auto">
             <div className="space-y-1.5">
               {active.filter(a => a.id !== (choosing === 'from' ? to : from)).map(a => {
                 const on = (choosing === 'from' ? from : to) === a.id;
@@ -450,9 +439,7 @@ export function TransferModal({ accounts, initialFrom, payCard, owed = 0, editin
                 );
               })}
             </div>
-          </div>
-        </div>,
-        document.body,
+        </Sheet>
       )}
       <div className="space-y-3">
         <div data-tour="transfer-amount">

@@ -2,9 +2,8 @@
 import { DateInput, MonthInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { currentLang, currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { useThemeKind } from '@/components/ui';
-import { X, Plus, Trash2, ChevronDown, Sparkles } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
 import { addReminder, updateReminder, deleteReminder, Reminder, ReminderAlert } from '@/lib/firestore';
@@ -21,7 +20,7 @@ import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { askForNotifications } from '@/lib/notifPrompt';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 interface Props {
   onClose: () => void;
@@ -217,16 +216,13 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
     <TimeInput autoComplete="off" required value={time} onChange={(e) => setTime(e.target.value)} className={field} aria-label={tr('Hora')} />
   );
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-
-      <div className={`relative w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden z-10 glass-dropdown animate-fade-in-up rounded-3xl t-sq t-dialog`}>
-        <div className={`shrink-0 flex items-center justify-between px-5 pt-5 pb-3 t-bline`}>
-          <h2 className={'font-bold text-xl t-wide t-title'}>
+  return (
+    <>
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="ui-bare max-w-md max-h-[90dvh]">
+        <div className={`shrink-0 px-5 pt-5 pb-3 pr-12 t-bline`}>
+          <h2 className="ui-title">
             {reminder ? tr('Editar recordatorio') : tr('Nuevo recordatorio')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="text-text-secondary hover:text-text-primary t-acc"><X className="w-5 h-5" /></button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
@@ -452,7 +448,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
             </button>
           </div>
         </form>
-      </div>
+    </Sheet>
 
       {catSheet && (
         <CategoryPickerSheet
@@ -494,7 +490,6 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
         message="¿Estás seguro de que deseas eliminar este recordatorio? Esta acción no se puede deshacer."
         confirmText="Eliminar"
       />
-    </div>,
-    document.body
+    </>
   );
 }
