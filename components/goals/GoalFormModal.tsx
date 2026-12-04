@@ -4,8 +4,7 @@ import { currentLocale, tr } from '@/lib/i18n';
 import { usePlanGate } from '@/lib/plans';
 import { useGoals } from '@/hooks/useGoals';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Goal, GoalPriority, addGoal, updateGoal } from '@/lib/firestore';
 import { GOAL_EMOJIS, PRIORITY_LABEL } from '@/lib/goals';
@@ -14,7 +13,7 @@ import { investmentValue, kindOf } from '@/lib/investments';
 import { formatCurrency } from '@/lib/format';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 // Montos con separador de miles mientras se escribe ("1.500.000")
 export const formatAmountInput = (value: number | string) => {
@@ -97,20 +96,12 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
     active ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'
   }`;
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className={`shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 t-bb`}>
-          <h2 className={`font-bold text-xl t-wide t-title`}>
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="ui-bare max-w-md max-h-[88dvh]">
+        <div className={`shrink-0 px-5 sm:px-6 pt-5 pb-3 pr-12 t-bb`}>
+          <h2 className="ui-title">
             {goal ? tr('Editar meta') : tr('Nueva meta')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 text-text-secondary hover:text-text-primary t-acc`}>
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
@@ -207,8 +198,6 @@ function GoalFormModalInner({ goal, onClose, onDelete }: Props) {
             </button>
           </div>
         </form>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
