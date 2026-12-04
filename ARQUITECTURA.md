@@ -129,7 +129,14 @@ autorización del dueño.
   - Lote 20 listo: `configuracion/page` sin blancos/negros fijos (ahora `bg-glass`, `border-glass-border`),
     `NotificationTest` y `AppLockSettings` (su `isTechTheme` queda `@deprecated`). `AiAssistantSettings` queda para
     después: es del asistente de voz.
-  - Faltan ~25 archivos. No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
+  - Lote 21 listo: `MarkPaidDialog`, `SupportModal`, `CommitmentsView`, `ReceiptItemsList`/`ItemsByCategory`,
+    `SharedExpenseEditor` (ya `AddExpenseModal` no pasa `isTech`) y el estado vacío de `TransactionList` (su fila de
+    Cyber/Kilo es otro diseño: queda para el final).
+  - Faltan (revisado el 2026-12-03): `servicios/presupuestos`, `ProfileModal`, `ReminderFormModal`, `ExportReportModal`,
+    `QuickActionsSheet`, `ManageBudgetModal`, `ServiceGrid`, `SplashScreen`, `BalanceCard`, `MonthStats`, `WelcomeTour`,
+    `ConfirmDialog` y `NotificationDialog` (paso 2), `TransactionList`. Esperando a otras sesiones: `Header`,
+    `ranking`, `ManageUsersModal`, voz (`VoiceAssistantModal`, `DictateButton`, `AiAssistantSettings`) e inversiones
+    (`servicios/inversiones`, `InvestmentFormModal`, `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`). No tocar mientras otra sesión los trabaje: `VoiceAssistantModal`,
     `voiceInvest`, `investments`, `servicios/inversiones`, `ManageUsersModal`.
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.

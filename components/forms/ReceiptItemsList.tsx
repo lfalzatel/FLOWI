@@ -20,11 +20,11 @@ const pesosText = (n?: number) => (n ? n.toLocaleString(currentLocale()) : '');
  * `autoSum`: el monto sigue a la suma (gasto escrito a mano), así que no hay aviso de "no cuadra".
  */
 export function ReceiptItemsList({
-  items, total, isTech, defaultOpen = false, onChange, categories, recent = [], fallbackCategory, onUseSum, suggest, autoSum = false, onAutoSum, onAddToTotal, onDraftActive,
+  items, total, defaultOpen = false, onChange, categories, recent = [], fallbackCategory, onUseSum, suggest, autoSum = false, onAutoSum, onAddToTotal, onDraftActive,
 }: {
   items: ReceiptItem[];
   total: number | null | undefined;
-  isTech: boolean;
+  /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   defaultOpen?: boolean;
   onChange?: (items: ReceiptItem[]) => void;
   categories?: CategoryOption[];
@@ -123,19 +123,19 @@ export function ReceiptItemsList({
     const meta = catMeta.get(cat);
     return (
       <button type="button" onClick={onClick} disabled={!onClick} title={title || cat}
-              className={`shrink-0 w-[5.25rem] flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold border border-glass-border bg-glass text-text-secondary ${onClick ? 'active:scale-95 hover:border-accent/50' : ''} ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+              className={`shrink-0 w-[5.25rem] flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold border border-glass-border bg-glass text-text-secondary ${onClick ? 'active:scale-95 hover:border-accent/50' : ''} rounded-full t-sq`}>
         <CategoryIcon icon={meta?.icon || cat} label={cat} className="w-3 h-3 shrink-0 flex items-center justify-center text-[10px]" />
         <span className="truncate">{shortCategory(cat)}</span>
       </button>
     );
   };
 
-  const field = `w-full px-2 py-1.5 text-xs bg-glass border border-glass-border text-text-primary placeholder-text-muted focus:outline-none focus:border-accent ${isTech ? 'rounded-none font-mono' : 'rounded-lg'}`;
+  const field = `w-full px-2 py-1.5 text-xs bg-glass border border-glass-border text-text-primary placeholder-text-muted focus:outline-none focus:border-accent rounded-lg t-sq t-mono`;
   const lbl = 'text-[9px] font-bold text-text-muted uppercase block mb-0.5';
   const showChips = !!categories;
 
   return (
-    <div className={`border border-glass-border bg-glass normal-case ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+    <div className={`border border-glass-border bg-glass normal-case rounded-xl t-sq`}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
               className="w-full flex items-center gap-2 px-3 py-2 text-left">
         <ReceiptText className="w-4 h-4 text-accent shrink-0" />
@@ -173,12 +173,12 @@ export function ReceiptItemsList({
                       </div>
                       <div>
                         <label className={lbl}>{tr('Precio c/u')}</label>
-                        <CalcAmountInput className={field} value={pesosText(it.price)} placeholder="—" isTech={isTech} label={`${it.name} · ${tr('Precio c/u')}`}
+                        <CalcAmountInput className={field} value={pesosText(it.price)} placeholder="—" label={`${it.name} · ${tr('Precio c/u')}`}
                                          onType={raw => update(k, { price: toPesos(raw) || undefined })} onValue={n => update(k, { price: n || undefined })} toNum={toPesos} />
                       </div>
                       <div>
                         <label className={lbl}>{tr('Total')}</label>
-                        <CalcAmountInput className={field} value={pesosText(it.total)} isTech={isTech} label={`${it.name} · Total`}
+                        <CalcAmountInput className={field} value={pesosText(it.total)} label={`${it.name} · Total`}
                                          onType={raw => update(k, { total: toPesos(raw) })} onValue={n => update(k, { total: n })} toNum={toPesos} />
                       </div>
                     </div>
@@ -188,7 +188,7 @@ export function ReceiptItemsList({
                       </button>
                       {showChips && chip(it.category || fallback, () => setPickerFor(k), tr('Cambiar categoría'))}
                       <button type="button" onClick={() => setEditing(null)}
-                              className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-accent text-black ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                              className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-accent t-on-accent rounded-full t-sq`}>
                         <Check className="w-3.5 h-3.5" /> {tr('Listo')}
                       </button>
                     </div>
@@ -213,12 +213,12 @@ export function ReceiptItemsList({
           {/* Agregar: escondido detrás de un botón; al abrirlo, nombre arriba y cantidad, precio y ＋ abajo */}
           {editable && !adding && (
             <button type="button" onClick={startAdding}
-                    className={`mt-2 w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-accent border border-dashed border-accent/50 hover:bg-accent/10 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                    className={`mt-2 w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-accent border border-dashed border-accent/50 hover:bg-accent/10 rounded-lg t-sq`}>
               <Plus className="w-3.5 h-3.5" /> {items?.length ? tr('Agregar otro producto') : tr('Agregar producto')}
             </button>
           )}
           {editable && adding && (
-            <div className={`mt-1.5 p-2 border border-dashed border-accent/40 space-y-1.5 ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+            <div className={`mt-1.5 p-2 border border-dashed border-accent/40 space-y-1.5 rounded-lg t-sq`}>
               <div>
                 <label className={lbl}>{tr('Producto')}</label>
                 <input autoComplete="off" id="receipt-draft-name" ref={nameRef} className={field} placeholder={tr('Ej. Arroz Diana')} value={draft.name} enterKeyHint="next"
@@ -229,7 +229,7 @@ export function ReceiptItemsList({
               <div className="flex items-end gap-1.5">
                 <div className="w-16 shrink-0">
                   <label className={lbl}>{tr('Cant.')}</label>
-                  <CalcAmountInput ref={qtyRef} className={field} prefix="" decimals replace placeholder="1" isTech={isTech} enterKeyHint="next"
+                  <CalcAmountInput ref={qtyRef} className={field} prefix="" decimals replace placeholder="1" enterKeyHint="next"
                                    label={draft.name ? `${draft.name} · ${tr('Cantidad')}` : tr('Cantidad')} nextLabel={tr('Siguiente')} onNext={goPrice}
                                    value={draft.qty} toNum={toNum}
                                    onType={raw => { setDraft(d => ({ ...d, qty: raw })); setDraftError(''); }}
@@ -238,14 +238,14 @@ export function ReceiptItemsList({
                 </div>
                 <div className="flex-1 min-w-0">
                   <label className={lbl}>{tr('Precio c/u')}</label>
-                  <CalcAmountInput ref={priceRef} className={field} placeholder="$" isTech={isTech} label={draft.name ? `${draft.name} · ${tr('Precio c/u')}` : tr('Precio c/u')}
+                  <CalcAmountInput ref={priceRef} className={field} placeholder="$" label={draft.name ? `${draft.name} · ${tr('Precio c/u')}` : tr('Precio c/u')}
                                    nextLabel={tr('Agregar')} onNext={addDraft} enterKeyHint="done"
                                    value={draft.price ? toPesos(draft.price).toLocaleString(currentLocale()) : ''}
                                    onType={raw => { setDraft(d => ({ ...d, price: raw })); setDraftError(''); }} onValue={n => { setDraft(d => ({ ...d, price: n ? String(n) : '' })); setDraftError(''); }}
                                    toNum={toPesos} onKeyDown={onEnter} />
                 </div>
                 <button type="button" onClick={addDraft} aria-label={tr('Agregar producto')}
-                        className={`shrink-0 h-[30px] px-3 flex items-center gap-1 text-[11px] font-bold bg-accent text-black ${isTech ? 'rounded-none' : 'rounded-lg'}`}>
+                        className={`shrink-0 h-[30px] px-3 flex items-center gap-1 text-[11px] font-bold bg-accent t-on-accent rounded-lg t-sq`}>
                   <Plus className="w-3.5 h-3.5" /> {tr('Agregar')}
                 </button>
               </div>
@@ -286,8 +286,8 @@ export function ReceiptItemsList({
                 <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
                   <span className="text-[11px] text-text-secondary normal-case">{tr('Usar la suma de los productos como total')}</span>
                   <button type="button" role="switch" aria-checked={autoSum} onClick={() => onAutoSum(!autoSum)}
-                          className={`relative w-10 h-6 shrink-0 transition-colors ${isTech ? 'rounded-none' : 'rounded-full'} ${autoSum ? 'bg-accent' : 'bg-glass-strong'}`}>
-                    <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white shadow transition-transform ${isTech ? 'rounded-none' : 'rounded-full'} ${autoSum ? 'translate-x-4' : ''}`} />
+                          className={`relative w-10 h-6 shrink-0 transition-colors rounded-full t-sq ${autoSum ? 'bg-accent' : 'bg-glass-strong'}`}>
+                    <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white shadow transition-transform rounded-full t-sq ${autoSum ? 'translate-x-4' : ''}`} />
                   </button>
                 </label>
               )}
@@ -300,7 +300,7 @@ export function ReceiptItemsList({
               </p>
               {onUseSum && sum > 0 && (
                 <button type="button" onClick={() => onUseSum(sum)}
-                        className={`px-2.5 py-1 text-[11px] font-semibold border border-amber-400/50 text-amber-300 ${isTech ? 'rounded-none' : 'rounded-full'}`}>
+                        className={`px-2.5 py-1 text-[11px] font-semibold border border-amber-400/50 text-amber-300 rounded-full t-sq`}>
                   Usar la suma ({money(sum)}) como total
                 </button>
               )}
@@ -328,15 +328,15 @@ export function ReceiptItemsList({
 }
 
 /** Resumen de cuánto fue a cada categoría, para una compra con productos de varias categorías. */
-export function ItemsByCategory({ items, total, fallbackCategory, isTech, split, onSplit, amounts, categories }: {
-  items: ReceiptItem[]; total: number; fallbackCategory: string; isTech: boolean;
+export function ItemsByCategory({ items, total, fallbackCategory, split, onSplit, amounts, categories }: {
+  items: ReceiptItem[]; total: number; fallbackCategory: string; /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean;
   split: boolean; onSplit: (v: boolean) => void; amounts: number[]; categories?: CategoryOption[];
 }) {
   const groups = groupByCategory(items, fallbackCategory);
   if (groups.length < 2) return null;
   const meta = new Map((categories || []).map(c => [c.label, c]));
   return (
-    <div className={`p-2.5 border border-accent/25 bg-accent/5 normal-case space-y-1.5 ${isTech ? 'rounded-none' : 'rounded-xl'}`}>
+    <div className={`p-2.5 border border-accent/25 bg-accent/5 normal-case space-y-1.5 rounded-xl t-sq`}>
       <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">{tr('De esta compra')}</p>
       <ul className="space-y-1">
         {groups.map((g, i) => (

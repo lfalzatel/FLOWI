@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { useThemeKind } from '@/components/ui';
 import { X, LayoutGrid, Plus, BellPlus, Mic, Camera } from 'lucide-react';
 import { getAiKey } from '@/lib/aiAssist';
 import { receiptsUsed, showLimit, usePlan } from '@/lib/plans';
@@ -179,8 +178,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [categoriesInitialView, setCategoriesInitialView] = useState<'list' | 'form'>('list');
 
   const { t, locale, lang } = useT();
-  // Solo para las piezas que todavía reciben isTech (ReceiptItemsList, ItemsByCategory, SharedExpenseEditor)
-  const { isTech: isTechTheme } = useThemeKind();
 
   useEffect(() => {
     document.documentElement.style.overflow = 'hidden';
@@ -877,7 +874,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             )}
             {type === 'gasto' && (items ? (
               <div className="mt-2 space-y-2" data-tour="exp-items">
-                <ReceiptItemsList items={items} total={amountNum} isTech={isTechTheme} defaultOpen={!items.length}
+                <ReceiptItemsList items={items} total={amountNum} defaultOpen={!items.length}
                                   autoSum={autoSum}
                                   categories={typedCategories} recent={recentCategories} fallbackCategory={category || 'Otros'}
                                   suggest={(n) => suggestItemCategory(n, transactions, typedCategories)}
@@ -887,7 +884,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                                   onAutoSum={(on) => { setAutoSum(on); if (on) { const t = itemsSum(items); setAmount(t ? String(t) : ''); } }}
                                   onAddToTotal={(v) => setAmount(String(amountNum + v))} />
                 {mixed && (
-                  <ItemsByCategory items={cleanItems(items)} total={amountNum} fallbackCategory={category || 'Otros'} isTech={isTechTheme}
+                  <ItemsByCategory items={cleanItems(items)} total={amountNum} fallbackCategory={category || 'Otros'}
                                    categories={typedCategories} split={split} onSplit={setSplit}
                                    amounts={splitTotal(groupByCategory(cleanItems(items), category || 'Otros'), amountNum)} />
                 )}
@@ -904,7 +901,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             ))}
             {type === 'gasto' && (shared ? (
               <div className="mt-2">
-                <SharedExpenseEditor draft={shared} total={amountNum} knownNames={peopleNames} isTech={isTechTheme}
+                <SharedExpenseEditor draft={shared} total={amountNum} knownNames={peopleNames}
                                      friends={friends} linkStatus={(fu) => (transactionToEdit?.id ? linkFor(transactionToEdit.id, fu)?.status : undefined)}
                                      fmt={fmt} cents={cents} onChange={setShared} onRemove={() => setShared(null)} />
               </div>
