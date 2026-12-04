@@ -3,10 +3,9 @@ import { currentLocale, tr } from '@/lib/i18n';
 
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { formatCurrency } from '@/lib/format';
-import { AlertCircle, CheckCircle2, Calculator, Calendar, X, Wallet, Info } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Calculator, Calendar, Wallet, Info } from 'lucide-react';
 import { Transaction, isFixedExpenseCategory } from '@/lib/firestore';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { findCatalogEntry } from '@/lib/categories';
@@ -18,7 +17,7 @@ import { useRealMoney } from '@/hooks/useRealMoney';
 import { monthSavings } from '@/lib/investments';
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 interface Props {
   filterType: string;
   filterValue: string;
@@ -251,17 +250,11 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
       </div>
 
       {/* Modal Interactivo de Detalle RENDERIZADO VÍA PORTAL DIRECTO EN DOCUMENT.BODY */}
-      {activeModal && typeof document !== 'undefined' && createPortal(
-        <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-          {/* Backdrop */}
-          <ModalBackdrop onClick={() => setActiveModal(null)} />
-
-          <div 
-            className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[90vh] overflow-y-auto p-5 sm:p-6 glass-dropdown flex flex-col rounded-3xl t-sq t-dialog t-deep t-up`}
-            onClick={(e) => e.stopPropagation()}
-          >
+      {activeModal && (
+        <Sheet variant="dialog" backdrop="theme" showClose onClose={() => setActiveModal(null)} z={100}
+               className="max-w-md max-h-[90vh] overflow-y-auto sm:p-6 flex flex-col t-deep t-up">
             {/* Cabecera del Modal */}
-            <div className="flex items-center justify-between pb-4 border-b border-glass-border mb-4">
+            <div className="flex items-center pr-8 pb-4 border-b border-glass-border mb-4">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   activeModal === 'fijos' 
@@ -287,14 +280,6 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                   </p>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className={`p-2 rounded-xl transition-colors hover:bg-white/10 text-text-muted hover:text-text-primary t-acc`}
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
             {/* CONTENIDO 1: GASTOS FIJOS */}
@@ -501,9 +486,7 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                 </div>
               </div>
             )}
-          </div>
-        </div>,
-        document.body
+        </Sheet>
       )}
 
       {/* Modal para editar transacción desde el detalle */}
