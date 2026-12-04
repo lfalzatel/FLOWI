@@ -313,3 +313,6 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-low { text-transform: none; }
 /* t-em → en Cyber/Kilo, botón verde de contorno (sin relleno) */
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-em { background: transparent; border: 1px solid rgb(16 185 129); }
+/* t-tagline → lema bajo el logo grande: gris claro; en Día y Nova, gris pizarra */
+.t-tagline { color: #A1A1AA; }
+:is([data-theme='light'], [data-theme='nova']) .t-tagline { color: #475569; }
