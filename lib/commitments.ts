@@ -129,6 +129,13 @@ export function getCommitments(
   const fixedLastMonth: Transaction[] = [];
   // Gastos que la persona unió a un compromiso: cubren ese y no se cruzan con ningún otro
   const linked = new Map<string, Transaction>();
+  // Último gasto unido a cada compromiso (de cualquier mes): su valor es el que se espera la próxima vez
+  const lastLinked = new Map<string, Transaction>();
+  for (const t of transactions) {
+    if (t.type !== 'gasto' || !t.commitmentKey) continue;
+    const prev = lastLinked.get(t.commitmentKey);
+    if (!prev || toDate(t.date) > toDate(prev.date)) lastLinked.set(t.commitmentKey, t);
+  }
   for (const t of transactions) {
     if (t.type !== 'gasto') continue;
     const m = monthKey(toDate(t.date));
@@ -287,8 +294,15 @@ export function getCommitments(
     const shared = !!group && dueReminders.filter(x => x.group === group).length > 1;
     const ownWords = shared ? words.filter(w => !tokens(group!.category).includes(w)) : words;
     const merchantPay = r.merchant ? lastPaymentFor(r, transactions) : null;
-    let amount: number | null = r.amount && r.amount > 0 ? r.amount : merchantPay ? merchantPay.amount : group ? group.amount : null;
-    if (shared && !(r.amount && r.amount > 0) && !merchantPay) {
+    // El valor que se espera es el del último pago (las facturas cambian cada mes: Alcanos, EPM...), no el
+    // que se escribió al crear el recordatorio. Primero el último gasto unido a este recordatorio; si no, el
+    // último pago de su comercio, solo cuando ningún otro recordatorio comparte ese comercio (EPM con
+    // "Luz" y "Agua" mezclaría valores). Sin pagos, el valor escrito en el recordatorio.
+    const ownLinked = r.id ? lastLinked.get(`r:${r.id}`) : undefined;
+    const merchantAlone = !!r.merchant && !reminders.some(o => o !== r && o.active && o.merchant && normalize(o.merchant) === normalize(r.merchant!));
+    const lastPaid = ownLinked ? ownLinked.amount : merchantAlone && merchantPay ? merchantPay.amount : null;
+    let amount: number | null = lastPaid ?? (r.amount && r.amount > 0 ? r.amount : merchantPay ? merchantPay.amount : group ? group.amount : null);
+    if (shared && lastPaid === null && !(r.amount && r.amount > 0) && !merchantPay) {
       const best = group!.txs.find(t => ownWords.some(w => t.words.some(x => sameWord(w, x))));
       amount = best ? best.amount : null;
     }
