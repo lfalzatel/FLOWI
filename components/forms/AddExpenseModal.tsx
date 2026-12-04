@@ -40,6 +40,7 @@ import { SharedExpenseEditor, SharedDraft, emptySharedDraft, draftAmounts } from
 import { SharedInfo, equalShares, knownPeople, personKey } from '@/lib/shared';
 import { defaultCurrency, formatCurrency, hasCents, roundMoney } from '@/lib/format';
 import { AmountKeypad } from '@/components/forms/AmountKeypad';
+import { DatePickerSheet, TimePickerSheet } from '@/components/ui/DateTimePicker';
 import { useFriends } from '@/components/FriendsProvider';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
 import { cleanExpr, displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
@@ -141,6 +142,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   }, []);
   // Hora local "HH:MM"; por defecto la actual y editable para gastos pasados o futuros
   const [time, setTime] = useState(() => restoreDraft?.time || toTimeString(new Date()));
+  // Calendario o reloj propios de FLOWI abiertos (los del celular no seguían el tema y se salían de la pantalla)
+  const [dtPicker, setDtPicker] = useState<null | 'date' | 'time'>(null);
 
   // Borrador: si la app se recarga mientras se llena un gasto o ingreso (nuevo o editando uno que ya
   // existía), se puede recuperar al volver. Al cerrar el formulario (guardar o cancelar) se borra.
@@ -794,24 +797,21 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             const odd = !isToday && !transactionToEdit;
             return (
               <div className="mt-3">{/* margen propio: dentro del fieldset "contents" no llega el espacio del contenedor */}
-                {/* Fecha y hora: cada botón abre directo el calendario o el reloj del celular (el campo real va
-                    invisible encima del botón, así el toque llega a él; antes se abrían otra vez los dos campos abajo) */}
+                {/* Fecha y hora: cada botón abre el calendario o el reloj de FLOWI, con los colores del tema */}
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <label className={`min-w-0 cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
+                  <button type="button" id="tx-date" aria-label={tr('Fecha')} onClick={() => setDtPicker('date')}
+                          className={`min-w-0 flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
                     <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate flex-1 text-left">{dayText}</span>
                     <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-60" />
-                    <input autoComplete="off" id="tx-date" type="date" aria-label={tr('Fecha')} value={date} required
-                           onChange={(e) => { if (e.target.value) setDate(e.target.value); }} onClick={(e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.(); } catch { /* el celular abre su selector solo */ } }}
-                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer`} />
-                  </label>
-                  <label className={`cursor-pointer relative flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq border-glass-border text-text-secondary`}>
+                  </button>
+                  <button type="button" id="tx-time" aria-label={tr('Hora')} onClick={() => setDtPicker('time')}
+                          className={`flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq border-glass-border text-text-secondary`}>
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>{timeText}</span>
-                    <input autoComplete="off" id="tx-time" type="time" aria-label={tr('Hora')} value={time} required
-                           onChange={(e) => { if (e.target.value) setTime(e.target.value); }} onClick={(e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.(); } catch { /* el celular abre su selector solo */ } }}
-                           className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer`} />
-                  </label>
+                  </button>
+                  {dtPicker === 'date' && <DatePickerSheet value={date} onPick={(v) => { if (v) setDate(v); }} onClose={() => setDtPicker(null)} />}
+                  {dtPicker === 'time' && <TimePickerSheet value={time} onPick={(v) => { if (v) setTime(v); }} onClose={() => setDtPicker(null)} />}
                 </div>
               </div>
             );

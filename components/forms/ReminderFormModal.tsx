@@ -1,4 +1,5 @@
 'use client';
+import { DateInput, MonthInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { currentLang, currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -213,7 +214,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
   const UNITS: { id: ReminderAlert['unit']; label: string }[] = [{ id: 'minutes', label: 'min' }, { id: 'hours', label: 'horas' }, { id: 'days', label: 'días' }];
   const hasAmount = type !== 'daily' && type !== 'budget_alert';
   const timeInput = (
-    <input autoComplete="off" type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={field} aria-label={tr('Hora')} />
+    <TimeInput autoComplete="off" required value={time} onChange={(e) => setTime(e.target.value)} className={field} aria-label={tr('Hora')} />
   );
 
   return createPortal(
@@ -334,7 +335,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
               <div className="grid grid-cols-[1.4fr_1fr] gap-2">
                 <div>
                   <label className={lbl} htmlFor="rem-date">{type === 'yearly' ? tr('Fecha (cada año)') : tr('Fecha')}</label>
-                  <input autoComplete="off" id="rem-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+                  <DateInput autoComplete="off" id="rem-date" required value={date} onChange={(e) => setDate(e.target.value)} className={field} />
                 </div>
                 <div><span className={lbl}>{tr('Hora')}</span>{timeInput}</div>
               </div>
@@ -371,7 +372,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 {everyMonths > 1 && (
                   <div>
                     <label className={lbl} htmlFor="rem-start">{tr('¿En qué mes toca la próxima vez?')}</label>
-                    <input autoComplete="off" id="rem-start" type="month" value={startMonth} onChange={(e) => setStartMonth(e.target.value || thisMonthKey)} className={field} />
+                    <MonthInput autoComplete="off" id="rem-start" value={startMonth} onChange={(e) => setStartMonth(e.target.value || thisMonthKey)} className={field} />
                     <p className="text-[11px] text-text-muted mt-1">Desde ahí se repite cada {everyMonths} meses, el día {dayOfMonth || 1}.</p>
                   </div>
                 )}

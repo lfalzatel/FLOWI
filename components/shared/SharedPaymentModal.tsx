@@ -1,4 +1,5 @@
 'use client';
+import { DateInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { currentLocale, tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -164,11 +165,11 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="ab-date" className={s.label}>{tr('Fecha')}</label>
-              <input id="ab-date" autoComplete="off" type="date" value={date} max={getLocalDateString()} onChange={e => e.target.value && setDate(e.target.value)} className={s.input} />
+              <DateInput id="ab-date" autoComplete="off" value={date} max={getLocalDateString()} onChange={e => e.target.value && setDate(e.target.value)} className={s.input} />
             </div>
             <div>
               <label htmlFor="ab-time" className={s.label}>{tr('Hora')}</label>
-              <input id="ab-time" autoComplete="off" type="time" value={time} onChange={e => setTime(e.target.value)} className={s.input} />
+              <TimeInput id="ab-time" autoComplete="off" value={time} onChange={e => setTime(e.target.value)} className={s.input} />
             </div>
           </div>
 

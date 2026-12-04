@@ -3752,4 +3752,13 @@ export const EN: Record<string, string> = {
   'Nueva amistad': 'New friend',
   'Meta cumplida': 'Goal reached',
   'Mes cerrado': 'Month closed',
+  'Elegir fecha': 'Pick a date',
+  'Elegir hora': 'Pick a time',
+  'Elegir mes': 'Pick a month',
+  'Ahora': 'Now',
+  'Año anterior': 'Previous year',
+  'Año siguiente': 'Next year',
+  'Minutos': 'Minutes',
+  'a. m.': 'AM',
+  'p. m.': 'PM',
 };

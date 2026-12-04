@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/components/ui/DateTimePicker';
 import { currentLocale, tr, lazyT } from '@/lib/i18n';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -590,7 +591,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
             {!compact && (
               <div>
                 <label className={labelCls}>{isBank ? tr('Fecha de desembolso') : tr('Fecha del préstamo')}</label>
-                <input autoComplete="off" type="date" required disabled={isReadOnly} value={debtDate} onChange={(e) => setDebtDate(e.target.value)} className={dateCls} />
+                <DateInput autoComplete="off" required disabled={isReadOnly} value={debtDate} onChange={(e) => setDebtDate(e.target.value)} className={dateCls} />
               </div>
             )}
           </div>
@@ -726,7 +727,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
               <label htmlFor="debt-date" className={`t-muted text-xs font-medium`}>
                 {isBank ? tr('Fecha de desembolso') : tr('Fecha del préstamo')}
               </label>
-              <input autoComplete="off" id="debt-date" type="date" required value={debtDate} onChange={(e) => setDebtDate(e.target.value)}
+              <DateInput autoComplete="off" id="debt-date" required value={debtDate} onChange={(e) => setDebtDate(e.target.value)}
                      className={`${dateCls} !w-auto !py-1.5 text-xs`} />
             </div>
           )}
@@ -813,7 +814,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
               </div>
               <div>
                 <label className={`t-muted text-xs font-medium mb-1.5 block`}>{tr('Fecha')}</label>
-                <input autoComplete="off" type="date" value={abonoDate} onChange={(e) => setAbonoDate(e.target.value)} className={dateCls} />
+                <DateInput autoComplete="off" value={abonoDate} onChange={(e) => setAbonoDate(e.target.value)} className={dateCls} />
               </div>
               {abono && activeAccounts.some(a => a.kind !== 'credito') && (
                 <div className="col-span-2">
