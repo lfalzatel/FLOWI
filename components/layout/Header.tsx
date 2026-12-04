@@ -6,6 +6,7 @@ import { LangMenu } from './LangMenu';
 import { ProfileCapsule } from './ProfileCapsule';
 import { X } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
@@ -33,7 +34,7 @@ export function Header() {
   const headerRef = useRef<HTMLElement>(null);
   const [showLogoModal, setShowLogoModal] = useState(false);
   const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para los textos «>_ …» y «[ 01_INICIO ]»
 
   // Publica la altura del encabezado (--header-h) para que los filtros fijos queden justo debajo
   useEffect(() => {
@@ -113,49 +114,10 @@ export function Header() {
   });
   const unread = notifications.length + upcomingReminders.length + friendRequests.length + sharedIncoming.length + deletedForMe.length + sentToMe.length + paysToConfirm.length + unreadChats.length;
 
-  // Dynamic colors for the logo based on theme
-  let logoOuterColor = '#10B981'; // Default / Dark theme
-  let logoInnerColor = '#3B82F6';
-  let logoDotColor = '#3B82F6';
-  
-  if (theme === 'cyberpunk') {
-    logoOuterColor = '#00FF41'; // Neon Green
-    logoInnerColor = '#0FF0FC'; // Cyan
-    logoDotColor = '#0FF0FC';
-  } else if (theme === 'kiloCode') {
-    logoOuterColor = '#F0DB4F'; // JS Yellow
-    logoInnerColor = '#F97316'; // Orange
-    logoDotColor = '#F97316';
-  } else if (theme === 'nebula') {
-    logoOuterColor = '#C4B5FD'; // Lavanda
-    logoInnerColor = '#F0ABFC'; // Rosado
-    logoDotColor = '#F97316';
-  } else if (theme === 'obsidiana') {
-    // Obsidiana: plata con un toque de azul hielo
-    logoOuterColor = '#E5E7EB'; // Plata
-    logoInnerColor = '#9BD7FF'; // Hielo
-    logoDotColor = '#9BD7FF';
-  } else if (theme === 'carbon') {
-    // Carbón y oro: dorado apagado con trazo marfil
-    logoOuterColor = '#C9A86A'; // Oro
-    logoInnerColor = '#F3EBDD'; // Marfil
-    logoDotColor = '#C9A86A';
-  } else if (theme === 'nova') {
-    // Nova: tinta casi negra con cobre (como un papel cálido)
-    logoOuterColor = '#1C1917'; // Tinta
-    logoInnerColor = '#A8643C'; // Cobre
-    logoDotColor = '#A8643C';
-  } else if (theme === 'light') {
-    // Colores originales del diseño en modo día
-    logoOuterColor = '#00C4CC'; // Cyan (trazos F)
-    logoInnerColor = '#10B981'; // Green (barra superior y anillo)
-    logoDotColor = '#F97316';   // Orange (punto)
-  } else {
-    // Default / Dark
-    logoDotColor = '#F97316';   // Naranja por defecto para que resalte
-    logoOuterColor = '#00C4CC'; // Cyan
-    logoInnerColor = '#10B981'; // Green
-  }
+  // Colores del logo: variables por tema en app/ui-kit.css (--logo-outer, --logo-inner, --logo-dot)
+  const logoOuterColor = 'var(--logo-outer)';
+  const logoInnerColor = 'var(--logo-inner)';
+  const logoDotColor = 'var(--logo-dot)';
 
   return (
     <>
@@ -228,10 +190,7 @@ export function Header() {
         </div>
         <span className={`
           hidden sm:block text-lg tracking-wider transition-all
-          ${isTechTheme
-            ? 'font-mono font-bold text-accent uppercase tracking-widest text-md'
-            : 'font-syne font-bold text-text-primary'
-          }
+          font-syne font-bold text-text-primary t-title t-widest t-syne t-mono
         `}>
           {isTechTheme ? '>_FLOWI' : 'flowi'}
         </span>
@@ -255,14 +214,10 @@ export function Header() {
               className={`
                 px-4 py-2 text-xs font-semibold tracking-wide transition-all duration-200
                 ${isActive
-                  ? isTechTheme
-                    ? 'bg-accent/25 border border-accent text-accent rounded-none'
-                    : 'bg-accent text-black rounded-xl shadow-lg shadow-accent/15'
-                  : isTechTheme
-                    ? 'text-accent/60 hover:text-accent border border-transparent rounded-none'
-                    : 'text-text-secondary hover:text-text-primary rounded-xl'
+                  ? 'bg-accent text-black rounded-xl shadow-lg shadow-accent/15 t-tint t-edge t-acc'
+                  : 'text-text-secondary hover:text-text-primary rounded-xl t-muted'
                 }
-                ${isTechTheme ? 'font-mono uppercase text-[11px]' : 'font-syne'}
+                font-syne t-syne t-mono t-up t-sq
               `}
             >
               {isTechTheme ? tr(item.techLabel) : tr(item.label)}
@@ -293,7 +248,7 @@ export function Header() {
         </a>
 
         {/* Cambio rápido de idioma: menú con los cuatro idiomas; muestra el actual */}
-        <LangMenu isTech={isTechTheme} />
+        <LangMenu />
 
         {/* Ranking del mes (solo con sesión) */}
         {user && (
@@ -330,44 +285,44 @@ export function Header() {
             document.body
           )}
           {showDropdown && (
-            <div id="notif-dropdown" className={`fixed sm:absolute right-4 left-4 sm:left-auto sm:right-0 top-20 sm:top-12 w-auto sm:w-80 max-h-[400px] overflow-y-auto glass-dropdown shadow-2xl p-2 z-[100] animate-fade-in-up ${isTechTheme ? 'rounded-none border border-accent/50' : 'rounded-2xl border border-glass-border/50'}`}>
+            <div id="notif-dropdown" className={`fixed sm:absolute right-4 left-4 sm:left-auto sm:right-0 top-20 sm:top-12 w-auto sm:w-80 max-h-[400px] overflow-y-auto glass-dropdown shadow-2xl p-2 z-[100] animate-fade-in-up rounded-2xl border border-glass-border/50 t-sq t-dialog`}>
               <div className="p-2 pb-3 mb-2 border-b border-glass-border/50 flex justify-between items-center">
-                <span className={`font-semibold text-text-primary ${isTechTheme ? 'font-mono text-sm' : ''}`}>{tr('Notificaciones')}</span>
-                <Link href="/servicios/recordatorios" onClick={() => setShowDropdown(false)} className={`text-[11px] text-accent hover:underline uppercase tracking-wider font-semibold ${isTechTheme ? 'font-mono' : ''}`}>{tr('Ver ajustes')}</Link>
+                <span className={`font-semibold text-text-primary t-mono`}>{tr('Notificaciones')}</span>
+                <Link href="/servicios/recordatorios" onClick={() => setShowDropdown(false)} className={`text-[11px] text-accent hover:underline uppercase tracking-wider font-semibold t-mono`}>{tr('Ver ajustes')}</Link>
               </div>
 
               {notifications.length === 0 && upcomingReminders.length === 0 && friendRequests.length === 0 && !sharedIncoming.length && !deletedForMe.length && !sentToMe.length && !paysToConfirm.length && !unreadChats.length ? (
                 <div className="py-6 text-center">
                   <Bell className="w-8 h-8 text-text-muted/30 mx-auto mb-2" />
-                  <p className={`text-text-secondary text-sm ${isTechTheme ? 'font-mono' : ''}`}>{tr('Al día. Nada por aquí.')}</p>
+                  <p className={`text-text-secondary text-sm t-mono`}>{tr('Al día. Nada por aquí.')}</p>
                 </div>
               ) : (
                 <div className="space-y-1">
                   {/* Gastos que un amigo te compartió */}
-                  <IncomingShared isTech={isTechTheme} compact />
+                  <IncomingShared compact />
                   {/* Mensajes nuevos de amigos */}
                   {unreadChats.map(c => (
                     <Link key={c.id} href={`/amigos/chat?u=${c.peer}`} onClick={() => setShowDropdown(false)}
-                          className={`p-3 mb-2 flex gap-3 items-center border border-accent/30 bg-accent/5 hover:bg-accent/10 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
-                      <Avatar p={{ name: c.name, photo: c.photo }} size={32} isTech={isTechTheme} />
+                          className={`p-3 mb-2 flex gap-3 items-center border border-accent/30 bg-accent/5 hover:bg-accent/10 rounded-xl t-sq`}>
+                      <Avatar p={{ name: c.name, photo: c.photo }} size={32} />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm text-text-primary leading-snug truncate ${isTechTheme ? 'font-mono' : ''}`}><b>{c.name.split(/\s+/)[0]}</b> {tr('te escribió')}</p>
-                        <p className={`text-xs text-text-secondary truncate ${isTechTheme ? 'font-mono' : ''}`}>{c.text}</p>
+                        <p className={`text-sm text-text-primary leading-snug truncate t-mono`}><b>{c.name.split(/\s+/)[0]}</b> {tr('te escribió')}</p>
+                        <p className={`text-xs text-text-secondary truncate t-mono`}>{c.text}</p>
                       </div>
                       <MessageCircle className="w-4 h-4 text-accent shrink-0" />
                     </Link>
                   ))}
                   {/* Solicitudes de amistad */}
                   {friendRequests.map(r => (
-                    <div key={r.id} className={`p-3 mb-2 flex gap-3 items-center border border-accent/30 bg-accent/5 ${isTechTheme ? 'rounded-none' : 'rounded-xl'}`}>
-                      <Avatar p={{ name: r.fromName, photo: r.fromPhoto }} size={32} isTech={isTechTheme} />
+                    <div key={r.id} className={`p-3 mb-2 flex gap-3 items-center border border-accent/30 bg-accent/5 rounded-xl t-sq`}>
+                      <Avatar p={{ name: r.fromName, photo: r.fromPhoto }} size={32} />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm text-text-primary leading-snug ${isTechTheme ? 'font-mono' : ''}`}><b>{r.fromName.split(/\s+/)[0]}</b> {tr('quiere ser tu amigo en FLOWI')}</p>
+                        <p className={`text-sm text-text-primary leading-snug t-mono`}><b>{r.fromName.split(/\s+/)[0]}</b> {tr('quiere ser tu amigo en FLOWI')}</p>
                         <div className="flex gap-1.5 mt-1.5">
                           <button type="button" onClick={() => answerFriendRequest(r.id, true).catch(() => {})}
-                                  className={`px-2.5 py-1 text-[11px] font-semibold border border-accent bg-accent/15 text-accent ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}>{tr('Aceptar')}</button>
+                                  className={`px-2.5 py-1 text-[11px] font-semibold border border-accent bg-accent/15 text-accent rounded-full t-sq`}>{tr('Aceptar')}</button>
                           <button type="button" onClick={() => answerFriendRequest(r.id, false).catch(() => {})}
-                                  className={`px-2.5 py-1 text-[11px] font-semibold border border-glass-border text-text-muted ${isTechTheme ? 'rounded-none' : 'rounded-full'}`}>{tr('Ahora no')}</button>
+                                  className={`px-2.5 py-1 text-[11px] font-semibold border border-glass-border text-text-muted rounded-full t-sq`}>{tr('Ahora no')}</button>
                         </div>
                       </div>
                     </div>
@@ -376,19 +331,19 @@ export function Header() {
                   {notifications.length > 1 && (
                     <div className="flex justify-end px-1 pb-1">
                       <button type="button" onClick={clearInApp}
-                              className={`text-[11px] font-semibold text-text-muted hover:text-text-primary ${isTechTheme ? 'font-mono uppercase' : ''}`}>
+                              className={`text-[11px] font-semibold text-text-muted hover:text-text-primary t-mono t-up`}>
                         {tr('Borrar todos')}
                       </button>
                     </div>
                   )}
                   {notifications.map(n => (
-                    <div key={n.id} className={`p-3 bg-accent/10 mb-2 flex gap-3 items-start border border-accent/20 ${isTechTheme ? 'rounded-none border-l-4 border-l-accent' : 'rounded-xl'}`}>
+                    <div key={n.id} className={`p-3 bg-accent/10 mb-2 flex gap-3 items-start border border-accent/20 rounded-xl t-sq t-lbar`}>
                       <div className="w-7 h-7 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                         <Bell className="w-3.5 h-3.5 text-accent" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-semibold text-text-primary break-words ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? `>_ ${n.title}` : n.title}</p>
-                        {n.body && <p className={`text-xs text-text-secondary mt-0.5 leading-snug break-words ${isTechTheme ? 'font-mono' : ''}`}>{n.body}</p>}
+                        <p className={`text-sm font-semibold text-text-primary break-words t-mono`}>{isTechTheme ? `>_ ${n.title}` : n.title}</p>
+                        {n.body && <p className={`text-xs text-text-secondary mt-0.5 leading-snug break-words t-mono`}>{n.body}</p>}
                       </div>
                       <button type="button" onClick={() => dismissInApp(n.id)} aria-label={tr('Borrar')}
                               className="text-text-muted hover:text-text-primary flex-shrink-0 p-1 -m-1">
@@ -400,27 +355,27 @@ export function Header() {
                   {/* Pagos vencidos sin pagar y próximos 7 días */}
                   {upcomingReminders.length > 0 && (
                     <>
-                      <p className={`text-[10px] text-text-muted uppercase tracking-wider font-semibold px-2 pt-2 pb-1 ${isTechTheme ? 'font-mono' : ''}`}>
+                      <p className={`text-[10px] text-text-muted uppercase tracking-wider font-semibold px-2 pt-2 pb-1 t-mono`}>
                         {tr('Pendientes')}
                       </p>
                       {upcomingReminders.map((due) => {
                         const { reminder, daysLeft } = due;
                         const overdue = daysLeft < 0;
                         return (
-                        <div key={`${reminder.id}-${daysLeft}`} className={`p-2.5 hover:bg-white/5 transition-colors flex gap-3 items-center ${isTechTheme ? 'rounded-none border-l-2 border-transparent hover:border-accent' : 'rounded-xl'}`}>
+                        <div key={`${reminder.id}-${daysLeft}`} className={`p-2.5 hover:bg-white/5 transition-colors flex gap-3 items-center rounded-xl t-sq`}>
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0
                                           ${overdue ? 'bg-red-500/15 text-red-400' : daysLeft === 0 ? 'bg-accent/20 text-accent' : 'bg-glass border border-glass-border text-text-secondary'}`}>
                             <Clock className="w-3.5 h-3.5" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className={`text-sm font-medium text-text-primary truncate ${isTechTheme ? 'font-mono' : ''}`}>{isTechTheme ? `>_ ${reminder.title}` : reminder.title}</p>
-                            <p className={`text-xs mt-0.5 truncate ${overdue ? 'text-red-400 font-semibold' : 'text-text-muted'} ${isTechTheme ? 'font-mono' : ''}`}>
+                            <p className={`text-sm font-medium text-text-primary truncate t-mono`}>{isTechTheme ? `>_ ${reminder.title}` : reminder.title}</p>
+                            <p className={`text-xs mt-0.5 truncate ${overdue ? 'text-red-400 font-semibold' : 'text-text-muted'} t-mono`}>
                               {isPaymentReminder(reminder) ? dueLabel(daysLeft) : eventDueLabel(daysLeft)}
                             </p>
                           </div>
                           <button
                             onClick={(e) => { e.stopPropagation(); setShowDropdown(false); setPayingDue(due); }}
-                            className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${isTechTheme ? 'rounded-none border border-accent/50 text-accent font-mono uppercase' : 'rounded-lg bg-accent/15 text-accent hover:bg-accent/25'}`}
+                            className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold transition-colors rounded-lg bg-accent/15 text-accent hover:bg-accent/25 t-sq t-clear t-dialog t-mono t-up`}
                           >
                             {isPaymentReminder(reminder) ? tr('Ya lo pagué') : tr('Listo ✓')}
                           </button>
@@ -494,14 +449,13 @@ export function Header() {
           {/* Brand Text */}
           <div className="relative z-10 text-center select-none pointer-events-none">
             <h2 
-              className={`text-3xl font-bold tracking-widest ${isTechTheme ? 'font-mono uppercase' : 'font-syne uppercase'}`}
-              style={{ color: logoOuterColor, textShadow: `0 0 12px ${logoOuterColor}80` }}
+              className={`text-3xl font-bold tracking-widest font-syne uppercase t-syne t-mono`}
+              style={{ color: logoOuterColor, textShadow: '0 0 12px color-mix(in srgb, var(--logo-outer) 50%, transparent)' }}
             >
               {isTechTheme ? '>_FLOWI' : 'FLOWI'}
             </h2>
             <p 
-              className={`text-xs mt-2 tracking-widest ${isTechTheme ? 'font-mono' : ''}`}
-              style={{ color: (theme === 'light' || theme === 'nova') ? '#475569' : '#A1A1AA' }}
+              className="text-xs mt-2 tracking-widest t-mono t-tagline"
             >
               {tr('Tu dinero, en flujo.')}
             </p>

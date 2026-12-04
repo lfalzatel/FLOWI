@@ -157,6 +157,8 @@ autorización del dueño.
     `SavingsFormModal`, `InvestmentMovements`, `InvestmentsSummaryCard`) y `DictateButton`, sin ramas de tema y con sus
     ventanas sobre `Sheet`. Clases nuevas: `t-low` (minúsculas dentro de algo en mayúsculas) y `t-em` (botón verde de contorno).
   - Lote 27 listo: `ranking` (tarjetas con `t-panel`) y `ManageUsersModal` (sobre `Sheet`; queda `useThemeKind` solo para «>_ GESTION_USUARIOS»).
-  - Faltan: `Header` y voz (`VoiceAssistantModal`, `AiAssistantSettings`).
+  - Lote 28 listo: `Header` (colores del logo con `--logo-*`, clase nueva `t-tagline`; queda `useThemeKind` solo para «>_FLOWI»,
+    «[ 01_INICIO ]» y «>_ título»).
+  - Faltan: voz (`VoiceAssistantModal`, `AiAssistantSettings`).
 - [ ] Dividir los archivos más grandes: `VoiceAssistantModal`, `AddExpenseModal`, `configuracion/page`, `AddDebtModal`.
 - [ ] Pruebas automáticas de pantallas (Playwright) con un usuario invitado.
