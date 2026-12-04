@@ -217,3 +217,9 @@
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-flush { margin-left: 0; padding-right: 0; }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-accbg { background-color: rgb(var(--accent)); }
 :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-off { background-color: rgb(0 0 0 / 0.5); border: 1px solid rgb(var(--accent) / 0.2); }
+/* Lote 23:
+     t-scrim-soft → velo suave detrás de una hoja (negro al 20 %; 10 % en Día y Nova)
+     t-hide       → se oculta en Cyber/Kilo (adornos que esos temas no llevan) */
+.t-scrim-soft { background-color: rgb(0 0 0 / 0.2); }
+:is([data-theme='light'], [data-theme='nova']) .t-scrim-soft { background-color: rgb(0 0 0 / 0.1); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .t-hide { display: none; }

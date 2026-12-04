@@ -2,7 +2,7 @@
 import { currentLang, currentLocale, tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useTheme } from '@/components/ThemeProvider';
+import { useThemeKind } from '@/components/ui';
 import { X, Plus, Trash2, ChevronDown, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
@@ -29,21 +29,6 @@ interface Props {
   prefill?: Partial<Reminder>; // valores iniciales de un recordatorio nuevo (p. ej. desde un gasto)
 }
 
-function ToggleSwitch({ checked, onChange, label, theme }: { checked: boolean; onChange: (v: boolean) => void; label: string, theme: string }) {
-  return (
-    <label className="flex items-center justify-between cursor-pointer py-1 select-none">
-      <span className="text-sm text-text-secondary">{label}</span>
-      <div
-        onClick={() => onChange(!checked)}
-        className={`w-11 h-6 rounded-full transition-colors relative border
-                    ${checked ? 'bg-accent border-accent' : ((theme === 'light' || theme === 'nova') ? 'bg-gray-200 border-gray-300' : 'bg-white/10 border-transparent')}`}
-      >
-        <div className={`absolute top-[1px] w-5 h-5 rounded-full bg-white transition-transform shadow-sm
-                         ${checked ? 'translate-x-[22px]' : 'translate-x-[2px]'}`} />
-      </div>
-    </label>
-  );
-}
 
 export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Props) {
   const { user } = useAuth();
@@ -83,13 +68,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
   const [showAllMerchants, setShowAllMerchants] = useState(false);
   const { transactions } = useData();
 
-  const { theme } = useTheme();
-  const isTechTheme = theme === 'cyberpunk' || theme === 'kiloCode';
-  const neonClass = theme === 'cyberpunk' 
-    ? 'border-[#00FF41] shadow-[0_0_15px_rgba(0,255,65,0.5)]' 
-    : theme === 'kiloCode' 
-      ? 'border-[#F0DB4F] shadow-[0_0_15px_rgba(240,219,79,0.5)]' 
-      : isTechTheme ? 'border-accent/30' : '';
+  const { isTech: isTechTheme } = useThemeKind(); // solo para DictateButton (lo trabaja la sesión de voz)
 
   useEffect(() => {
     document.documentElement.style.overflow = 'hidden';
@@ -221,10 +200,10 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
   const merchantOptions2 = category ? getMerchantsForCategory(category, currentLang()).map(m => m.label) : [];
 
   // ── Estilos y piezas del formulario compacto ──
-  const lbl = `block text-[11px] uppercase tracking-wider mb-1.5 ${isTechTheme ? 'text-accent/70' : 'text-text-muted'}`;
-  const field = `w-full px-3 py-2.5 text-sm focus:outline-none bg-glass border border-glass-border text-text-primary ${theme === 'dark' || isTechTheme ? '[color-scheme:dark]' : '[color-scheme:light]'} ${isTechTheme ? 'rounded-none font-mono text-accent focus:border-accent' : 'rounded-xl focus:border-accent'}`;
-  const chip = (on: boolean) => `px-2.5 py-2 text-xs font-semibold border transition-all active:scale-95 ${isTechTheme ? 'rounded-none' : 'rounded-xl'} ${
-    on ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-white/5'}`;
+  const lbl = `block text-[11px] uppercase tracking-wider mb-1.5 t-muted`;
+  const field = `w-full px-3 py-2.5 text-sm focus:outline-none bg-glass border border-glass-border text-text-primary rounded-xl focus:border-accent t-sq t-mono t-acc`;
+  const chip = (on: boolean) => `px-2.5 py-2 text-xs font-semibold border transition-all active:scale-95 rounded-xl t-sq ${
+    on ? 'bg-accent/15 border-accent text-accent' : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'}`;
   const TYPES: { id: Reminder['type']; label: string }[] = [
     { id: 'once', label: 'Una vez' }, { id: 'monthly', label: 'Mensual' }, { id: 'yearly', label: 'Anual' },
     { id: 'weekly', label: 'Semanal' }, { id: 'daily', label: 'Diario' }, { id: 'budget_alert', label: 'Presupuesto' },
@@ -238,15 +217,15 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
   );
 
   return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${isTechTheme ? 'font-mono' : ''}`}>
+    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
       <ModalBackdrop onClick={onClose} />
 
-      <div className={`relative w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden z-10 glass-dropdown animate-fade-in-up ${isTechTheme ? 'border border-accent/50 rounded-none' : 'rounded-3xl'}`}>
-        <div className={`shrink-0 flex items-center justify-between px-5 pt-5 pb-3 ${isTechTheme ? 'border-b border-accent/20' : ''}`}>
-          <h2 className={isTechTheme ? 'font-bold text-xl text-accent tracking-wide uppercase' : 'font-syne font-bold text-xl text-text-primary'}>
+      <div className={`relative w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden z-10 glass-dropdown animate-fade-in-up rounded-3xl t-sq t-dialog`}>
+        <div className={`shrink-0 flex items-center justify-between px-5 pt-5 pb-3 t-bline`}>
+          <h2 className={'font-bold text-xl t-wide t-title'}>
             {reminder ? tr('Editar recordatorio') : tr('Nuevo recordatorio')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={isTechTheme ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}><X className="w-5 h-5" /></button>
+          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="text-text-secondary hover:text-text-primary t-acc"><X className="w-5 h-5" /></button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
@@ -263,14 +242,14 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                      onChange={(e) => setTitle(e.target.value)} className={field} />
               {merchantSuggestion && !merchant && type !== 'budget_alert' ? (
                 <button type="button" onClick={() => { setCategory(merchantSuggestion.category); setMerchant(merchantSuggestion.merchant); }}
-                        className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] border border-dashed border-accent/50 text-accent ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`}>
+                        className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] border border-dashed border-accent/50 text-accent rounded-lg t-sq`}>
                   <Sparkles className="w-3.5 h-3.5" /> ¿Es
                   {findCatalogEntry(merchantSuggestion.merchant) && <CategoryIcon icon={findCatalogEntry(merchantSuggestion.merchant)!.icon} label={merchantSuggestion.merchant} className="w-4 h-4 text-sm flex items-center justify-center" />}
                   <b>{merchantSuggestion.merchant}</b> ({merchantSuggestion.category})? Usar
                 </button>
               ) : suggestion && !category && type !== 'budget_alert' && (
                 <button type="button" onClick={() => setCategory(suggestion)}
-                        className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] border border-dashed border-accent/50 text-accent ${isTechTheme ? 'rounded-none' : 'rounded-lg'}`}>
+                        className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] border border-dashed border-accent/50 text-accent rounded-lg t-sq`}>
                   <Sparkles className="w-3.5 h-3.5" /> ¿Categoría
                   {suggestionData && <CategoryIcon icon={suggestionData.icon} label={suggestionData.label} className="w-4 h-4 text-sm flex items-center justify-center" />}
                   <b>{suggestion}</b>? Usar
@@ -281,7 +260,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
             {/* ¿Es un pago? (si no, es un evento o tarea: reunión, cita, llevar algo) */}
             {type !== 'budget_alert' && type !== 'daily' && (
               <button type="button" onClick={() => setPaymentChoice(!isPaymentNow)}
-                      className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 border text-left ${isTechTheme ? 'rounded-none border-accent/30' : 'rounded-xl border-glass-border'}`}>
+                      className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 border text-left rounded-xl t-sq t-line-30`}>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-text-primary">{tr('¿Es un pago?')}</span>
                   <span className="block text-[11px] text-text-muted">
@@ -311,7 +290,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 {hasAmount && (
                   <div className="min-w-0">
                     <label className={lbl} htmlFor="rem-amount">{tr('Valor')}</label>
-                    <CalcAmountInput id="rem-amount" replace placeholder={tr('Opcional')} value={amountText} isTech={isTechTheme} label={tr('Valor')} decimals={false}
+                    <CalcAmountInput id="rem-amount" replace placeholder={tr('Opcional')} value={amountText} label={tr('Valor')} decimals={false}
                            onType={(raw) => { const d = raw.replace(/\D/g, ''); setAmountText(d ? Number(d).toLocaleString(currentLocale()) : ''); }}
                            onValue={(n) => setAmountText(n ? Math.round(n).toLocaleString(currentLocale()) : '')}
                            toNum={(v) => Number(v.replace(/\D/g, ''))}
@@ -375,7 +354,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 <div className="grid grid-cols-[0.8fr_1fr] gap-2">
                   <div>
                     <label className={lbl} htmlFor="rem-day">{tr('Día del mes')}</label>
-                    <CalcAmountInput id="rem-day" prefix="" decimals={false} replace required value={String(dayOfMonth)} isTech={isTechTheme} label={tr('Día del mes')}
+                    <CalcAmountInput id="rem-day" prefix="" decimals={false} replace required value={String(dayOfMonth)} label={tr('Día del mes')}
                            onType={(v) => { if (v === '') setDayOfMonth(''); else { const n = parseInt(v, 10); if (!isNaN(n)) setDayOfMonth(Math.max(1, Math.min(31, n))); } }}
                            onValue={(n) => setDayOfMonth(n ? Math.max(1, Math.min(31, Math.round(n))) : '')}
                            toNum={(v) => parseInt(v, 10) || 0}
@@ -402,7 +381,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
               <div>
                 <span className={lbl}>Avisar al consumir el {budgetPercent}% del presupuesto</span>
                 <input type="range" min={50} max={100} value={budgetPercent} onChange={(e) => setBudgetPercent(Number(e.target.value))}
-                       className="w-full accent-accent bg-white/10 h-1.5 rounded-lg appearance-none cursor-pointer" />
+                       className="w-full accent-accent bg-glass h-1.5 rounded-lg appearance-none cursor-pointer" />
               </div>
             )}
 
@@ -432,7 +411,7 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
                 {alerts.map(alert => (
                   <div key={alert.id} className="flex items-center gap-1.5">
                     <div className="!w-16 shrink-0">
-                      <CalcAmountInput prefix="" decimals={false} replace value={String(alert.value || '')} isTech={isTechTheme} label={tr('Avisarme antes')}
+                      <CalcAmountInput prefix="" decimals={false} replace value={String(alert.value || '')} label={tr('Avisarme antes')}
                                        onType={(v) => updateAlert(alert.id, 'value', Number(v.replace(/\D/g, '')))}
                                        onValue={(n) => updateAlert(alert.id, 'value', Math.max(1, Math.round(n)))}
                                        toNum={(v) => Number(v) || 0}
@@ -459,15 +438,15 @@ export function ReminderFormModal({ onClose, onSuccess, reminder, prefill }: Pro
 
             {reminder?.id && (
               <button type="button" onClick={() => setShowConfirmDelete(true)} disabled={loading}
-                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 ${isTechTheme ? 'rounded-none uppercase' : 'rounded-xl'}`}>
+                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-[var(--red)] border border-red-500/30 hover:bg-red-500/10 rounded-xl t-sq t-up`}>
                 <Trash2 className="w-4 h-4" /> {tr('Eliminar recordatorio')}
               </button>
             )}
           </div>
 
-          <div className={`shrink-0 px-5 pt-3 pb-4 border-t ${isTechTheme ? 'bg-deep border-accent/20' : 'bg-card border-glass-border'}`}>
+          <div className={`shrink-0 px-5 pt-3 pb-4 border-t bg-card border-glass-border t-deep t-line`}>
             <button type="submit" disabled={loading}
-                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${isTechTheme ? 'rounded-none bg-accent/20 border border-accent text-accent uppercase tracking-widest' : `rounded-xl bg-gradient-to-br from-accent to-accent-dim ${(theme === 'light' || theme === 'nova') ? 'text-white' : 'text-black'}`}`}>
+                    className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-gradient-to-br from-accent to-accent-dim t-on-accent t-sq t-tint t-edge t-acc t-up t-widest`}>
               {loading ? tr('Guardando...') : reminder ? tr('Guardar cambios') : tr('Crear recordatorio')}
             </button>
           </div>
