@@ -3,8 +3,8 @@ import { tr } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronRight, Wallet, X } from 'lucide-react';
+import { ChevronRight, Wallet } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useInvestments } from '@/hooks/useInvestments';
 import { useDebts } from '@/hooks/useDebts';
@@ -28,12 +28,6 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
   const [hadAccounts] = useState(() => { try { return localStorage.getItem(HAS_KEY) === '1'; } catch { return false; } });
   const states = useMemo(() => accountStates(accounts, transactions, transfers, investments, debts), [accounts, transactions, transfers, investments, debts]);
   const worth = useMemo(() => netWorth(states, investments, debts), [states, investments, debts]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
   useEffect(() => {
     if (loading || error) return;
     try { localStorage.setItem(HAS_KEY, states.length ? '1' : '0'); } catch { /* sin almacenamiento */ }
@@ -81,11 +75,9 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
         <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
       </button>}
 
-      {open && typeof document !== 'undefined' && createPortal(
-        <div className={`fixed inset-0 z-[110] flex items-center justify-center p-4 t-mono`} role="dialog" aria-modal="true" aria-label={tr('Tu patrimonio neto')}>
-          <div className={`absolute inset-0 t-scrim`} onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className={`relative w-full max-w-md max-h-[85dvh] overflow-y-auto glass-dropdown p-5 space-y-4 animate-fade-in-up rounded-[28px] t-sq t-dialog`}>
-            <div className="flex items-start justify-between gap-2">
+      {open && (
+        <Sheet variant="dialog" showClose onClose={() => setOpen(false)} z={110} className="max-w-md max-h-[85dvh] overflow-y-auto space-y-4">
+            <div className="pr-8">
               <div>
                 <p className="text-xs text-text-secondary">{tr('Tu patrimonio neto')}</p>
                 <p className={`text-3xl font-bold leading-tight ${worth.total < 0 ? 'text-money-neg' : 'text-money-pos'} t-syne`}>
@@ -93,7 +85,6 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
                 </p>
                 <p className="text-[11px] text-text-muted">{tr('Tienes {a} · debes {b}', { a: fmt(worth.assets), b: fmt(worth.liabilities) })}</p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} aria-label={tr('Cerrar')} className="p-1 -mr-1 text-text-secondary"><X className="w-5 h-5" /></button>
             </div>
 
             {/* Cada cuenta con su saldo de hoy */}
@@ -131,9 +122,7 @@ export function NetWorthCard({ transactions, currency = 'COP', variant = 'row' }
                   className={`flex items-center justify-center gap-1.5 w-full py-2.5 text-sm font-semibold border border-accent/50 text-accent hover:bg-accent/10 ${box}`}>
               {tr('Ver Cuentas y patrimonio')} <ChevronRight className="w-4 h-4" />
             </Link>
-          </div>
-        </div>,
-        document.body,
+        </Sheet>
       )}
     </>
   );
