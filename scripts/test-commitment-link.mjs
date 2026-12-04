@@ -62,4 +62,16 @@ s = C.getCommitments([nov, g(1200000, '2026-12-02', 'Otros', 'Transferencia', { 
 eq('unido antes del recordatorio sigue pagado', [s.pending.length, s.paid.map(p => p.key)], [0, ['r:arr']]);
 eq('con recordatorio ya no propone', C.reminderSuggestion(s), null);
 
+// El valor esperado es el del último pago, no el escrito al crear el recordatorio (factura de Alcanos)
+const gas = { id: 'gas', userId: 'u', title: 'Gas panorama', type: 'monthly', dayOfMonth: 20, active: true, kind: 'payment', category: 'Gas natural', merchant: 'Alcanos', amount: 25000 };
+s = C.getCommitments([g(17740, '2026-11-18', 'Gas natural', 'Gas panorama', { isFixed: true, merchant: 'Alcanos' })], [gas], [], now);
+eq('comercio: toma el último pago', s.pending.map(c => [c.key, c.amount]), [['r:gas', 17740]]);
+s = C.getCommitments([g(30000, '2026-11-18', 'Otros', 'Pago', { commitmentKey: 'r:santi' })], [rem], [], now);
+eq('unido: toma el último pago', s.pending.map(c => [c.key, c.amount]), [['r:santi', 30000]]);
+s = C.getCommitments([], [gas], [], now);
+eq('sin pagos: el valor escrito', s.pending.map(c => c.amount), [25000]);
+const epmA = { id: 'ea', userId: 'u', title: 'Luz', type: 'monthly', dayOfMonth: 20, active: true, kind: 'payment', category: 'Luz', merchant: 'EPM', amount: 90000 };
+const epmB = { id: 'eb', userId: 'u', title: 'Agua', type: 'monthly', dayOfMonth: 20, active: true, kind: 'payment', category: 'Agua', merchant: 'EPM', amount: 40000 };
+s = C.getCommitments([g(41000, '2026-11-18', 'Agua', 'Agua', { merchant: 'EPM' })], [epmA, epmB], [], now);
+eq('comercio compartido: no mezcla valores', s.pending.find(c => c.key === 'r:ea')?.amount, 90000);
 done();

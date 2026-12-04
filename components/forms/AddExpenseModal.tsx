@@ -238,7 +238,11 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     const catalog = getMerchantsForCategory(category, lang).map(m => m.label);
     const used = getFrequent(`merchant-${category}`);
     const labels = Array.from(new Set([...used, ...catalog]));
-    if (merchant && !labels.includes(merchant)) labels.unshift(merchant);
+    // El lugar elegido siempre a la vista: si quedaba escondido detrás de '+N más' (p. ej. Alcanos al editar
+    // una factura) pasa de primero
+    const at = merchant ? labels.indexOf(merchant) : -1;
+    if (at < 0 && merchant) labels.unshift(merchant);
+    else if (at >= VISIBLE_MERCHANTS) { labels.splice(at, 1); labels.unshift(merchant); }
     return labels;
   }, [type, category, merchant, usageVersion, lang]);
 
