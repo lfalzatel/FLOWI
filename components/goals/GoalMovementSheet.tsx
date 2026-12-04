@@ -1,15 +1,13 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Goal, addGoalMovement } from '@/lib/firestore';
 import { formatCurrency } from '@/lib/format';
 import { formatAmountInput, parseAmountInput } from './GoalFormModal';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { Sheet } from '@/components/ui';
 
 interface Props {
   goal: Goal;
@@ -53,26 +51,16 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
     }
   }
 
-  if (typeof document === 'undefined') return null;
-
   const tabClass = (active: boolean) => `flex-1 py-2 text-sm font-bold transition-all rounded-lg t-sq t-up ${
     active ? `bg-accent t-on-accent shadow-md` : 't-hi2'
   }`;
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div
-        className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] flex flex-col overflow-hidden glass-dropdown rounded-3xl t-sq t-dialog`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-          <h2 className={`truncate font-bold text-lg t-title`}>
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="ui-bare max-w-md max-h-[88dvh]">
+        <div className="shrink-0 px-5 pt-5 pb-3 pr-12">
+          <h2 className="ui-title truncate">
             {goal.emoji} {goal.name}
           </h2>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className={`p-1 -mr-1 text-text-secondary hover:text-text-primary t-acc`}>
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
@@ -127,8 +115,6 @@ export function GoalMovementSheet({ goal, suggested = 0, currency = 'COP', onClo
             </button>
           </div>
         </form>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
