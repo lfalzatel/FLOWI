@@ -1,15 +1,14 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { X, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { Sheet } from '@/components/ui';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { RealMoneyInfo } from '@/hooks/useRealMoney';
 import { formatCurrency } from '@/lib/format';
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
-import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 // Al tocar "Dinero disponible": la plata que hay en cada cuenta y el atajo para ajustarlas
 export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currency = 'COP', onClose }: {
   real: RealMoneyInfo; pendingCommitments: number; monthBalance?: number; currency?: string; onClose: () => void;
@@ -19,8 +18,6 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
   const saving = real.states.filter(s => s.account.kind !== 'credito' && s.account.purpose === 'ahorro');
   const cards = real.states.filter(s => s.account.kind === 'credito');
   const free = real.cash - real.cardDebt - pendingCommitments;
-  if (typeof document === 'undefined') return null;
-
   const row = (s: typeof real.states[number]) => (
     <li key={s.account.id} className="flex items-center gap-3 py-2">
       <span className={`w-9 h-9 shrink-0 flex items-center justify-center bg-glass border rounded-xl t-sq t-line-30`}>
@@ -36,18 +33,9 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
     </li>
   );
 
-  return createPortal(
-    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 t-mono`}>
-      <ModalBackdrop onClick={onClose} />
-      <div className={`w-full max-w-md relative z-10 animate-fade-in-up max-h-[88dvh] overflow-y-auto glass-dropdown p-5 rounded-3xl t-sq t-dialog`}
-           onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div>
-            <h2 className={'font-bold text-lg t-title'}>{tr('Dinero disponible')}</h2>
-            <p className="text-xs text-text-muted">{tr('La plata que tienes hoy en tus cuentas para gastar')}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="p-1 -mr-1 text-text-secondary hover:text-text-primary"><X className="w-5 h-5" /></button>
-        </div>
+  return (
+    <Sheet variant="dialog" backdrop="theme" showClose onClose={onClose} z={100} className="max-w-md max-h-[88dvh] overflow-y-auto"
+           title={tr('Dinero disponible')} subtitle={tr('La plata que tienes hoy en tus cuentas para gastar')}>
 
         <ul className={`divide-y divide-glass-border t-div`}>{spend.map(row)}</ul>
         <div className={`flex justify-between pt-2 mt-1 border-t t-line-30`}>
@@ -86,8 +74,6 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
               className={`mt-3 w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] rounded-xl bg-accent t-on-accent t-cta`}>
           Ver y ajustar mis cuentas <ArrowRight className="w-4 h-4" />
         </Link>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }
