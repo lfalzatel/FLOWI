@@ -1,57 +1,54 @@
 'use client';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { X, LayoutGrid, Plus, BellPlus, Mic, Camera } from 'lucide-react';
-import { getAiKey } from '@/lib/aiAssist';
-import { receiptsUsed, showLimit, usePlan } from '@/lib/plans';
+import { X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useCategories, CategoryOption } from '@/hooks/useCategories';
+import { useCategories } from '@/hooks/useCategories';
 import { useData } from '@/components/DataProvider';
 import { getLocalDateString } from '@/lib/dateUtils';
-import { addExpense, updateExpense, deleteExpense, addDebt, Transaction, isFixedExpenseCategory } from '@/lib/firestore';
+import { Transaction, isFixedExpenseCategory } from '@/lib/firestore';
 import { isBusinessCategory } from '@/lib/business';
 import { suggestTxCategory } from '@/lib/txSuggest';
-import { PhotoSourceSheet, openPhotoPicker } from '@/components/forms/PhotoSourceSheet';
-import {
-  DEFAULT_FREQUENT, MERCHANTS, normalizeText, detectMerchantInText, findCatalogEntry, getFrequent, softHyphenate,
-  getMerchantsForCategory, getPaymentMethodsForLang, getRecent, recordUsage,
-} from '@/lib/categories';
+import { detectMerchantInText, recordUsage } from '@/lib/categories';
 import { ManageCategoriesModal } from '@/components/forms/ManageCategoriesModal';
 import { CategoryPickerSheet } from '@/components/forms/CategoryPickerSheet';
-import { CategoryIcon } from '@/components/CategoryIcon';
-import { useAccounts } from '@/hooks/useAccounts';
-import { methodsOf } from '@/lib/accounts';
-import { AccountFormModal } from '@/components/accounts/AccountModals';
-import { BankPickerSheet, BankLogo } from '@/components/accounts/BankPickerSheet';
-import { AccountKind } from '@/lib/firestore';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
-import { ReminderFormModal } from '@/components/forms/ReminderFormModal';
-import { dateKey } from '@/lib/reminderDue';
 import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 
 import { ParsedVoiceResult } from '@/lib/voiceParser';
 import { ReceiptItemsList } from '@/components/forms/ReceiptItemsList';
-import { ReceiptItem, itemsSum, itemsCheck, groupByCategory, splitTotal, partDescription, cleanItems } from '@/lib/receiptItems';
+import { ReceiptItem, itemsSum, itemsCheck, groupByCategory, splitTotal, cleanItems } from '@/lib/receiptItems';
 import { ItemsByCategory } from '@/components/forms/ReceiptItemsList';
 import { suggestItemCategory } from '@/lib/txSuggest';
 import { findRepeatedPayment, repeatedPaymentText } from '@/lib/repeatedPayment';
 import { ReceiptText, Users } from 'lucide-react';
-import { SharedExpenseEditor, SharedDraft, emptySharedDraft, draftAmounts } from '@/components/forms/SharedExpenseEditor';
-import { SharedInfo, equalShares, knownPeople, personKey } from '@/lib/shared';
+import { SharedExpenseEditor, SharedDraft, emptySharedDraft } from '@/components/forms/SharedExpenseEditor';
+import { equalShares } from '@/lib/shared';
 import { defaultCurrency, formatCurrency, hasCents, roundMoney } from '@/lib/format';
 import { AmountKeypad } from '@/components/forms/AmountKeypad';
-import { DatePickerSheet, TimePickerSheet } from '@/components/ui/DateTimePicker';
 import { useFriends } from '@/components/FriendsProvider';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
 import { cleanExpr, displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
-import { CalendarDays, ChevronDown, Clock, Lock, Send } from 'lucide-react';
+import { Lock, Send } from 'lucide-react';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
-import { useT, currentLocale, tr } from '@/lib/i18n';
-import { SaleCostsEditor, SaleCostDraft, costLabel } from '@/components/forms/SaleCostsEditor';
+import { useT, tr } from '@/lib/i18n';
+import { SaleCostsEditor, SaleCostDraft } from '@/components/forms/SaleCostsEditor';
 import { ExpenseDraft, clearDraft, saveDraft } from '@/lib/drafts';
 import { CurrencySign } from '@/hooks/useCurrencySymbol';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
+import { labelClass } from './expense/styles';
+import { useCategorySuggestions } from './expense/useCategorySuggestions';
+import { useExpenseAccount } from './expense/useExpenseAccount';
+import { CategoryGrid } from './expense/CategoryGrid';
+import { MerchantChips } from './expense/MerchantChips';
+import { PaymentSection } from './expense/PaymentSection';
+import { EditActions } from './expense/EditActions';
+import { TypeAndShortcuts } from './expense/TypeAndShortcuts';
+import { DateTimeRow } from './expense/DateTimeRow';
+import { SaveFooter } from './expense/SaveFooter';
+import { useSharedSplit } from './expense/useSharedSplit';
+import { buildTxData, saveTransaction } from './expense/saveTransaction';
 
 interface AddExpenseModalProps {
   onClose: () => void;
@@ -67,13 +64,10 @@ interface AddExpenseModalProps {
   initialValues?: { amount?: number; description?: string; category?: string; date?: string }; // p. ej. desde un enlace compartido
 }
 
-const QUICK_SLOTS = 7;
 
 function toTimeString(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
-const VISIBLE_MERCHANTS = 8;
-const VISIBLE_PAYMENTS = 5;
 
 export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTarget, initialType = 'gasto', initialVoiceParsed, initialBusiness = false, bizId, initialShared = false, initialValues, restoreDraft = null }: AddExpenseModalProps) {
   // Desde un informe puede llegar una parte de un recibo (expandByItems): se edita el gasto completo
@@ -86,9 +80,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     && sharedLinks.some(l => l.id === transactionToEdit.sharedLinkId && l.status === 'accepted'));
   const friendOwner = (transactionToEdit?.type === 'gasto' && transactionToEdit.shared?.people[0]?.name?.split(' ')[0]) || tr('tu amigo');
   const { user, profile } = useAuth();
-  const { canAdd } = usePlan();
-  const shotRef = useRef<HTMLInputElement>(null);
-  const [photoAsk, setPhotoAsk] = useState(false); // ¿cámara o galería?
   const { expenseCategories, incomeCategories } = useCategories();
   const { transactions } = useData();
 
@@ -127,7 +118,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const descRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const againRef = useRef(false);
-  const paymentTouched = useRef(!!editTarget);
   // Alto visible real: con el teclado del celular abierto, el formulario se acorta para que "Añadir" no quede debajo
   // Alto del teclado del celular (0 si está cerrado): el formulario se sube esa cantidad
   const [kb, setKb] = useState(0);
@@ -142,8 +132,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   }, []);
   // Hora local "HH:MM"; por defecto la actual y editable para gastos pasados o futuros
   const [time, setTime] = useState(() => restoreDraft?.time || toTimeString(new Date()));
-  // Calendario o reloj propios de FLOWI abiertos (los del celular no seguían el tema y se salían de la pantalla)
-  const [dtPicker, setDtPicker] = useState<null | 'date' | 'time'>(null);
 
   // Borrador: si la app se recarga mientras se llena un gasto o ingreso (nuevo o editando uno que ya
   // existía), se puede recuperar al volver. Al cerrar el formulario (guardar o cancelar) se borra.
@@ -163,20 +151,13 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   useEffect(() => () => clearDraft('expense'), []);
   const [loading, setLoading] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [showAllMerchants, setShowAllMerchants] = useState(false);
-  const [showAllPayments, setShowAllPayments] = useState(false);
-  const [isTypingMerchant, setIsTypingMerchant] = useState(false);
-  const [merchantDraft, setMerchantDraft] = useState('');
   // Fuerza a recalcular las listas tras crear o gestionar categorías
   const [usageVersion, setUsageVersion] = useState(0);
 
   // ConfirmDialog states
-  const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   // Pago fijo que ya se registró este mes (agua, luz, arriendo…): se pregunta antes de guardarlo otra vez
   const [repeatWarn, setRepeatWarn] = useState<string | null>(null);
   const repeatOk = useRef(false);
-  const [showConfirmConvert, setShowConfirmConvert] = useState(false);
-  const [showReminder, setShowReminder] = useState(false);
   const [isManageCategoriesOpen, setIsManageCategoriesOpen] = useState(false);
   const [categoriesInitialView, setCategoriesInitialView] = useState<'list' | 'form'>('list');
 
@@ -189,107 +170,15 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     };
   }, []);
 
-  const typedCategories = type === 'gasto' ? expenseCategories : incomeCategories;
-  const usageBucket = `cat-${type}`;
+  const { typedCategories, usageBucket, quickCategories, recentCategories, merchantSuggestions } = useCategorySuggestions({
+    type, category, merchant, transactions, expenseCategories, incomeCategories, usageVersion, lang,
+  });
 
-  const getCategoryMeta = (label: string): CategoryOption => {
-    return typedCategories.find(c => c.label === label)
-      || findCatalogEntry(label)
-      || { label, icon: '📝', color: '#6B7280' };
-  };
-
-  // Lo que registras en tu historial (últimos 90 días): más usadas y más recientes de este tipo
-  const history = useMemo(() => {
-    const since = Date.now() - 90 * 86_400_000;
-    const counts: Record<string, number> = {};
-    const recent: string[] = [];
-    transactions.forEach(t => {
-      if (t.type !== type || !t.category) return;
-      const d = t.date instanceof Date ? t.date : t.date?.toDate?.();
-      if (!d || d.getTime() < since) return;
-      counts[t.category] = (counts[t.category] || 0) + 1;
-      if (!recent.includes(t.category)) recent.push(t.category);
-    });
-    const frequent = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([label]) => label);
-    return { frequent, recent };
-  }, [transactions, type]);
-
-  // Las 7 más usadas (historial, luego este dispositivo, luego sugeridas) + la elegida si no está
-  const quickCategories = useMemo(() => {
-    const available = new Set(typedCategories.map(c => c.label));
-    const labels: string[] = [];
-    [...history.frequent, ...getFrequent(usageBucket), ...DEFAULT_FREQUENT[type]].forEach(label => {
-      if (available.has(label) && !labels.includes(label)) labels.push(label);
-    });
-    let quick = labels.slice(0, QUICK_SLOTS);
-    if (category && !quick.includes(category)) quick = [category, ...quick.slice(0, QUICK_SLOTS - 1)];
-    return quick.map(getCategoryMeta);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typedCategories, type, category, history, usageVersion]);
-
-  const recentCategories = useMemo(
-    () => Array.from(new Set([...getRecent(usageBucket), ...history.recent])),
-    [usageBucket, history, usageVersion]
-  );
-
-  const merchantSuggestions = useMemo(() => {
-    if (type !== 'gasto' || !category) return [];
-    // Botones: solo comercios globales y del país del idioma (los de otros países se encuentran escribiendo)
-    const catalog = getMerchantsForCategory(category, lang).map(m => m.label);
-    const used = getFrequent(`merchant-${category}`);
-    const labels = Array.from(new Set([...used, ...catalog]));
-    // El lugar elegido siempre a la vista: si quedaba escondido detrás de '+N más' (p. ej. Alcanos al editar
-    // una factura) pasa de primero
-    const at = merchant ? labels.indexOf(merchant) : -1;
-    if (at < 0 && merchant) labels.unshift(merchant);
-    else if (at >= VISIBLE_MERCHANTS) { labels.splice(at, 1); labels.unshift(merchant); }
-    return labels;
-  }, [type, category, merchant, usageVersion, lang]);
-
-  // Cuentas: los medios de pago que tienen cuenta salen primero, y al elegir uno que no tiene
-  // cuenta se ofrece crearla (para que el movimiento sume o reste en Cuentas y patrimonio)
-  const { accounts } = useAccounts();
-  const activeAccounts = accounts.filter(a => !a.archived && a.id);
-  const accountMethods = activeAccounts.flatMap(methodsOf);
-  const norm = (x: string) => normalizeText(x);
-  const accountOfMethod = paymentMethod ? activeAccounts.find(a => methodsOf(a).some(m => norm(m) === norm(paymentMethod))) : undefined;
-  const mainAccount = activeAccounts.find(a => a.isDefault);
-  // Un gasto anterior a cuando se creó (o ajustó) la cuenta no mueve su saldo, salvo que la persona lo pida
-  const targetAccount = accountOfMethod || mainAccount;
-  const [countBeforeChoice, setCountBeforeChoice] = useState<boolean | null>(null);
-  const txWhen = (() => { const [y, mo, d] = date.split('-').map(Number); const [h, mi] = (time || '12:00').split(':').map(Number); return new Date(y, mo - 1, d, h, mi); })();
-  const beforeBase = !!targetAccount && txWhen.getTime() < new Date(targetAccount.baseAt).getTime();
-  // Por defecto NO: el saldo que se escribió al crear (o ajustar) la cuenta ya incluye lo anterior.
-  // Así, corregir la cuenta de un gasto de meses pasados no cambia el saldo de hoy.
-  const countBefore = countBeforeChoice ?? (transactionToEdit?.countBefore ? transactionToEdit.countBefore === targetAccount?.id : false);
-  const [creatingAccount, setCreatingAccount] = useState(false);
-  useEffect(() => {
-    if (paymentTouched.current || paymentMethod || initialVoiceParsed?.paymentMethod) return;
-    const m = mainAccount ? methodsOf(mainAccount)[0] : undefined;
-    if (m) setPaymentMethod(m);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mainAccount?.id]);
-  const choosePayment = (label: string) => {
-    paymentTouched.current = true;
-    setPaymentMethod(label);
-  };
-  const guessKind = (m: string): AccountKind => {
-    const k = norm(m);
-    if (k === 'efectivo') return 'efectivo';
-    if (/tarjeta credito|addi|sistecredito/.test(k)) return 'credito';
-    if (/nequi|daviplata|rappipay|bizum|mb way|paypal|apple pay|google pay|venmo|zelle|cash app|moey/.test(k)) return 'billetera';
-    return 'banco';
-  };
-
-  const paymentOptions = useMemo(() => {
-    // Primero tus cuentas (la principal de primera, una opción por cuenta), luego las más usadas y el catálogo
-    const byAccount = [...activeAccounts].sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault)).map(a => methodsOf(a)[0]).filter(Boolean);
-    const labels = Array.from(new Set([...byAccount, ...accountMethods, ...getFrequent('payment'), ...getPaymentMethodsForLang(lang).map(p => p.label)]));
-    if (paymentMethod && !labels.slice(0, VISIBLE_PAYMENTS).includes(paymentMethod)) {
-      return [paymentMethod, ...labels.filter(l => l !== paymentMethod)];
-    }
-    return labels;
-  }, [paymentMethod, usageVersion, activeAccounts.map(a => `${a.isDefault ? '*' : ''}${methodsOf(a)[0]}`).join('|'), accountMethods.join('|'), lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const acct = useExpenseAccount({
+    paymentMethod, setPaymentMethod, date, time, transactionToEdit, editing: !!editTarget,
+    initialVoicePayment: initialVoiceParsed?.paymentMethod, usageVersion, lang,
+  });
+  const { targetAccount, beforeBase, countBefore } = acct;
 
   // Productos: si el monto se suma solo, sigue a la suma
   const changeItems = (next: ReceiptItem[]) => {
@@ -302,7 +191,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const selectCategory = (label: string, merchantLabel?: string) => {
     if (label !== category) {
       setMerchant(merchantLabel || '');
-      setShowAllMerchants(false);
     } else if (merchantLabel) {
       setMerchant(merchantLabel);
     }
@@ -355,13 +243,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     } else if (detected.categories.includes(category)) {
       setMerchant(detected.label);
     }
-  };
-
-  const commitMerchantDraft = () => {
-    const value = merchantDraft.trim();
-    if (value) setMerchant(value);
-    setMerchantDraft('');
-    setIsTypingMerchant(false);
   };
 
   useEffect(() => {
@@ -489,26 +370,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     : null;
   // Tus amigos de FLOWI primero; luego las personas con las que ya compartiste
   const { friends } = useFriends();
-  const peopleNames = useMemo(() => {
-    const seen = new Set<string>();
-    return [...friends.map(f => f.name), ...knownPeople(transactions)].filter(n => { const k = personKey(n); if (!k || seen.has(k)) return false; seen.add(k); return true; });
-  }, [transactions, friends]);
-  // Lo que se guarda del compartido (solo personas con nombre) y tu parte
-  const { sharedInfo, sharedMine } = useMemo((): { sharedInfo: SharedInfo | null; sharedMine: number } => {
-    const total = amountNum;
-    if (type !== 'gasto' || !shared || !total) return { sharedInfo: null, sharedMine: total };
-    const amounts = draftAmounts(shared, total, cents);
-    const people = shared.people
-      .map((p, i) => ({ name: p.name.trim(), amount: amounts[i] || 0, settledAt: p.settledAt ?? null, ...(p.payments?.length ? { payments: p.payments } : {}), ...(p.absorbed ? { absorbed: p.absorbed } : {}), ...(shared.paidByMe && p.friendUid ? { friendUid: p.friendUid } : {}) }))
-      .filter(p => p.name && personKey(p.name));
-    if (!people.length) return { sharedInfo: null, sharedMine: total };
-    if (!shared.paidByMe) {
-      return { sharedInfo: { total, paidByMe: false, people: [{ ...people[0], amount: total }] }, sharedMine: total };
-    }
-    // Lo que alguien nunca pagó y asumiste sigue siendo parte de tu gasto
-    const others = people.reduce((s, p) => s + p.amount - (p.absorbed || 0), 0);
-    return { sharedInfo: { total, paidByMe: true, people }, sharedMine: roundMoney(total - others, currency) };
-  }, [type, shared, amountNum, cents, currency]);
+  const { peopleNames, sharedInfo, sharedMine } = useSharedSplit({ type, shared, amountNum, cents, currency, transactions, friends });
 
   const resetForNext = () => {
     setAmount(''); setDescription(''); setCategory(''); setMerchant(''); setItems(undefined); setAutoSum(false);
@@ -537,36 +399,11 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
 
     setLoading(true);
     try {
-      const finalCategory = category.trim() || 'Otros';
-      const finalMerchant = type === 'gasto' ? merchant.trim() : '';
-
-      // Fecha y hora elegidas; los segundos se conservan para mantener el orden dentro del mismo minuto
-      const [year, month, day] = date.split('-').map(Number);
-      const [hours, minutes] = (time || '12:00').split(':').map(Number);
-      const originalDate = transactionToEdit?.date instanceof Date ? transactionToEdit.date : transactionToEdit?.date?.toDate();
-      const seconds = originalDate ? originalDate.getSeconds() : new Date().getSeconds();
-      const finalDate = new Date(year, month - 1, day, hours, minutes, seconds);
-
-      // Al editar se envía null para poder borrar un comercio o medio de pago anterior
-      const extras = transactionToEdit
-        ? { merchant: finalMerchant || null, paymentMethod: paymentMethod || null }
-        : { ...(finalMerchant ? { merchant: finalMerchant } : {}), ...(paymentMethod ? { paymentMethod } : {}) };
-
-      const data = {
-        userId: user.uid,
-        type,
-        amount: sharedInfo ? sharedMine : amountNum,
-        description,
-        category: finalCategory,
-        date: finalDate,
-        ...extras,
-        ...(type === 'gasto' ? { isFixed } : {}),
-        business: isBusiness,
-        ...(isBusiness && bizId && !transactionToEdit?.bizId ? { bizId } : {}),
-        ...(beforeBase && countBefore && targetAccount?.id ? { countBefore: targetAccount.id } : transactionToEdit?.countBefore ? { countBefore: null } : {}),
-        // Al editar se envía null para quitar un compartido anterior
-        ...(sharedInfo ? { shared: sharedInfo } : transactionToEdit?.shared ? { shared: null } : {}),
-      };
+      const { data, finalCategory, finalMerchant, finalDate } = buildTxData({
+        userId: user.uid, type, amount: sharedInfo ? sharedMine : amountNum, description, category, merchant, paymentMethod,
+        date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo,
+        countBeforeId: beforeBase && countBefore && targetAccount?.id ? targetAccount.id : undefined,
+      });
 
       recordUsage(usageBucket, finalCategory);
       if (finalMerchant) recordUsage(`merchant-${finalCategory}`, finalMerchant);
@@ -578,58 +415,10 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
       triggerPowerAnimation(numericAmount, transactionToEdit?.id ? 'edicion' : type);
       if (again) resetForNext(); else onClose();
 
-      const saved = type === 'gasto' && items ? cleanItems(items) : [];
-      const groups = saved.length ? groupByCategory(saved, finalCategory) : [];
-      if (groups.length > 1 && split && !sharedInfo) {
-        // Compra repartida: un gasto por categoría, con sus productos, que juntos suman lo pagado
-        const amounts = splitTotal(groups, numericAmount);
-        const receiptId = transactionToEdit?.receiptId || `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-        const parts = groups.map((g, i) => ({
-          ...data,
-          amount: amounts[i],
-          category: g.category,
-          description: partDescription(description.trim() || finalMerchant || 'Compra', g),
-          date: new Date(finalDate.getTime() + i * 1000),
-          isFixed: isFixedExpenseCategory(g.category),
-          business: isBusinessCategory(g.category, 'gasto'),
-          items: g.items,
-          receiptId,
-        }));
-        if (transactionToEdit?.id) {
-          await updateExpense(transactionToEdit.id, parts[0]);
-          for (const p of parts.slice(1)) await addExpense(p);
-        } else {
-          for (const p of parts) await addExpense(p);
-        }
-      } else {
-        // Venta del negocio con costos: todos llevan el mismo saleId
-        const parseCost = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')) || 0;
-        const costRows = type === 'ingreso' && isBusiness ? saleCosts.filter(c => parseCost(c.amount) > 0) : [];
-        const prevCostIds = type === 'ingreso' && transactionToEdit?.saleId
-          ? transactions.filter(x => x.type === 'gasto' && x.saleId === transactionToEdit.saleId && x.id).map(x => x.id!) : [];
-        const saleId = costRows.length || prevCostIds.length
-          ? transactionToEdit?.saleId || `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : undefined;
-        const withSale = saleId ? { saleId } : {};
-        if (transactionToEdit?.id) {
-          await updateExpense(transactionToEdit.id, { ...data, ...withSale, ...(items ? { items: saved } : {}) });
-        } else {
-          await addExpense({ ...data, ...withSale, ...(saved.length ? { items: saved } : {}) });
-        }
-        if (saleId) {
-          const what = description.trim() || finalCategory;
-          for (const c of costRows) {
-            const cost = {
-              userId: user.uid, type: 'gasto' as const, amount: parseCost(c.amount), category: c.category,
-              description: `${costLabel(c.category)} · ${what}`, date: finalDate, business: true, isFixed: false, saleId,
-              ...((bizId || transactionToEdit?.bizId) ? { bizId: bizId || transactionToEdit?.bizId } : {}),
-              ...(paymentMethod ? { paymentMethod } : {}),
-            };
-            if (c.id) await updateExpense(c.id, cost); else await addExpense(cost);
-          }
-          // Costos que se quitaron de la venta
-          for (const id of prevCostIds) if (!costRows.some(c => c.id === id)) await deleteExpense(id);
-        }
-      }
+      await saveTransaction({
+        data, userId: user.uid, type, items, split, sharedInfo, description, finalMerchant, finalCategory, finalDate,
+        numericAmount, transactionToEdit, transactions, isBusiness, saleCosts, bizId, paymentMethod,
+      });
 
       onSuccess?.();
     } catch (error) {
@@ -639,63 +428,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     }
   };
 
-  const handleDelete = async () => {
-    if (!transactionToEdit?.id) return;
-    setLoading(true);
-    try {
-      const deletedAmount = amountNum;
-
-      // ⚡ Respuesta optimista inmediata a 0ms para eliminación
-      triggerPowerAnimation(deletedAmount, 'eliminacion');
-      setShowConfirmDelete(false);
-      onClose();
-
-      await deleteExpense(transactionToEdit.id);
-      if (transactionToEdit.type === 'ingreso' && transactionToEdit.saleId) {
-        for (const x of transactions) if (x.type === 'gasto' && x.saleId === transactionToEdit.saleId && x.id) await deleteExpense(x.id);
-      }
-      onSuccess?.();
-    } catch (error) {
-      console.error('Error deleting transaction:', error);
-    } finally {
-      setLoading(false);
-      setShowConfirmDelete(false);
-    }
-  };
-
-  const handleConvertToDebt = async () => {
-    if (!transactionToEdit?.id || !user) return;
-    setLoading(true);
-    try {
-      await addDebt({
-        userId: user.uid,
-        title: `${category} - ${description || 'Deuda'}`,
-        totalAmount: amountNum,
-        paidAmount: 0,
-        status: 'pending',
-      });
-      await deleteExpense(transactionToEdit.id);
-      onSuccess?.();
-      onClose();
-    } catch (error) {
-      console.error('Error converting to debt:', error);
-    } finally {
-      setLoading(false);
-      setShowConfirmConvert(false);
-    }
-  };
-
   if (typeof document === 'undefined') return null;
 
-  const labelClass = `t-muted text-xs font-medium`;
-  const chipClass = (active: boolean) => `shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border transition-all active:scale-95 rounded-full t-sq ${
-    active
-      ? 'bg-accent/15 border-accent text-accent'
-      : 'border-glass-border text-text-secondary hover:text-text-primary hover:bg-glass'
-  }`;
-
-  const visibleMerchants = showAllMerchants ? merchantSuggestions : merchantSuggestions.slice(0, VISIBLE_MERCHANTS);
-  const visiblePayments = paymentOptions.slice(0, VISIBLE_PAYMENTS);
 
   return (
     <>
@@ -729,55 +463,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           {/* Campos con scroll; el botón de guardar queda fijo abajo */}
           {/* En el registro guiado sobra espacio abajo, para que el paso que toca pueda quedar arriba de todo */}
           <div ref={scrollRef} className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-2 space-y-3 pb-5`}>
-          {/* Una sola fila: Gasto/Ingreso y, al lado, los atajos de voz y foto (recibo, comprobante de Nequi o del banco) */}
-          <div className="flex gap-2 items-stretch">
-            <div className={`flex-1 flex p-1 bg-glass border border-glass-border rounded-xl t-sq`}>
-              {(['gasto', 'ingreso'] as const).map(option => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => switchType(option)}
-                  className={`flex-1 py-1.5 text-sm font-bold tracking-wide transition-all rounded-lg t-sq t-up ${type === option ? 'bg-accent text-white shadow-md t-ink t-edge' : 'text-text-secondary t-acc'} ${transactionToEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  disabled={!!transactionToEdit}
-                >
-                  {option === 'gasto' ? t('Gasto') : t('Ingreso')}
-                </button>
-              ))}
-            </div>
-            {!transactionToEdit && !initialVoiceParsed && (
-              <>
-                <button type="button" aria-label={t('Dictar')} title={t('Dictar')} data-tour="exp-voice"
-                        onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('flowi-open-voice')); }}
-                        className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-line-40`}>
-                  <Mic className="w-4 h-4" /><span className="text-[9px] font-semibold normal-case leading-none">{t('Voz')}</span>
-                </button>
-                <button type="button" aria-label={t('Foto o pantallazo')} title={t('Foto o pantallazo')} data-tour="exp-photo"
-                        onClick={() => {
-                          if (!canAdd('receipts', receiptsUsed(profile))) { onClose(); showLimit('receipts'); return; }
-                          // El selector se abre dentro del mismo toque, para que el celular lo permita
-                          if (getAiKey()) setPhotoAsk(true);
-                          else { onClose(); window.dispatchEvent(new CustomEvent('flowi-open-voice', { detail: { file: 'no-key' } })); }
-                        }}
-                        className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-line-40`}>
-                  <Camera className="w-4 h-4" /><span className="text-[9px] font-semibold normal-case leading-none">{t('Foto')}</span>
-                </button>
-                <PhotoSourceSheet open={photoAsk} onClose={() => setPhotoAsk(false)}
-                                  onPick={(src) => { setPhotoAsk(false); openPhotoPicker(shotRef.current, src); }} />
-                <input ref={shotRef} type="file" accept="image/*" multiple className="hidden"
-                       onChange={async (e) => {
-                         const fs = Array.from(e.target.files || []).slice(0, 4);
-                         if (!fs.length) return;
-                         const copies: File[] = [];
-                         for (const f of fs) {
-                           try { copies.push(new File([await f.arrayBuffer()], f.name || 'recibo.jpg', { type: f.type || 'image/jpeg' })); } catch { copies.push(f); /* se usa la original */ }
-                         }
-                         e.target.value = '';
-                         onClose();
-                         window.dispatchEvent(new CustomEvent('flowi-open-voice', { detail: { file: copies.length > 1 ? copies : copies[0] } }));
-                       }} />
-              </>
-            )}
-          </div>
+          <TypeAndShortcuts type={type} editing={!!transactionToEdit} shortcuts={!transactionToEdit && !initialVoiceParsed}
+                            onSwitch={switchType} onClose={onClose} />
 
           {/* Gasto que te compartió un amigo: el valor, la fecha, la descripción y la categoría los maneja quien pagó
               (si se cambian aquí, FLOWI los vuelve a poner como los tiene él). Los abonos sí se registran aquí. */}
@@ -788,38 +475,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             </div>
           )}
           <fieldset disabled={friendCopy} className={`contents ${friendCopy ? '[&_input]:opacity-60 [&_button]:opacity-60' : ''}`}>
-          {/* Fecha y hora: una línea arriba; se resalta si no es hoy para que no se guarde en otro día sin querer */}
-          {(() => {
-            const isToday = date === getLocalDateString();
-            const yesterday = getLocalDateString(new Date(Date.now() - 86_400_000));
-            const [yy, mm, dd] = date.split('-').map(Number);
-            const [hh, mi] = (time || '12:00').split(':').map(Number);
-            const when = new Date(yy, mm - 1, dd, hh, mi);
-            const full = when.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '');
-            const dayText = isToday ? `${t('Hoy')}, ${full}` : date === yesterday ? `${t('Ayer')}, ${full}` : full;
-            const timeText = when.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
-            const odd = !isToday && !transactionToEdit;
-            return (
-              <div className="mt-3">{/* margen propio: dentro del fieldset "contents" no llega el espacio del contenedor */}
-                {/* Fecha y hora: cada botón abre el calendario o el reloj de FLOWI, con los colores del tema */}
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <button type="button" id="tx-date" aria-label={tr('Fecha')} onClick={() => setDtPicker('date')}
-                          className={`min-w-0 flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq ${odd ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-glass-border text-text-secondary'}`}>
-                    <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate flex-1 text-left">{dayText}</span>
-                    <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-60" />
-                  </button>
-                  <button type="button" id="tx-time" aria-label={tr('Hora')} onClick={() => setDtPicker('time')}
-                          className={`flex items-center gap-2 whitespace-nowrap text-xs font-semibold normal-case px-3 py-1.5 border rounded-full t-sq border-glass-border text-text-secondary`}>
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span>{timeText}</span>
-                  </button>
-                  {dtPicker === 'date' && <DatePickerSheet value={date} onPick={(v) => { if (v) setDate(v); }} onClose={() => setDtPicker(null)} />}
-                  {dtPicker === 'time' && <TimePickerSheet value={time} onPick={(v) => { if (v) setTime(v); }} onClose={() => setDtPicker(null)} />}
-                </div>
-              </div>
-            );
-          })()}
+          <DateTimeRow date={date} time={time} setDate={setDate} setTime={setTime} editing={!!transactionToEdit} />
 
           {/* Amount */}
           <div ref={amountRef}>
@@ -933,215 +589,25 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           </div>
 
           {/* Category: con productos de varias categorías la reemplaza el resumen "De esta compra" */}
-          {!hideCategory && <div ref={categoryRef} className={`scroll-mt-2 ${step === 'category' ? 'outline outline-1 outline-accent/60 outline-offset-4' : ''}`}>
-            <div className="flex items-center justify-between mb-2 gap-2">
-              <span className={labelClass}>{t('Categoría')}{(step === 'category' || step === 'description') && <span className="ml-1 text-accent normal-case">· {t('elige una')}</span>}</span>
-
-              <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              <button
-                type="button"
-                onClick={() => setIsBusiness(!isBusiness)}
-                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
-                  isBusiness
-                    ? 'bg-orange-500/20 border border-orange-500/40 text-orange-400 t-mono'
-                    : 'bg-glass border border-glass-border text-text-muted t-mono t-muted'
-                }`}
-                title={tr('Separar este movimiento como de tu negocio (Mi negocio en Servicios)')}
-              >
-                <span>🏪 {t('Negocio')}:</span>
-                <span className={isBusiness ? 'font-black underline' : ''}>{isBusiness ? t('Sí') : t('No')}</span>
-              </button>
-
-              {type === 'gasto' && (
-                <button
-                  type="button"
-                  onClick={() => setIsFixed(!isFixed)}
-                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
-                    isFixed
-                      ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 t-mono'
-                      : 'bg-glass border border-glass-border text-text-muted t-mono t-muted'
-                  }`}
-                  title={tr('Cambiar entre Gasto Fijo o Variable')}
-                  data-tour="exp-fixed"
-                >
-                  <span>📌 {t('Gasto Fijo')}:</span>
-                  <span className={isFixed ? 'font-black underline' : ''}>{isFixed ? t('Sí') : t('No')}</span>
-                </button>
-              )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-4 gap-1.5" data-tour="exp-category">
-              {quickCategories.map(cat => {
-                const active = cat.label === category;
-                return (
-                  <button
-                    key={cat.label}
-                    type="button"
-                    onClick={() => { selectCategory(cat.label); afterCategory(); }}
-                    aria-pressed={active}
-                    className={`flex flex-col items-center gap-1 px-1 py-2 border transition-all active:scale-95 rounded-2xl t-sq ${
-                      active ? 'border-accent bg-accent/10' : 'border-glass-border hover:bg-glass'
-                    }`}
-                  >
-                    <span className={`w-9 h-9 flex items-center justify-center text-lg rounded-xl t-sq`} style={{ backgroundColor: `${cat.color}22` }}>
-                      <CategoryIcon icon={cat.icon} label={cat.label} className="w-5 h-5 flex items-center justify-center" />
-                    </span>
-                    <span className={`text-[10.5px] leading-tight text-center line-clamp-2 w-full break-words normal-case ${active ? 'text-accent font-semibold' : 'text-text-primary'}`}>
-                      {softHyphenate(tr(cat.label))}
-                    </span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setIsPickerOpen(true)}
-                className={`flex flex-col items-center justify-center gap-1 px-1 py-2 border border-dashed border-glass-border hover:bg-glass transition-all active:scale-95 rounded-2xl t-sq`}
-              >
-                <span className="w-9 h-9 flex items-center justify-center text-accent">
-                  <LayoutGrid className="w-5 h-5" />
-                </span>
-                <span className="text-[10.5px] leading-tight text-accent font-semibold normal-case">{t('Ver todas')}</span>
-              </button>
-            </div>
-          </div>}
+          {!hideCategory && (
+            <CategoryGrid boxRef={categoryRef} step={step} type={type} category={category} categories={quickCategories}
+                          isBusiness={isBusiness} onToggleBusiness={() => setIsBusiness(!isBusiness)}
+                          isFixed={isFixed} onToggleFixed={() => setIsFixed(!isFixed)}
+                          onPick={(label) => { selectCategory(label); afterCategory(); }} onMore={() => setIsPickerOpen(true)} />
+          )}
           </fieldset>
 
-          {/* Merchant */}
+          {/* ¿Dónde? */}
           {type === 'gasto' && category && !hideCategory && (
-            <div>
-              <span className={`${labelClass} mb-2 block`}>{t('¿Dónde?')} <span className="opacity-70">{t('(opcional)')}</span></span>
-              <div className="flex flex-wrap gap-1.5">
-                {visibleMerchants.map(label => {
-                  const meta = findCatalogEntry(label);
-                  return (
-                    <button key={label} type="button" onClick={() => setMerchant(merchant === label ? '' : label)} className={`${chipClass(merchant === label)} normal-case`}>
-                      {meta && <CategoryIcon icon={meta.icon} label={label} className="w-4 h-4 text-sm flex items-center justify-center" />}
-                      {label}
-                    </button>
-                  );
-                })}
-                {merchantSuggestions.length > VISIBLE_MERCHANTS && (
-                  <button type="button" onClick={() => setShowAllMerchants(!showAllMerchants)} className={`${chipClass(false)} normal-case`}>
-                    {showAllMerchants ? t('Menos') : t('+{n} más', { n: merchantSuggestions.length - VISIBLE_MERCHANTS })}
-                  </button>
-                )}
-                {isTypingMerchant ? (
-                  <>
-                  <input autoComplete="off"
-                    autoFocus
-                    list={merchantDraft.trim().length >= 2 ? 'flowi-all-merchants' : undefined}
-                    value={merchantDraft}
-                    onChange={(e) => setMerchantDraft(e.target.value)}
-                    onBlur={commitMerchantDraft}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitMerchantDraft(); } }}
-                    placeholder={t('Nombre del lugar')}
-                    className={`px-3 py-1.5 text-xs bg-glass border border-accent text-text-primary focus:outline-none w-36 rounded-full t-sq`}
-                  />
-                  {/* Al escribir se sugieren comercios de todos los países */}
-                  {merchantDraft.trim().length >= 2 && (
-                    <datalist id="flowi-all-merchants">
-                      {MERCHANTS.map(m => <option key={m.label} value={m.label} />)}
-                    </datalist>
-                  )}
-                  </>
-                ) : (
-                  <button type="button" onClick={() => setIsTypingMerchant(true)} className={`${chipClass(false)} normal-case border-dashed`}>
-                    <Plus className="w-3.5 h-3.5" /> {t('Otro')}
-                  </button>
-                )}
-              </div>
-            </div>
+            <MerchantChips key={category} suggestions={merchantSuggestions} merchant={merchant} onChange={setMerchant} />
           )}
 
-          {/* Payment method */}
-          <div ref={paymentRef} data-tour="exp-account" className={`scroll-mt-2 ${step === 'payment' ? 'outline outline-1 outline-accent/60 outline-offset-4' : ''}`}>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className={labelClass}>
-                {type === 'gasto' ? t('Pagaste con') : t('Lo recibiste en')} <span className="opacity-70">{t('(opcional)')}</span>
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {visiblePayments.map(label => {
-                const meta = findCatalogEntry(label);
-                return (
-                  <button key={label} type="button" onClick={() => choosePayment(paymentMethod === label ? '' : label)} className={`${chipClass(paymentMethod === label)} normal-case`}>
-                    {meta ? <CategoryIcon icon={meta.icon} label={label} className="w-4 h-4 text-sm flex items-center justify-center" />
-                          : <BankLogo label={label} className="w-4 h-4 text-sm flex items-center justify-center" />}
-                    {tr(label)}
-                  </button>
-                );
-              })}
-              <button type="button" onClick={() => setShowAllPayments(true)} className={`${chipClass(false)} normal-case`}>
-                {t('Más…')}
-              </button>
-              {showAllPayments && (
-                <BankPickerSheet title={type === 'gasto' ? t('¿Con qué pagaste?') : t('¿Dónde lo recibiste?')}
-                                 selected={paymentMethod ? [paymentMethod] : []} favorites={accountMethods}
-                                 onChange={(v) => choosePayment(v[0] || '')} onClose={() => setShowAllPayments(false)} />
-              )}
-            </div>
-            {activeAccounts.length > 0 && (
-              paymentMethod && !accountOfMethod ? (
-                <div className="mt-2 flex items-center gap-2 text-[11px] text-text-secondary normal-case">
-                  <span className="flex-1">{t('Aún no tienes una cuenta para {m}', { m: paymentMethod })}{mainAccount ? t('; iría a {a}', { a: mainAccount.name }) : ''}.</span>
-                  <button type="button" onClick={() => setCreatingAccount(true)} className="shrink-0 font-semibold text-accent">{t('Crear cuenta')}</button>
-                </div>
-              ) : (accountOfMethod || mainAccount) ? (
-                <p className="mt-2 text-[11px] text-text-muted normal-case">
-                  {type === 'gasto' ? t('Se descuenta de') : t('Se suma a')} <b className="text-text-secondary">{(accountOfMethod || mainAccount)!.name}</b>
-                  {!paymentMethod ? ` ${t('(tu cuenta principal)')}` : ''}.
-                  {beforeBase && (
-                    <label className="mt-1.5 flex items-start gap-2 cursor-pointer text-text-secondary">
-                      <input type="checkbox" checked={countBefore} onChange={(e) => setCountBeforeChoice(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0 accent-[var(--accent)]" />
-                      <span>{t('Es de antes de que creaste o ajustaste {a}: el saldo que escribiste ya lo incluye, así que no se vuelve a restar. Márcalo solo si ese saldo no lo incluía.', { a: targetAccount!.name })}</span>
-                    </label>
-                  )}
-                </p>
-              ) : null
-            )}
-            {creatingAccount && paymentMethod && (
-              <AccountFormModal
-                accounts={accounts}
-                initial={{ name: paymentMethod, kind: guessKind(paymentMethod), methods: [paymentMethod] }}
-                onClose={() => setCreatingAccount(false)}
-              />
-            )}
-          </div>
+          {/* Pagaste con / Lo recibiste en */}
+          <PaymentSection boxRef={paymentRef} step={step} type={type} paymentMethod={paymentMethod} acct={acct} />
 
           {transactionToEdit && (
-            <div className="flex gap-2" data-tour="exp-edit-actions">
-              <button
-                type="button" data-tour="exp-delete"
-                onClick={() => setShowConfirmDelete(true)}
-                disabled={loading}
-                className={`flex-1 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs t-sq t-up t-wide`}
-              >
-                {t('Eliminar')}
-              </button>
-
-              {type === 'gasto' && (
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmConvert(true)}
-                  disabled={loading}
-                  className={`flex-1 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 text-xs t-sq t-up t-wide`}
-                >
-                  {t('Pasar a Deuda')}
-                </button>
-              )}
-            </div>
-          )}
-
-          {transactionToEdit && type === 'gasto' && (
-            <button
-              type="button"
-              onClick={() => setShowReminder(true)}
-              disabled={loading}
-              className={`w-full flex items-center justify-center gap-2 py-3 font-bold transition-all active:scale-[0.98] disabled:opacity-50 bg-accent/10 text-accent hover:bg-accent/20 text-xs rounded-xl t-sq t-dialog t-up t-wide`}
-            >
-              <BellPlus className="w-4 h-4" /> {t('Recordarme este pago')}
-            </button>
+            <EditActions tx={transactionToEdit} type={type} busy={loading} amountNum={amountNum} amount={amount}
+                         category={category} description={description} onClose={onClose} onSuccess={onSuccess} />
           )}
           {/* Espacio para que el paso que toca pueda subir hasta arriba (dentro del scroll: no estira el formulario) */}
           {inFlow && step !== 'payment' && <div ref={spacerRef} aria-hidden="true" className="!mt-0" style={{ height: spacerH }} />}
@@ -1158,50 +624,11 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
             );
           })()}
           {/* Submit siempre visible, con fondo sólido para que no se transparente la barra inferior de la app */}
-          {showFooter && <div className={`shrink-0 px-5 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t bg-card border-glass-border t-deep t-line`}>
-            {needsCategory && !flowNext && (
-              <div className="mb-2 flex items-center justify-between gap-2 text-[11px] normal-case">
-                <span className="text-amber-300">{t('Elige una categoría arriba o escribe en qué fue.')}</span>
-                <button type="submit" disabled={loading || !(amountNum > 0)}
-                        onClick={() => { noCategoryOk.current = true; }}
-                        className="shrink-0 font-semibold text-text-secondary underline disabled:opacity-50">
-                  {t('Guardar sin categoría')}
-                </button>
-              </div>
-            )}
-            {!draftNext && flowNext ? (
-              <button type="button" onClick={flowNext} disabled={!(amountNum > 0)}
-                      className={`w-full py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl text-white hover:opacity-90 t-cta`}>
-                {t('Siguiente')} →
-              </button>
-            ) : draftNext ? (
-              // Agregando un producto: un solo botón que salta al siguiente campo (nombre → cantidad → precio → agregar)
-              <div className="flex justify-end">
-                <button type="button" onClick={() => draftNext()}
-                        className={`px-6 py-2.5 text-sm font-bold transition-all active:scale-[0.98] rounded-xl text-white hover:opacity-90 t-cta`}>
-                  {t('Siguiente')} →
-                </button>
-              </div>
-            ) : (
-            <div className="flex gap-2">
-              <button
-                type="submit" data-tour="exp-save"
-                disabled={loading || !(amountNum > 0) || needsCategory || (!!sharedInfo && sharedMine < 0)}
-                className={`flex-1 py-3.5 font-bold transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 rounded-xl text-white hover:opacity-90 t-cta`}
-              >
-                {loading ? t('Guardando...') : transactionToEdit ? t('Guardar Cambios') : (type === 'gasto' ? t('Guardar gasto') : t('Guardar ingreso'))}
-              </button>
-              {!transactionToEdit && (
-                // Guarda y deja el formulario listo para el siguiente (mismo tipo, fecha y forma de pago)
-                <button type="submit" onClick={() => { againRef.current = true; }}
-                        disabled={loading || !(amountNum > 0) || needsCategory || (!!sharedInfo && sharedMine < 0)}
-                        className={`shrink-0 px-3 py-3.5 text-xs font-bold border transition-all active:scale-[0.98] disabled:opacity-50 rounded-xl border-accent/40 text-accent t-sq t-up`}>
-                  {t('Guardar y otro')}
-                </button>
-              )}
-            </div>
-            )}
-          </div>}
+          {showFooter && (
+            <SaveFooter type={type} editing={!!transactionToEdit} loading={loading} amountOk={amountNum > 0} needsCategory={needsCategory}
+                        sharedOver={!!sharedInfo && sharedMine < 0} flowNext={flowNext} draftNext={draftNext}
+                        onNoCategory={() => { noCategoryOk.current = true; }} onAgain={() => { againRef.current = true; }} />
+          )}
           {step === 'amount' && (
             <div data-tour="exp-keypad"><AmountKeypad value={amount} decimals={cents} nextLabel={t('Siguiente')}
                           onChange={(v) => { setAmount(v); if (items?.length) setAutoSum(false); }}
@@ -1238,25 +665,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
         />
       )}
 
-      {/* Dialogs de confirmación style consola */}
-      <ConfirmDialog
-        isOpen={showConfirmDelete}
-        onCancel={() => setShowConfirmDelete(false)}
-        onConfirm={handleDelete}
-        title={tr('Eliminar Transacción')}
-        message="¿Estás seguro de que deseas eliminar esta transacción? Esta acción no se puede deshacer y afectará tu balance."
-        confirmText="Eliminar"
-      />
-
-      <ConfirmDialog
-        isOpen={showConfirmConvert}
-        onCancel={() => setShowConfirmConvert(false)}
-        onConfirm={handleConvertToDebt}
-        title={tr('Pasar a Deuda')}
-        message="¿Estás seguro de que quieres convertir este gasto en una deuda activa? Se creará una deuda pendiente y se eliminará este gasto."
-        confirmText="Convertir"
-      />
-
+      {/* Pago fijo que ya se registró este mes */}
       <ConfirmDialog
         isOpen={!!repeatWarn}
         onCancel={() => { againRef.current = false; setRepeatWarn(null); }}
@@ -1266,24 +675,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
         confirmText="Sí, es otro pago"
         cancelText="No, ya estaba"
       />
-
-      {/* Recordatorio a partir del gasto: mismo nombre y categoría, el mismo día de cada mes */}
-      {showReminder && transactionToEdit && (
-        <ReminderFormModal
-          prefill={{
-            title: (description || category).trim(),
-            category,
-            type: 'monthly',
-            dayOfMonth: (transactionToEdit.date instanceof Date ? transactionToEdit.date : transactionToEdit.date.toDate()).getDate(),
-            // Este gasto ya es el pago de ese mes: el recordatorio no debe salir como pendiente
-            paidDates: [dateKey(transactionToEdit.date instanceof Date ? transactionToEdit.date : transactionToEdit.date.toDate())],
-            time: '08:00',
-            description: `Último pago: $${Number(amount || 0).toLocaleString(currentLocale())}`,
-          }}
-          onClose={() => setShowReminder(false)}
-          onSuccess={() => setShowReminder(false)}
-        />
-      )}
 
       {isManageCategoriesOpen && (
         <ManageCategoriesModal
