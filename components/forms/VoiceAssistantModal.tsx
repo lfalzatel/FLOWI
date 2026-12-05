@@ -1,15 +1,9 @@
 'use client';
-import { DateInput, TimeInput } from '@/components/ui/DateTimePicker';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 import { MAX_LISTEN_MS, SILENCE_MS, transcriptFromEvent } from '@/lib/speechInput';
 import { currentLocale, tr } from '@/lib/i18n';
 import { PhotoSourceSheet, openPhotoPicker } from '@/components/forms/PhotoSourceSheet';
 
-import { ReceiptItemsList, ItemsByCategory } from '@/components/forms/ReceiptItemsList';
-import { groupByCategory, splitTotal } from '@/lib/receiptItems';
-import { suggestItemCategory } from '@/lib/txSuggest';
-import { findRepeatedPayment, repeatedPaymentText } from '@/lib/repeatedPayment';
-import { isFixedExpenseCategory } from '@/lib/firestore';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useData } from '@/components/DataProvider';
 import { normalizeText } from '@/lib/categories';
@@ -24,9 +18,8 @@ import { SharedPaymentModal } from '@/components/shared/SharedPaymentModal';
 import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Sheet } from '@/components/ui';
 import { useRouter } from 'next/navigation';
-import { Mic, MicOff, X, Sparkles, Check, RefreshCw, Keyboard, AlertCircle, Trash2, Layers, Compass, StickyNote, Bell, ArrowRight, Search, ChevronDown, Camera } from 'lucide-react';
+import { Mic, MicOff, X, Sparkles, Check, RefreshCw, Keyboard, AlertCircle, Trash2, Layers, Compass, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/hooks/useAuth';
@@ -35,20 +28,15 @@ import { detectUserLocaleAndCurrency } from '@/lib/geoUtils';
 import { parseMultiVoiceTransaction, ParsedVoiceResult, ParsedVoiceItem, ParsedVoiceCommand, speakText, cleanReminderTitle, appSpeechLang, appSpeechLocale } from '@/lib/voiceParser';
 import { englishDescription, englishToParserText, setVoiceEnglish } from '@/lib/voiceEnglish';
 import { portugueseDescription, portugueseToParserText, setVoicePortuguese } from '@/lib/voicePortuguese';
-import { addExpense, addDebt, addNote, addReminder, markReminderPaid } from '@/lib/firestore';
 import { useCommitments } from '@/hooks/useCommitments';
-import { Commitment, commitmentWhen, linkFields, rankCommitmentsFor } from '@/lib/commitments';
-import { dateKey } from '@/lib/reminderDue';
 import { correctWithAi, getAiKey, improveWithAi, needsAiHelp, readReceiptWithAi } from '@/lib/aiAssist';
 import { formatCurrency } from '@/lib/format';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { cleanItems as cleanReceiptItems } from '@/lib/receiptItems';
-import { CategoryIcon } from '@/components/CategoryIcon';
-import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
+import { triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
 import { AiConnectGuide } from '@/components/settings/AiConnectGuide';
 import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
-import { CurrencySign } from '@/hooks/useCurrencySymbol';
 import { methodsOf } from '@/lib/accounts';
 import { useInvestments } from '@/hooks/useInvestments';
 import { updateInvestment, type Investment, type InvestmentKind } from '@/lib/firestore';
@@ -57,6 +45,10 @@ import { INVEST_KIND_ORDER, detectInvestDeposit, detectInvestKind, pickOption, s
 import { AccountPicker } from '@/components/accounts/AccountPicker';
 import { formatMoneyInput, parseMoneyInput } from '@/components/accounts/AccountModals';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
+import { VoiceCommandCard } from './voice/VoiceCommandCard';
+import { VoiceTxCard } from './voice/VoiceTxCard';
+import { VoiceCategoryPicker } from './voice/VoiceCategoryPicker';
+import { saveVoiceItems } from './voice/saveVoiceItems';
 
 interface VoiceAssistantModalProps {
   onClose: () => void;
@@ -101,7 +93,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const [savingBulk, setSavingBulk] = useState(false);
   const [showSuccessAnim, setShowSuccessAnim] = useState(false);
   const [showCategoryPickerIdx, setShowCategoryPickerIdx] = useState<number | null>(null);
-  const [categorySearch, setCategorySearch] = useState('');
 
   const [pendingAction, setPendingAction] = useState<'create_reminder' | 'create_note' | 'create_income' | 'create_expense' | null>(null);
 
@@ -800,131 +791,8 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
     if (!user || parsedResults.length === 0) return;
     setSavingBulk(true);
     try {
-      for (const res of parsedResults) {
-        // Manejo de Comandos por Voz (Navegación / Notas / Recordatorios)
-        if ('kind' in res && res.kind === 'command') {
-          const cmd = res as ParsedVoiceCommand;
-          const locale = detectUserLocaleAndCurrency(profile?.currency);
-
-          if (cmd.action === 'navigate' && cmd.targetUrl) {
-            speakText(tr('Navegando a {a}', { a: cmd.label || cmd.title }), locale.language);
-            router.push(cmd.targetUrl);
-          } else if (cmd.action === 'create_note') {
-            await addNote({
-              userId: user.uid,
-              title: cmd.title || tr('Nota por voz'),
-              content: cmd.content || cmd.rawText,
-              color: '#3B82F6',
-            });
-          } else if (cmd.action === 'create_reminder') {
-            await addReminder({
-              userId: user.uid,
-              title: cmd.content || cmd.title || tr('Recordatorio por voz'),
-              description: cmd.rawText,
-              type: cmd.frequency || 'once',
-              date: cmd.dueDate || undefined,
-              // Mensual o semanal: se repite el día que se dijo ("el 15" → cada 15)
-              ...(cmd.dueDate && cmd.frequency === 'monthly' ? { dayOfMonth: new Date(cmd.dueDate + 'T12:00').getDate() } : {}),
-              ...(cmd.dueDate && cmd.frequency === 'weekly' ? { dayOfWeek: new Date(cmd.dueDate + 'T12:00').getDay() } : {}),
-              ...(cmd.amount ? { amount: cmd.amount } : {}),
-              time: cmd.time || '08:00',
-              sound: true,
-              pushEnabled: true,
-              inAppEnabled: true,
-              active: true,
-            });
-          }
-          continue;
-        }
-
-        // Manejo de Transacciones Estándar (Gastos / Ingresos / Deudas)
-        const tx = res as ParsedVoiceResult;
-        if (!tx.amount || tx.amount <= 0) continue;
-
-        if (tx.type === 'deuda') {
-          await addDebt({
-            userId: user.uid,
-            title: tx.description || tr('Deuda con {a}', { a: tx.debtPerson || 'persona' }),
-            totalAmount: tx.amount,
-            interestRate: tx.interestRate || 0,
-            direction: tx.debtDirection || 'debo',
-            paidAmount: 0,
-            status: 'pending',
-          });
-        } else if (tx.type === 'gasto' && tx.items?.length && (tx as any)._split === true
-                   && groupByCategory(tx.items, tx.category).length > 1) {
-          // Compra repartida: un gasto por categoría, con sus productos, que juntos suman lo pagado
-          const groups = groupByCategory(tx.items, tx.category);
-          const amounts = splitTotal(groups, tx.amount);
-          const receiptId = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-          const when = tx.time
-            ? new Date(`${tx.date || new Date().toLocaleDateString('en-CA')}T${tx.time}:00`)
-            : !tx.date || tx.date === new Date().toLocaleDateString('en-CA') ? new Date() : new Date(`${tx.date}T12:00:00`);
-          const base = (tx.merchant || tx.description || tr('Compra')).slice(0, 40);
-          for (let g = 0; g < groups.length; g++) {
-            const names = groups[g].items.slice(0, 2).map(i => i.name.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(', ');
-            await addExpense({
-              userId: user.uid,
-              amount: amounts[g],
-              type: 'gasto',
-              category: groups[g].category,
-              description: `${base}: ${names}${groups[g].items.length > 2 ? '…' : ''}`.slice(0, 80),
-              date: new Date(when.getTime() + g * 1000), // mismo momento, en orden
-              isFixed: isFixedExpenseCategory(groups[g].category),
-              ...(tx.merchant ? { merchant: tx.merchant } : {}),
-              ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
-              items: groups[g].items,
-              receiptId,
-            });
-          }
-        } else {
-          // "Es un gasto fijo" con el compromiso que paga: queda unido y el compromiso pasa a pagado
-          const paysKey = tx.type === 'gasto' && tx.isFixed ? (tx as any)._commitmentKey as string | undefined : undefined;
-          const pays: Commitment | undefined = paysKey ? pendingCommitments.find(c => c.key === paysKey) : undefined;
-          await addExpense({
-            userId: user.uid,
-            amount: tx.amount,
-            type: tx.type,
-            category: tx.category,
-            description: tx.description,
-            date: tx.time
-              ? new Date(`${tx.date || new Date().toLocaleDateString('en-CA')}T${tx.time}:00`)
-              : !tx.date || tx.date === new Date().toLocaleDateString('en-CA') ? new Date() : new Date(`${tx.date}T12:00:00`),
-            isFixed: tx.isFixed,
-            ...(tx.merchant ? { merchant: tx.merchant } : {}),
-            ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
-            ...(tx.type === 'gasto' && tx.items?.length ? { items: tx.items } : {}),
-            ...(pays ? linkFields(pays) : {}),
-          });
-          if (pays?.reminder?.id) {
-            await markReminderPaid(pays.reminder.id, dateKey(pays.dueDate)).catch(err => console.error('Error marking reminder as paid:', err));
-          }
-        }
-      }
-
-      // Determinar animación de confeti + tarjeta 3D holográfica
-      const isReminder = parsedResults.some(r => 'kind' in r && r.kind === 'command' && r.action === 'create_reminder');
-      const isNote = parsedResults.some(r => 'kind' in r && r.kind === 'command' && r.action === 'create_note');
-      const isMultipleTx = parsedResults.length > 1;
-
-      if (isReminder) {
-        triggerPowerAnimation(0, 'edicion', tr('RECORDATORIO AGENDADO'), tr('¡AGENDADO!'));
-        triggerConfettiWithSynth(3.0);
-      } else if (isNote) {
-        triggerPowerAnimation(0, 'edicion', tr('NOTA GUARDADA'), tr('¡GUARDADA!'));
-        triggerConfettiWithSynth(3.0);
-      } else if (isMultipleTx) {
-        triggerConfettiWithSynth(3.0);
-      } else if (parsedResults.length === 1 && (!('kind' in parsedResults[0]) || parsedResults[0].kind === 'transaction')) {
-        const tx = parsedResults[0] as ParsedVoiceResult;
-        if (tx.amount && tx.amount > 0) {
-          triggerPowerAnimation(tx.amount, tx.type === 'ingreso' ? 'ingreso' : 'gasto');
-        }
-      }
-
-      let spokenMsg = tr('Transacciones guardadas con éxito');
-      if (isReminder) spokenMsg = tr('Recordatorio agendado con éxito');
-      else if (isNote) spokenMsg = tr('Nota guardada con éxito');
+      const spokenMsg = await saveVoiceItems({ userId: user.uid, items: parsedResults, currency: profile?.currency, pendingCommitments,
+                                               navigate: (url) => router.push(url) });
 
       const locale = detectUserLocaleAndCurrency(profile?.currency);
       
@@ -1239,371 +1107,22 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
                   {/* Renderizado de Comandos por Voz (Navegación / Nota / Recordatorio) */}
                   {isCommand && cmd ? (
-                    <div>
-                      {cmd.action === 'create_reminder' ? (
-                        <div className="space-y-2.5 mt-1">
-                          <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-amber-400">
-                            <Bell className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                            <span>{tr('RECORDATORIO DETECTADO')}</span>
-                          </div>
-
-                          {/* Frecuencia Selectors */}
-                          <div>
-                            <label className="text-[9px] font-bold text-text-muted uppercase block mb-1">{tr('Frecuencia')}</label>
-                            <div className="grid grid-cols-4 gap-1">
-                              {[
-                                { key: 'once', label: tr('Una vez') },
-                                { key: 'daily', label: tr('Diario') },
-                                { key: 'weekly', label: tr('Semanal') },
-                                { key: 'monthly', label: tr('Mensual') },
-                              ].map((f) => (
-                                <button
-                                  key={f.key}
-                                  type="button"
-                                  onClick={() => handleUpdateItem(idx, 'frequency', f.key)}
-                                  className={`py-1 px-1 rounded-lg text-[9px] font-bold transition-all ${
-                                    (cmd.frequency || 'once') === f.key
-                                      ? 'bg-amber-500/25 border border-amber-500 text-amber-400'
-                                      : 'bg-white/5 border border-white/10 text-text-muted hover:bg-white/10'
-                                  }`}
-                                >
-                                  {f.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Hora y Fecha */}
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Hora')}</label>
-                              <TimeInput autoComplete="off"
-                                value={cmd.time || '08:00'}
-                                onFocus={() => stopListening()}
-                                onChange={(e) => handleUpdateItem(idx, 'time', e.target.value)}
-                                className={`w-full px-2 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-amber-400 bg-black/40 border border-white/20 text-white t-mono`}
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Fecha')}</label>
-                              <DateInput autoComplete="off"
-                                value={cmd.dueDate || ''}
-                                onFocus={() => stopListening()}
-                                onChange={(e) => handleUpdateItem(idx, 'dueDate', e.target.value)}
-                                className={`w-full px-2 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-amber-400 bg-black/40 border border-white/20 text-white t-mono`}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Detalle */}
-                          <div>
-                            <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Título / Recordar')}</label>
-                            <input autoComplete="off"
-                              type="text"
-                              value={cmd.content || ''}
-                              onFocus={() => stopListening()}
-                              onChange={(e) => handleUpdateItem(idx, 'content', e.target.value)}
-                              placeholder={tr('Escribe el detalle...')}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:border-amber-400 bg-black/40 border border-white/20 text-text-primary t-mono`}
-                            />
-                          </div>
-                        </div>
-                      ) : cmd.action === 'create_note' ? (
-                        <div className="space-y-2.5 mt-1">
-                          <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-purple-400">
-                            <StickyNote className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
-                            <span>{tr('NOTA IMPORTANTE DETECTADA')}</span>
-                          </div>
-
-                          {/* Título de la Nota */}
-                          <div>
-                            <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Título de la Nota')}</label>
-                            <input autoComplete="off"
-                              type="text"
-                              value={cmd.title || ''}
-                              onFocus={() => stopListening()}
-                              onChange={(e) => handleUpdateItem(idx, 'title', e.target.value)}
-                              placeholder={tr('Ej: Citas médicas, Lista de compras...')}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-bold focus:outline-none focus:border-purple-400 bg-black/40 border border-white/20 text-white t-mono`}
-                            />
-                          </div>
-
-                          {/* Contenido / Nota */}
-                          <div>
-                            <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Contenido / Nota')}</label>
-                            <textarea
-                              rows={3}
-                              value={cmd.content || ''}
-                              onFocus={() => stopListening()}
-                              onChange={(e) => handleUpdateItem(idx, 'content', e.target.value)}
-                              placeholder={tr('Escribe o corrige el contenido...')}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-400 leading-relaxed resize-none bg-black/40 border border-white/20 text-text-primary t-bright t-mono`}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <div>
-                          <div className="flex items-center gap-1.5 mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-400">
-                            {cmd.action === 'navigate' ? <Compass className="w-3 h-3 text-blue-400" /> : <Bell className="w-3 h-3 text-amber-400 animate-pulse" />}
-                            <span>
-                              {cmd.action === 'ask_followup' 
-                                ? (cmd.prompt?.includes('anotar') ? tr('📝 NUEVA NOTA (ESCUCHANDO DETALLES)') : tr('🔔 NUEVO RECORDATORIO (ESCUCHANDO DETALLES)'))
-                                : tr('COMANDO DE VOZ IA')}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                              {cmd.action === 'navigate' ? <Compass className="w-5 h-5 text-blue-400" /> : <Bell className="w-5 h-5 text-amber-400" />}
-                            </div>
-                            <div className="flex-1 truncate">
-                              <p className={`text-xs font-bold truncate text-text-primary t-acc`}>
-                                {cmd.title}
-                              </p>
-                              <p className="text-[11px] text-amber-300 font-medium truncate">
-                                {cmd.action === 'ask_followup' ? tr(cmd.prompt || '') : (cmd.content || cmd.rawText)}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <VoiceCommandCard cmd={cmd} update={(k, v) => handleUpdateItem(idx, k, v)} onFocusField={stopListening} />
                   ) : res ? (
                     /* Renderizado de Transacciones Estándar */
-                    <div>
-                      <div className="flex flex-col items-start gap-1 mb-2 pr-8">
-                        {(() => {
-                          const m = abonoMatch(res);
-                          if (!m) return null;
-                          const first = m.person.name.split(/\s+/)[0];
-                          return (
-                            <button type="button"
-                                    onClick={() => {
-                                      const when = res.date ? new Date(`${res.date}T${(res as any).time || '12:00'}:00`) : new Date();
-                                      setAbono({ tx: m.entry.tx, index: m.entry.index, amount: res.amount || 0, when });
-                                      handleRemoveResult(idx);
-                                    }}
-                                    className={`w-full text-left mb-1 p-2.5 border-2 border-accent bg-accent/10 normal-case rounded-xl t-sq`}>
-                              <span className="block text-xs font-bold text-accent">🤝 {tr('¿Es un abono de {a}?', { a: first })}</span>
-                              <span className="block text-[11px] text-text-secondary">
-                                {tr('Te debe {a} de «{b}». Toca para registrarlo como abono.', { a: formatCurrency(m.entry.pending, 'COP'), b: m.entry.tx.description?.trim() || m.entry.tx.category })}
-                              </span>
-                            </button>
-                          );
-                        })()}
-                        <span className="text-[9px] text-amber-300 font-medium leading-tight">
-                          {(res as any)._dup && (
-                            <span className="block text-amber-400 font-semibold mb-0.5">⚠ {tr('Parece que ya lo registraste el {a}. Bórralo con 🗑 si es el mismo.', { a: (res as any)._dup })}</span>
-                          )}
-                          {!(res as any)._dup && (() => {
-                            const prev = findRepeatedPayment({ type: res.type, category: res.category, merchant: res.merchant, isFixed: res.isFixed,
-                              date: res.date ? new Date(`${res.date}T12:00:00`) : new Date() }, transactions);
-                            return prev ? <span className="block text-amber-400 font-semibold mb-0.5">⚠ {repeatedPaymentText(prev)} {tr('¿Es otro pago? Si no, bórralo con 🗑.')}</span> : null;
-                          })()}
-                          💡 {tr('Toca para convertir a')} {res.type === 'gasto' ? tr('Ingreso 🟢') : tr('Gasto 🔴')}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const nextType = res.type === 'gasto' ? 'ingreso' : res.type === 'ingreso' ? 'deuda' : 'gasto';
-                              handleUpdateItem(idx, 'type', nextType);
-                            }}
-                            title={tr('Toca para cambiar entre Gasto, Ingreso o Deuda')}
-                            className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${
-                              res.type === 'ingreso' 
-                                ? 'text-emerald-400 bg-emerald-500/15 border-emerald-500/40 hover:bg-emerald-500/25' 
-                                : res.type === 'deuda' 
-                                ? 'text-yellow-400 bg-yellow-500/15 border-yellow-500/40 hover:bg-yellow-500/25' 
-                                : 'text-red-400 bg-red-500/15 border-red-500/40 hover:bg-red-500/25'
-                            }`}
-                          >
-                            <span>{res.type === 'deuda' && res.debtDirection === 'me_deben' ? tr('ME DEBEN') : tr(res.type === 'gasto' ? 'Gasto' : res.type === 'ingreso' ? 'Ingreso' : 'Deuda').toUpperCase()} {tr('DETECTADO')}</span>
-                            <RefreshCw className="w-2.5 h-2.5 opacity-70" />
-                          </button>
-                          {res.isFixed && res.type === 'gasto' && (
-                            <span className="text-[8px] px-1.5 py-0.2 rounded bg-orange-500/20 text-orange-400 font-bold uppercase">
-                              {tr('Gasto Fijo')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Campos directamente editables en la tarjeta */}
-                      <div className="space-y-2 pt-1 border-t border-white/10">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Monto')}</label>
-                            <div className="relative flex items-center">
-                              <span className="absolute left-2 text-xs font-bold text-accent"><CurrencySign /></span>
-                              <input autoComplete="off" 
-                                type="number"
-                                value={res.amount || ''}
-                                onFocus={() => stopListening()}
-                                onChange={(e) => handleUpdateItem(idx, 'amount', parseFloat(e.target.value) || 0)}
-                                className={`w-full pl-6 pr-2 py-1.5 text-xs font-extrabold focus:outline-none focus:border-accent transition-shadow ${hl('amount')} rounded-xl bg-black/40 border border-white/20 text-accent t-sq t-line-40 t-acc t-mono`}
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Categoría')}</label>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                stopListening();
-                                setShowCategoryPickerIdx(idx);
-                              }}
-                              className={`w-full flex items-center justify-between p-1.5 text-xs border truncate active:scale-95 transition-all ${hl('category')} rounded-xl bg-black/40 border border-white/20 text-text-primary t-sq t-line-40 t-acc t-mono`}
-                            >
-                              <span className="flex items-center gap-1.5 truncate">
-                                <CategoryIcon icon={res.category} label={res.category} className="w-3.5 h-3.5 text-accent shrink-0" />
-                                <span className="truncate font-semibold">{res.category || tr('Seleccionar')}</span>
-                              </span>
-                              <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="text-[9px] font-bold text-text-muted uppercase block mb-0.5">{tr('Descripción / Concepto')}</label>
-                          <input autoComplete="off" 
-                            type="text"
-                            value={res.description}
-                            onFocus={() => stopListening()}
-                            onChange={(e) => handleUpdateItem(idx, 'description', e.target.value)}
-                            placeholder={tr('Escribe la descripción...')}
-                            className={`w-full px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-accent transition-shadow ${hl('description')} rounded-xl bg-black/40 border border-white/20 text-text-primary t-sq t-line-40 t-acc t-mono`}
-                          />
-                        </div>
-                        {/* Fecha: si no es de hoy se destaca (si no, el gasto "desaparece" de la lista de hoy) y se puede cambiar */}
-                        {res.date && res.date !== new Date().toLocaleDateString('en-CA') ? (() => {
-                          const today = new Date().toLocaleDateString('en-CA');
-                          const days = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${res.date}T12:00:00`).getTime()) / 86400000);
-                          return (
-                            <div className={`p-2 border border-amber-400/50 bg-amber-400/10 normal-case space-y-1.5 ${hl('date')} rounded-xl t-sq`}>
-                              <p className="text-[11px] text-amber-300 font-semibold leading-snug">
-                                📅 {tr('Se guardará con fecha del')} {new Date(`${res.date}T12:00:00`).toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long', ...(res.date.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })}
-                                {days > 0 ? (days === 1 ? tr(' (hace 1 día)') : tr(' (hace {n} días)', { n: days })) : ''}{receiptStatus === 'done' && readKind === 'recibo' ? tr(', la que dice el recibo.') : '.'}
-                              </p>
-                              <div className="flex items-center gap-2">
-                                <DateInput autoComplete="off" value={res.date} max={today}
-                                       onChange={(e) => { if (e.target.value) { handleUpdateItem(idx, 'date', e.target.value); handleUpdateItem(idx, 'time', undefined); } }}
-                                       aria-label={tr('Cambiar la fecha')}
-                                       className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
-                                <TimeInput autoComplete="off" value={res.time || '12:00'}
-                                       onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
-                                       aria-label={tr('Cambiar la hora')}
-                                       className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
-                              </div>
-                            </div>
-                          );
-                        })() : res.date ? (
-                          // Hoy: también se puede cambiar la fecha (antes solo la hora, y el campo cortaba "p. m.")
-                          <div className={`space-y-0.5 normal-case ${hl('date')}`}>
-                            <span className="text-[9px] font-bold text-text-muted uppercase block">{tr('Fecha y hora')}</span>
-                            <div className="flex items-center gap-2">
-                              <DateInput autoComplete="off" value={res.date} max={new Date().toLocaleDateString('en-CA')}
-                                     onChange={(e) => { if (e.target.value) handleUpdateItem(idx, 'date', e.target.value); }}
-                                     aria-label={tr('Cambiar la fecha')}
-                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
-                              <TimeInput autoComplete="off" value={res.time || new Date().toTimeString().slice(0, 5)}
-                                     onChange={(e) => handleUpdateItem(idx, 'time', e.target.value || undefined)}
-                                     aria-label={tr('Cambiar la hora')}
-                                     className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
-                            </div>
-                          </div>
-                        ) : null}
-                        {res.type === 'gasto' && res.items?.length ? (
-                          <div className="space-y-2">
-                            <ReceiptItemsList items={res.items} total={res.amount}
-                                              fallbackCategory={res.category}
-                                              categories={allCategories.filter(c => !c.type || c.type === 'gasto')}
-                                              suggest={(n) => suggestItemCategory(n, transactions, allCategories.filter(c => !c.type || c.type === 'gasto'))}
-                                              onChange={(next) => handleUpdateItem(idx, 'items', next)}
-                                              onUseSum={(s) => handleUpdateItem(idx, 'amount', s)}
-                                              onAddToTotal={(v) => handleUpdateItem(idx, 'amount', (res.amount || 0) + v)} />
-                            <ItemsByCategory items={res.items} total={res.amount || 0} fallbackCategory={res.category}
-                                             split={false}
-                                             onSplit={(v) => handleUpdateItem(idx, '_split', v)}
-                                             categories={allCategories}
-                                             amounts={splitTotal(groupByCategory(res.items, res.category), res.amount || 0)} />
-                          </div>
-                        ) : null}
-                        {(res.type === 'gasto' || res.type === 'ingreso') && (
-                          <div className="space-y-1">
-                            <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
-                              {res.type === 'gasto' ? tr('¿Con qué pagaste?') : tr('¿Dónde lo recibiste?')}
-                            </span>
-                            <div className={`flex flex-wrap gap-1.5 p-0.5 -m-0.5 ${hl('paymentMethod')}`}>
-                              {payOptions.map(m => {
-                                const on = (res as any).paymentMethod === m;
-                                return (
-                                  <button key={m} type="button" onClick={() => handleUpdateItem(idx, 'paymentMethod', on ? undefined : m)}
-                                          className={`px-2.5 py-1 text-[11px] font-semibold border transition-colors normal-case rounded-full t-sq ${on ? 'border-accent bg-accent/15 text-accent' : 'border-white/15 text-text-secondary hover:bg-white/5'}`}>
-                                    {m}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                        {res.type === 'gasto' && !(res as any)._split && (() => {
-                          // Gasto fijo: al leer un recibo del banco se puede decir qué compromiso del mes paga
-                          const options = res.isFixed ? rankCommitmentsFor(pendingCommitments, {
-                            amount: res.amount || 0, category: res.category, description: res.description, merchant: res.merchant,
-                            date: res.date ? new Date(`${res.date}T12:00:00`) : new Date(),
-                          }).slice(0, 5) : [];
-                          const chosen = (res as any)._commitmentKey as string | undefined;
-                          return (
-                            <div className={`space-y-1.5 p-2 border normal-case ${res.isFixed ? 'border-orange-400/40 bg-orange-500/5' : 'border-white/10'} rounded-xl t-sq`}>
-                              <button type="button" role="switch" aria-checked={!!res.isFixed}
-                                      onClick={() => { handleUpdateItem(idx, 'isFixed', !res.isFixed); if (res.isFixed) handleUpdateItem(idx, '_commitmentKey', undefined); }}
-                                      className="w-full flex items-center justify-between gap-2 text-left">
-                                <span className="min-w-0">
-                                  <span className="block text-[11px] font-bold text-text-primary">📌 {tr('Es un gasto fijo')}</span>
-                                  <span className="block text-[10px] text-text-muted leading-snug">{tr('Arriendo, servicios, cuotas… lo que pagas cada mes.')}</span>
-                                </span>
-                                <span className={`relative w-9 h-5 shrink-0 rounded-full transition-colors ${res.isFixed ? 'bg-orange-400' : 'bg-white/20'}`}>
-                                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${res.isFixed ? 'left-[18px]' : 'left-0.5'}`} />
-                                </span>
-                              </button>
-                              {res.isFixed && options.length > 0 && (
-                                <div className="space-y-1">
-                                  <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">{tr('¿Qué compromiso pagaste?')}</span>
-                                  <div className="space-y-1">
-                                    {options.map(c => {
-                                      const on = chosen === c.key;
-                                      return (
-                                        <button key={c.key} type="button" onClick={() => handleUpdateItem(idx, '_commitmentKey', on ? undefined : c.key)}
-                                                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left border transition-colors rounded-lg t-sq ${on ? 'border-accent bg-accent/15' : 'border-white/10 hover:bg-white/5'}`}>
-                                          <span className={`w-3.5 h-3.5 shrink-0 rounded-full border flex items-center justify-center ${on ? 'border-accent bg-accent' : 'border-white/30'}`}>
-                                            {on && <Check className="w-2.5 h-2.5 text-white" />}
-                                          </span>
-                                          <span className="flex-1 min-w-0">
-                                            <span className={`block text-[11px] font-semibold truncate ${on ? 'text-accent' : 'text-text-primary'}`}>{c.title}</span>
-                                            <span className="block text-[10px] text-text-muted">{commitmentWhen(c)}</span>
-                                          </span>
-                                          {c.amount ? <span className="text-[11px] font-semibold text-text-secondary shrink-0">{formatCurrency(c.amount, profile?.currency || 'COP')}</span> : null}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                  <span className="block text-[10px] text-text-muted leading-snug">
-                                    {chosen ? tr('Al guardar, ese compromiso queda pagado.') : tr('Escoge uno para que quede pagado, o déjalo así si es otro gasto fijo.')}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-                        {res.type === 'gasto' && (res.amount || 0) > 0 && user && !user.isAnonymous && (
-                          <button type="button" onClick={() => setSendIdx(idx)}
-                                  className="flex items-center gap-1.5 text-[11px] font-semibold text-accent normal-case">
-                            ✈️ {tr('¿Es de otra persona? Enviar a un amigo')}
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                    <VoiceTxCard res={res} update={(k, v) => handleUpdateItem(idx, k, v)} hl={hl} onFocusField={stopListening}
+                                 onPickCategory={() => { stopListening(); setShowCategoryPickerIdx(idx); }}
+                                 match={abonoMatch(res)}
+                                 onAbono={() => {
+                                   const m = abonoMatch(res);
+                                   if (!m) return;
+                                   const when = res.date ? new Date(`${res.date}T${(res as any).time || '12:00'}:00`) : new Date();
+                                   setAbono({ tx: m.entry.tx, index: m.entry.index, amount: res.amount || 0, when });
+                                   handleRemoveResult(idx);
+                                 }}
+                                 onSend={user && !user.isAnonymous ? () => setSendIdx(idx) : undefined}
+                                 fromReceipt={receiptStatus === 'done' && readKind === 'recibo'} currency={profile?.currency}
+                                 payOptions={payOptions} pendingCommitments={pendingCommitments} transactions={transactions} allCategories={allCategories} />
                   ) : null}
                 </div>
               );
@@ -1647,75 +1166,12 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
       </div>
     </div>
 
-    {/* Modal Selector de Categorías (Centrado y Adaptativo al Tema) */}
+    {/* Selector de categoría de la tarjeta */}
     {showCategoryPickerIdx !== null && (
-      <Sheet variant="dialog" backdrop="theme" onClose={() => { setShowCategoryPickerIdx(null); setCategorySearch(''); }} z={200}
-             className="max-w-md h-[80vh] max-h-[85vh] flex flex-col shadow-2xl overflow-hidden text-text-primary t-edge t-deep t-acc">
-          {/* Header Modal */}
-          <div className={`flex items-center justify-between pb-3 mb-3 border-b border-glass-border t-line-30`}>
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-accent" />
-              <h3 className={`font-bold text-base font-syne text-text-primary t-up t-wide`}>{tr('Seleccionar Categoría')}</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCategoryPickerIdx(null);
-                setCategorySearch('');
-              }}
-              className={`p-1.5 transition-colors rounded-xl text-text-muted hover:text-text-primary t-tint t-sq t-line-40 t-acc`}
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Buscador de Categorías */}
-          <div className="relative mb-4">
-            <Search className={`w-4 h-4 absolute left-3 top-3 text-text-muted t-muted`} />
-            <input autoComplete="off"
-              type="text"
-              placeholder={tr('Buscar categoría...')}
-              value={categorySearch}
-              onChange={(e) => setCategorySearch(e.target.value)}
-              onFocus={() => stopListening()}
-              className={`w-full pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-accent rounded-xl bg-glass border border-glass-border text-text-primary placeholder:text-text-muted t-edge t-sq t-acc t-mono`}
-            />
-          </div>
-
-          {/* Grid de 2 Columnas de Categorías (content-start evita que se estiren al buscar) */}
-          <div className="flex-1 overflow-y-auto grid grid-cols-2 content-start auto-rows-max gap-2.5 pr-1 scrollbar-hide">
-            {allCategories
-              .filter(c => c.label.toLowerCase().includes(categorySearch.toLowerCase()))
-              .map((cat) => {
-                const currentCategory = parsedResults[showCategoryPickerIdx] && !('kind' in parsedResults[showCategoryPickerIdx]) 
-                  ? (parsedResults[showCategoryPickerIdx] as ParsedVoiceResult).category 
-                  : '';
-                const isSelected = currentCategory === cat.label;
-
-                return (
-                  <button
-                    key={cat.label}
-                    type="button"
-                    onClick={() => {
-                      handleUpdateItem(showCategoryPickerIdx, 'category', cat.label);
-                      setShowCategoryPickerIdx(null);
-                      setCategorySearch('');
-                    }}
-                    className={`flex items-center gap-2.5 p-3 text-left text-xs transition-all rounded-xl font-semibold t-sq t-mono ${
-                      isSelected
-                        ? 'bg-accent/25 border-2 border-accent text-accent font-bold shadow-lg t-edge t-cta t-acc'
-                        : 'bg-glass border border-glass-border hover:border-accent/50 text-text-primary t-line-30'
-                    }`}
-                  >
-                    <div className={`w-8 h-8 flex items-center justify-center shrink-0 rounded-lg bg-accent/15 t-tint t-sq t-line-30`}>
-                      <CategoryIcon icon={cat.icon || cat.label} label={cat.label} className="w-4 h-4 text-accent" />
-                    </div>
-                    <span className="truncate font-semibold">{cat.label}</span>
-                  </button>
-                );
-              })}
-          </div>
-      </Sheet>
+      <VoiceCategoryPicker
+        current={(() => { const r = parsedResults[showCategoryPickerIdx]; return r && !('kind' in r && r.kind === 'command') ? (r as ParsedVoiceResult).category : ''; })()}
+        allCategories={allCategories} onFocusField={stopListening} onClose={() => setShowCategoryPickerIdx(null)}
+        onPick={(label) => { handleUpdateItem(showCategoryPickerIdx, 'category', label); setShowCategoryPickerIdx(null); }} />
     )}
     {sendIdx !== null && (() => {
       const r = parsedResults[sendIdx] as any;
