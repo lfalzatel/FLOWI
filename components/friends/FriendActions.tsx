@@ -52,7 +52,8 @@ export function FriendActions({ uid, compact }: { uid: string; /** @deprecated E
           </Link>
         )}
       </div>
-      {msg && <p className="text-[11px] text-text-muted text-center normal-case">{msg}</p>}
+      {/* Si el botón ya dice "Solicitud enviada" o "Amigos", el mismo aviso debajo sobra: solo se muestran los errores */}
+      {msg && !sent && !isFriend && <p className="text-[11px] text-text-muted text-center normal-case">{msg}</p>}
     </div>
   );
 }
