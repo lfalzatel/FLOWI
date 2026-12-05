@@ -616,6 +616,8 @@ export interface Investment {
   amount: number;              // capital
   rateEA: number;              // tasa efectiva anual, en %
   nominalRate?: number | null; // tasa nominal que muestra el banco (opcional)
+  // Ahorro: cada cuánto suma los intereses al saldo. 'dia' (por defecto: Nu, Lulo…) o al cerrar cada mes o trimestre (FNA)
+  payEvery?: 'dia' | 'mes' | 'trimestre' | null;
   startDate: string;           // YYYY-MM-DD (apertura o última renovación)
   maturityDate: string;        // YYYY-MM-DD
   bankInterest?: number | null; // intereses del periodo según el banco; si falta, se estiman

@@ -151,48 +151,79 @@ export interface InvestmentValue {
   value: number;      // lo que vale hoy
   earned: number;     // value − invested (aprox. en ahorro; real según el valor actualizado en fondos)
   isEstimate: boolean;
+  pending?: number;   // ahorro que liquida por mes o trimestre: intereses causados que aún no suman al saldo
 }
 
-// Ahorro con intereses: el saldo crece cada día con la tasa E.A.; depósitos y retiros desde startDate.
-// También devuelve los intereses de cada mes, para verlos en Movimientos como en el extracto.
+// Ahorro con intereses: el saldo crece con la tasa E.A.; depósitos y retiros desde startDate.
+// payEvery 'dia': los intereses se suman cada día (Nu, Lulo…). 'mes' o 'trimestre': se van causando cada día
+// sobre el saldo, pero solo se suman al cerrar el periodo (como liquida el FNA); lo del periodo en curso
+// queda "por liquidar". También devuelve los intereses de cada mes o cada liquidación, para Movimientos.
+const periodsPerYear = (inv: Investment) => (inv.payEvery === 'trimestre' ? 4 : inv.payEvery === 'mes' ? 12 : 0);
+
 function savingsRun(inv: Investment, now: Date) {
   const start = parseDay(inv.startDate);
   const startIso = start.toISOString();
-  const daily = Math.pow(1 + (inv.rateEA || 0) / 100, 1 / 365) - 1;
+  const ea = (inv.rateEA || 0) / 100;
+  const n = periodsPerYear(inv);
+  // Diario: compuesto cada día. Por periodo: tasa del periodo equivalente a la E.A., repartida en días (simple)
+  const daily = n ? (Math.pow(1 + ea, 1 / n) - 1) * n / 365 : Math.pow(1 + ea, 1 / 365) - 1;
   const events: { day: number; amount: number }[] = [];
   for (const f of inv.fundings || []) if (f.kind === 'deposito' && f.at >= startIso) events.push({ day: daysBetween(start, new Date(f.at)), amount: f.amount });
   for (const f of inv.payouts || []) if (f.kind === 'retiro' && f.at >= startIso) events.push({ day: daysBetween(start, new Date(f.at)), amount: -f.amount });
   const total = Math.max(0, daysBetween(start, now));
   let value = inv.amount;
   let invested = inv.amount;
+  let pending = 0; // causado y aún no sumado al saldo (solo mes o trimestre)
   const months: { key: string; amount: number }[] = [];
+  const paid: { day: Date; amount: number }[] = [];
   for (let d = 0; d < total; d++) {
     for (const e of events) if (e.day === d) { value += e.amount; invested += e.amount; }
-    const gain = value * daily;
-    value += gain;
+    const gain = Math.max(0, value) * daily;
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
-    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`;
-    if (months.length && months[months.length - 1].key === key) months[months.length - 1].amount += gain;
-    else months.push({ key, amount: gain });
+    if (!n) {
+      value += gain;
+      const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`;
+      if (months.length && months[months.length - 1].key === key) months[months.length - 1].amount += gain;
+      else months.push({ key, amount: gain });
+      continue;
+    }
+    pending += gain;
+    const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+    if (next.getDate() === 1 && (n === 12 || next.getMonth() % 3 === 0)) {
+      const amount = Math.round(pending);
+      value += amount;
+      if (amount > 0) paid.push({ day, amount });
+      pending = 0;
+    }
   }
   for (const e of events) if (e.day >= total) { value += e.amount; invested += e.amount; }
-  return { value: Math.max(0, value), invested, months };
+  return { value: Math.max(0, value), invested, months, paid, pending: n ? Math.round(pending) : 0 };
 }
 
 function savingsValue(inv: Investment, now: Date): InvestmentValue {
   const r = savingsRun(inv, now);
-  return { invested: r.invested, value: Math.round(r.value), earned: Math.round(r.value - r.invested), isEstimate: true };
+  return { invested: r.invested, value: Math.round(r.value), earned: Math.round(r.value - r.invested), isEstimate: true, pending: r.pending };
 }
 
-/** Intereses de un ahorro mes a mes (aprox.): fecha del último día del mes (o hoy, si es el mes en curso) y el valor. */
-export function savingsInterestByMonth(inv: Investment, now = new Date()): { at: string; month: string; amount: number; partial: boolean }[] {
+/**
+ * Intereses de un ahorro para Movimientos (aprox.). Diario: uno por mes (el mes en curso, "hasta hoy").
+ * Mes o trimestre: cada liquidación en el último día del periodo, y lo causado del periodo en curso como "por liquidar".
+ */
+export function savingsInterestByMonth(inv: Investment, now = new Date()): { at: string; month: string; amount: number; partial: boolean; kind: 'mes' | 'liquidacion' | 'pendiente' }[] {
   if (kindOf(inv) !== 'ahorro' || !(inv.rateEA > 0)) return [];
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  return savingsRun(inv, now).months.filter(m => Math.round(m.amount) > 0).map(m => {
+  const r = savingsRun(inv, now);
+  const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (periodsPerYear(inv)) {
+    const out: { at: string; month: string; amount: number; partial: boolean; kind: 'mes' | 'liquidacion' | 'pendiente' }[] = r.paid.map(p => ({ at: new Date(p.day.getFullYear(), p.day.getMonth(), p.day.getDate(), 23, 59).toISOString(), month: keyOf(p.day), amount: p.amount, partial: false, kind: 'liquidacion' as const }));
+    if (r.pending > 0) out.push({ at: now.toISOString(), month: keyOf(now), amount: r.pending, partial: true, kind: 'pendiente' as const });
+    return out;
+  }
+  const today = keyOf(now);
+  return r.months.filter(m => Math.round(m.amount) > 0).map(m => {
     const [y, mo] = m.key.split('-').map(Number);
     const partial = m.key === today;
     const at = partial ? now : new Date(y, mo, 0, 23, 59);
-    return { at: at.toISOString(), month: m.key, amount: Math.round(m.amount), partial };
+    return { at: at.toISOString(), month: m.key, amount: Math.round(m.amount), partial, kind: 'mes' as const };
   });
 }
 

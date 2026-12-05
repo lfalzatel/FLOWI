@@ -252,6 +252,9 @@ export default function InversionesPage() {
                           </p>
                           {k !== 'ahorro' && v.invested > 0 && <p className={`text-[10px] ${loss ? MONEY_TEXT.neg : 'text-text-muted'}`}>{pctGain >= 0 ? '+' : ''}{pctGain.toFixed(1).replace('.', ',')}% sobre {fmt(v.invested)}</p>}
                           {k === 'ahorro' && <p className="text-[10px] text-text-muted">desde el {formatDay(inv.startDate)}</p>}
+                          {k === 'ahorro' && !!v.pending && (
+                            <p className="text-[10px] text-text-muted">{tr('+{a} por liquidar al {b}', { a: fmt(v.pending), b: inv.payEvery === 'mes' ? tr('cierre del mes') : tr('cierre del trimestre') })}</p>
+                          )}
                         </div>
                       </div>
                       {k === 'fondo' && (inv.symbol || inv.units || inv.dividends || inv.yearReturn) && (

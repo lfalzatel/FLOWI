@@ -31,11 +31,14 @@ export function investmentMoves(inv: Investment, accounts: Account[]): Move[] {
   for (const a of inv.adjustments || []) {
     out.push({ at: a.at, amount: a.to - a.from, label: tr('Ajuste de saldo'), account: tr('quedó en {a}', { a: a.to }), kind: 'adjust' });
   }
-  // Ahorro: los intereses de cada mes, calculados con la tasa (el banco puede liquidarlos por trimestre)
+  // Ahorro: los intereses de cada mes, o cada liquidación si el banco los paga por mes o trimestre
   for (const m of savingsInterestByMonth(inv)) {
     const [y, mo] = m.month.split('-').map(Number);
     const month = new Date(y, mo - 1, 1).toLocaleDateString(currentLocale(), { month: 'long' });
-    out.push({ at: m.at, amount: m.amount, label: m.partial ? tr('Intereses de {a} (hasta hoy)', { a: month }) : tr('Intereses de {a}', { a: month }), account: tr('aprox., con la tasa'), kind: 'interest' });
+    const label = m.kind === 'liquidacion' ? tr('Liquidación de intereses')
+      : m.kind === 'pendiente' ? tr('Intereses por liquidar (hasta hoy)')
+      : m.partial ? tr('Intereses de {a} (hasta hoy)', { a: month }) : tr('Intereses de {a}', { a: month });
+    out.push({ at: m.at, amount: m.amount, label, account: m.kind === 'pendiente' ? tr('aún no suman al saldo') : tr('aprox., con la tasa'), kind: 'interest' });
   }
   return out.sort((x, y) => y.at.localeCompare(x.at));
 }
