@@ -10,6 +10,9 @@
 //     guardado) se leen todos de nuevo, para corregir cualquier diferencia: por ejemplo cambios hechos con
 //     una versión vieja de la app, que no marcaba updatedAt.
 //  4) Los cambios hechos en este celular se ven al instante por un evento (lib/firestore.ts → emitTx).
+//  5) Se anota cuántos movimientos hay. Si al abrir el celular tiene menos guardados (Android liberó espacio
+//     y borró parte de la memoria), se leen todos de nuevo: antes se veían meses incompletos o vacíos
+//     (septiembre y octubre) hasta la lectura semanal, aunque en Firebase estaban todos.
 import {
   collection, doc, getDocsFromCache, getDocsFromServer, onSnapshot, query, Timestamp, where,
   type DocumentData, type QueryDocumentSnapshot,
@@ -22,7 +25,7 @@ const FULL_EVERY_MS = 7 * 24 * 3600 * 1000; // lectura completa semanal
 const MARGIN_MS = 10 * 60 * 1000;           // se vuelve a pedir un poco antes de la última hora vista
 const PURGE_AFTER_MS = 30 * 24 * 3600 * 1000; // los borrados se eliminan de verdad tras 30 días
 
-interface SyncState { last: number; full: number }
+interface SyncState { last: number; full: number; count?: number }
 const stateKey = (uid: string) => `flowi_txsync_${uid}`;
 function readState(uid: string): SyncState | null {
   try {
@@ -44,6 +47,8 @@ function toTx(id: string, data: DocumentData): Transaction {
 export function needsFullSync(state: SyncState | null, now: number, cachedCount: number, resetAt = 0): boolean {
   if (!state) return true;
   if (cachedCount === 0) return true;          // el celular no tiene nada guardado
+  if (typeof state.count !== 'number') return true;  // de antes de contar: una lectura completa para empezar
+  if (cachedCount < state.count) return true;  // la memoria del celular perdió movimientos
   if (now - state.full > FULL_EVERY_MS) return true;
   if (resetAt && resetAt > state.full) return true; // borró todo desde otro celular
   return false;
@@ -62,10 +67,12 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
   let unsub: (() => void) | null = null;
   let maxSeen = 0;
 
+  let counting = false; // solo se anota el total cuando ya se sabe que la lista está completa
   const publish = () => {
     if (stopped) return;
     const list = Array.from(map.values()).sort((a, b) => (b.date as Date).getTime() - (a.date as Date).getTime());
     h.onData(list);
+    if (counting) { const s = readState(uid); if (s && s.count !== map.size) saveState(uid, { ...s, count: map.size }); }
   };
   const apply = (d: QueryDocumentSnapshot<DocumentData>) => {
     const data = d.data();
@@ -112,12 +119,13 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
     try { cached = (await getDocsFromCache(base)).docs; } catch { /* sin memoria local */ }
     if (stopped) return;
     cached.forEach(apply);
+    const cachedCount = map.size; // sin los borrados
     if (cached.length) publish();
 
     // 2) ¿Lectura completa o solo lo nuevo?
     const state = readState(uid);
     const now = Date.now();
-    if (needsFullSync(state, now, cached.length, resetAt)) {
+    if (needsFullSync(state, now, cachedCount, resetAt)) {
       try {
         const snap = await getDocsFromServer(base);
         if (stopped) return;
@@ -128,7 +136,8 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
           const data = d.data();
           if (data.deleted && now - millis(data.updatedAt) > PURGE_AFTER_MS) purge.push(d.id);
         });
-        saveState(uid, { last: maxSeen, full: Math.max(now, resetAt + 1) }); // + resetAt: por si el reloj del celular va atrasado
+        saveState(uid, { last: maxSeen, full: Math.max(now, resetAt + 1), count: map.size }); // + resetAt: por si el reloj del celular va atrasado
+        counting = true;
         publish();
         purge.slice(0, 200).forEach(id => { deleteDoc(doc(db, 'fl_expenses', id)).catch(() => {}); });
         listenFrom(maxSeen);
@@ -138,6 +147,7 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
         listenFrom(state?.last || 0);
       }
     } else {
+      counting = true;
       if (!cached.length) publish();
       listenFrom(state!.last);
     }
