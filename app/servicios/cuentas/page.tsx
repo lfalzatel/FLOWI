@@ -311,11 +311,14 @@ export default function CuentasPage() {
                         )}
                         {credit && (() => {
                           const abonos = st.movements.filter(m => m.kind === 'transfer' && m.amount > 0);
-                          if (!abonos.length) return null;
+                          // Abonos de antes del último ajuste (últimos 60 días): ya van dentro del ajuste, no suman
+                          const since = Date.now() - 60 * 86400000;
+                          const earlier = st.earlier.filter(m => m.date.getTime() >= since);
+                          if (!abonos.length && !earlier.length) return null;
                           const total = abonos.reduce((s, m) => s + m.amount, 0);
                           return (
                             <div className={`mt-3 pt-3 border-t t-line`}>
-                              <p className="text-xs font-semibold text-text-secondary mb-1.5">Abonos ({abonos.length}) · {fmt(total)} <span className="font-normal text-text-muted">{tr('· toca uno para editarlo')}</span></p>
+                              {abonos.length > 0 && <p className="text-xs font-semibold text-text-secondary mb-1.5">Abonos ({abonos.length}) · {fmt(total)} <span className="font-normal text-text-muted">{tr('· toca uno para editarlo')}</span></p>}
                               <ul className="space-y-1">
                                 {abonos.map((m, i) => (
                                   <li key={i} onClick={() => m.kind === 'transfer' && setEditingTransfer(m.transfer)} className="flex items-center gap-2 text-xs cursor-pointer hover:opacity-80">
@@ -326,6 +329,21 @@ export default function CuentasPage() {
                                   </li>
                                 ))}
                               </ul>
+                              {earlier.length > 0 && (
+                                <>
+                                  <p className="mt-2.5 text-[11px] font-semibold text-text-muted">{tr('Antes del último ajuste (ya incluidos en él, no se suman otra vez)')}</p>
+                                  <ul className="mt-1 space-y-1 opacity-60">
+                                    {earlier.map((m, i) => (
+                                      <li key={i} onClick={() => m.kind === 'transfer' && setEditingTransfer(m.transfer)} className="flex items-center gap-2 text-xs cursor-pointer hover:opacity-80">
+                                        <span className="shrink-0 whitespace-nowrap text-text-muted">{m.date.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })} · {m.date.toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })}</span>
+                                        <span className="flex-1 min-w-0 truncate text-text-secondary">{m.label.replace(/^Abono desde /, 'De ')}</span>
+                                        <span className="text-text-muted font-semibold">{fmt(m.amount)}</span>
+                                        <Pencil className="w-3 h-3 text-text-muted shrink-0" />
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </>
+                              )}
                             </div>
                           );
                         })()}
@@ -355,7 +373,7 @@ export default function CuentasPage() {
                           onClose={() => { setShowForm(false); setEditing(null); }}
                           onDelete={(a) => { setShowForm(false); setDeleting(a); }} />
       )}
-      {adjusting && <AdjustBalanceModal account={adjusting.account} current={adjusting.balance} currency={currency} onClose={() => setAdjusting(null)} />}
+      {adjusting && <AdjustBalanceModal account={adjusting.account} current={adjusting.balance} state={adjusting} currency={currency} onClose={() => setAdjusting(null)} />}
       {editingTransfer && <TransferModal accounts={accounts} balances={balances} editing={editingTransfer} currency={currency} onClose={() => setEditingTransfer(null)} />}
       {openDebt && <AddDebtModal debtToEdit={openDebt} onClose={() => setOpenDebt(null)} onSuccess={() => refreshDebts()} />}
       {paying && <TransferModal accounts={accounts} balances={balances} payCard={paying.account.id} owed={Math.max(0, -paying.balance)} currency={currency} onClose={() => setPaying(null)} />}

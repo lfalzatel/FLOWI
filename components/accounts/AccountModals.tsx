@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { X, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Account, AccountKind, Transfer, addAccount, addTransfer, updateAccount, updateTransfer, deleteTransfer } from '@/lib/firestore';
-import { KIND_EMOJI, KIND_LABEL, methodsOf, suggestMethods } from '@/lib/accounts';
+import { AccountState, KIND_EMOJI, KIND_LABEL, absorbedAfterAdjust, carriedAfterAdjust, methodsOf, suggestMethods } from '@/lib/accounts';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { BankLogo, BankPickerSheet } from '@/components/accounts/BankPickerSheet';
 import { Plus, ArrowRightLeft } from 'lucide-react';
@@ -268,8 +268,9 @@ function AccountFormModalInner({ account, accounts, onClose, onDelete, initial, 
 }
 
 // ── Ajustar saldo ────────────────────────────────────────────────────────
-export function AdjustBalanceModal({ account, current, currency = 'COP', onClose }: {
+export function AdjustBalanceModal({ account, current, state, currency = 'COP', onClose }: {
   account: Account; current: number; currency?: string; onClose: () => void;
+  state?: AccountState; // con él, el saldo queda exactamente en lo escrito (ver absorbedAfterAdjust)
 }) {
   const s = useStyles();
   const credit = account.kind === 'credito';
@@ -284,9 +285,15 @@ export function AdjustBalanceModal({ account, current, currency = 'COP', onClose
     if (!account.id || saving) return;
     setSaving(true);
     try {
-      const at = new Date().toISOString();
+      const now = new Date();
+      const at = now.toISOString();
+      // Lo marcado "contar aunque sea de antes" ya va dentro del número escrito; lo que siga sumando
+      // (préstamo vinculado, movimientos con fecha futura) se descuenta del saldo base.
+      const extra = state ? absorbedAfterAdjust(state, now) : undefined;
+      const carried = state ? carriedAfterAdjust(state, now) : 0;
       await updateAccount(account.id, {
-        baseBalance: target, baseAt: at,
+        baseBalance: Math.round((target - carried) * 100) / 100, baseAt: at,
+        ...(extra && extra.length ? { absorbed: extra } : {}),
         adjustments: [...(account.adjustments || []), { at, from: Math.round(current * 100) / 100, to: target }].slice(-20),
       });
       onClose();
