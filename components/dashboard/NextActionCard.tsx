@@ -15,6 +15,7 @@ import { askForNotifications } from '@/lib/notifPrompt';
 import { useAccounts } from '@/hooks/useAccounts';
 import { AdjustBalanceModal } from '@/components/accounts/AccountModals';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
+import type { AccountState } from '@/lib/accounts';
 import { updateAccount } from '@/lib/firestore';
 import { formatCurrency } from '@/lib/format';
 import { Sheet } from '@/components/ui';
@@ -42,9 +43,10 @@ interface Props {
   onSkip: () => void;
   onRefresh?: () => void;
   onUsed?: () => void; // al tocar una idea de "Descubre FLOWI" (no vuelve a salir)
+  states?: AccountState[]; // saldos de las cuentas: el ajuste queda exactamente en lo escrito
 }
 
-export function NextActionCard({ action, today, currency, onSkip, onRefresh, onUsed }: Props) {
+export function NextActionCard({ action, today, currency, onSkip, onRefresh, onUsed, states }: Props) {
   const [open, setOpen] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const { accounts } = useAccounts();
@@ -150,7 +152,7 @@ export function NextActionCard({ action, today, currency, onSkip, onRefresh, onU
         </Sheet>
       )}
       {adjusting && reconcileAccount && action.kind === 'reconcile' && (
-        <AdjustBalanceModal account={reconcileAccount} current={action.balance} currency={currency} onClose={() => setAdjusting(false)} />
+        <AdjustBalanceModal account={reconcileAccount} current={action.balance} state={states?.find(s => s.account.id === reconcileAccount.id)} currency={currency} onClose={() => setAdjusting(false)} />
       )}
       {open && action.kind === 'support' && <SupportModal onClose={() => setOpen(false)} />}
       {open && action.kind === 'today' && today && (

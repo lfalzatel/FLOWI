@@ -369,7 +369,7 @@ export default function DashboardPage() {
           <MonthCloseCard month={monthToCloseNow} transactions={transactions} currency={profile?.currency}
                           pendingCommitments={commitments.pendingTotal} pendingCount={commitments.pending.length} />
         ) : nextActions.length > 0 && (
-          <NextActionCarousel actions={nextActions} today={todayBudget} currency={profile?.currency}
+          <NextActionCarousel actions={nextActions} today={todayBudget} currency={profile?.currency} states={realMoney?.states}
                               onSkip={skipAction} onRefresh={refresh} onUsed={markTipSeen} />
         ))}
 
