@@ -43,7 +43,7 @@ export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', s
   if (typeof document === 'undefined') return null;
   const dialog = variant === 'dialog';
   return createPortal(
-    <div className={`fixed inset-0 flex items-end sm:items-center justify-center ${dialog ? 'p-4' : ''}`} style={{ zIndex: z }}
+    <div className={`fixed inset-0 flex justify-center ${dialog ? 'items-center p-4' : 'items-end sm:items-center'}`} style={{ zIndex: z }}
          role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
       {backdrop === 'theme'
         ? <ModalBackdrop onClick={onClose} />
