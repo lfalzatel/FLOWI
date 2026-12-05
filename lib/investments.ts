@@ -251,3 +251,25 @@ export function whenText(daysLeft: number): string {
   if (daysLeft === 1) return tr('vence mañana');
   return tr('vence en {n} días', { n: daysLeft });
 }
+
+/**
+ * Corregir (fecha o monto) o borrar un depósito o retiro ya registrado, sin rehacer el ahorro.
+ * Ahorro: el saldo se recalcula solo. Fondos y pensión: el valor actual se mueve en la misma diferencia.
+ * CDT: un abono también cambia el capital.
+ */
+export function editMovePatch(inv: Investment, list: 'fundings' | 'payouts', index: number, change: { at: string; amount: number } | null): Partial<Investment> {
+  const items = [...((list === 'fundings' ? inv.fundings : inv.payouts) || [])];
+  const old = items[index];
+  if (!old) return {};
+  const amount = change ? change.amount : 0;
+  if (change) items[index] = { ...old, at: change.at, amount };
+  else items.splice(index, 1);
+  const delta = amount - old.amount; // cuánto cambia el movimiento (borrar = −monto)
+  const data: Partial<Investment> = list === 'fundings' ? { fundings: items } : { payouts: items };
+  const k = kindOf(inv);
+  if (k === 'cdt' && list === 'fundings' && old.kind === 'abono') data.amount = Math.max(0, inv.amount + delta);
+  if ((k === 'fondo' || k === 'pension') && inv.currentValue != null) {
+    data.currentValue = Math.max(0, inv.currentValue + (list === 'fundings' ? delta : -delta));
+  }
+  return data;
+}
