@@ -48,7 +48,7 @@ export function Sheet({ title, subtitle, onClose, children, variant = 'sheet', s
       {backdrop === 'theme'
         ? <ModalBackdrop onClick={onClose} />
         : <div className={`ui-backdrop ${dialog ? 'backdrop-blur-sm' : ''}`} onClick={onClose} aria-hidden="true" />}
-      <div data-drag-close={(dragClose ?? !dialog) ? true : undefined} className={`${dialog ? 'ui-dialog glass-dropdown' : 'ui-sheet'} animate-fade-in-up ${className}`}>
+      <div data-drag-close={(dragClose ?? !dialog) ? true : undefined} data-form-flow={dialog ? true : undefined} className={`${dialog ? 'ui-dialog glass-dropdown' : 'ui-sheet'} animate-fade-in-up ${className}`}>
         {showClose && (
           <button type="button" onClick={onClose} aria-label={tr('Cerrar')} className="ui-close"><X className="w-5 h-5" /></button>
         )}

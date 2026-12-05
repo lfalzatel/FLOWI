@@ -6,6 +6,7 @@ import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
 import { hasCents, currencySymbol, defaultCurrency } from '@/lib/format';
 import { useAuth } from '@/hooks/useAuth';
+import { goNextField, hasNextField } from '@/lib/formFlow';
 
 /**
  * Campo de monto con el teclado-calculadora de FLOWI (el mismo del formulario de gastos).
@@ -55,6 +56,8 @@ export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function Calc
   const [open, setOpen] = useState(false);
   const [expr, setExpr] = useState('');
   const [inputEl, setInputEl] = useState<HTMLInputElement | null>(null);
+  const [btnEl, setBtnEl] = useState<HTMLButtonElement | null>(null);
+  const [flowNext, setFlowNext] = useState(false); // hay otro campo después (lib/formFlow.ts)
 
   const num = toNum(value || '') || 0;
   const shown = num ? num.toLocaleString(currentLocale(), { maximumFractionDigits: 2 }) : '';
@@ -63,6 +66,7 @@ export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function Calc
     if (disabled) return;
     // Con `replace` arranca vacío: lo que se escriba reemplaza el valor (no hay que borrar el 1)
     setExpr(replace || !num ? '' : String(num));
+    setFlowNext(!onNext && hasNextField(btnEl));
     setOpen(true);
   };
   useImperativeHandle(ref, () => ({ open: () => (isTouch ? openKeys() : inputEl?.focus()) }));
@@ -82,7 +86,7 @@ export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function Calc
   };
   // Con `replace`, cerrar sin escribir nada deja el valor que había
   const close = () => setOpen(false);
-  const next = () => { setOpen(false); onNext?.(); };
+  const next = () => { setOpen(false); if (onNext) onNext(); else goNextField(btnEl); };
 
   // Tocar fuera cierra el teclado Y hace lo que se tocó (antes había que tocar dos veces "Agregar")
   const outside = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -96,7 +100,7 @@ export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function Calc
 
   return (
     <>
-      <button type="button" id={id} disabled={disabled} onClick={openKeys} aria-label={label || tr('Monto')}
+      <button type="button" id={id} ref={setBtnEl} data-flow="open" disabled={disabled} onClick={openKeys} aria-label={label || tr('Monto')}
               className={`${className} text-left tabular-nums ${open ? '!border-accent' : ''}`}>
         {shown ? `${prefix}${shown}` : <span className="text-text-muted">{placeholder || `${prefix}0`}</span>}
       </button>
@@ -112,8 +116,8 @@ export const CalcAmountInput = forwardRef<CalcAmountHandle, Props>(function Calc
                 {hasOperator(expr) && <span className="ml-2 text-sm font-normal text-text-muted">= {shown || '0'}</span>}
               </p>
             </div>
-            <AmountKeypad value={expr} decimals={decimals ?? hasCents(profile?.currency)} nextLabel={nextLabel || tr('Listo')}
-                          onChange={change} onNext={onNext ? next : close} />
+            <AmountKeypad value={expr} decimals={decimals ?? hasCents(profile?.currency)} nextLabel={nextLabel || (flowNext ? tr('Siguiente') : tr('Listo'))}
+                          onChange={change} onNext={onNext || flowNext ? next : close} />
           </div>
         </div>,
         document.body,

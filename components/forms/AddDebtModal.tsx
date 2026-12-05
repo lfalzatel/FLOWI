@@ -185,7 +185,7 @@ export function AddDebtModal({ onClose, onSuccess, debtToEdit, initialAbono, ini
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} data-form-flow className="flex flex-col gap-4">
           {compact && (
             <button type="button" onClick={() => setShowEdit(v => !v)}
                     className="order-3 w-full flex items-center justify-between text-xs font-semibold text-accent">
