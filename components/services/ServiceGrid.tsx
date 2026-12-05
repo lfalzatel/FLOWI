@@ -169,7 +169,8 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
 
   const cardContent = (service: ServiceItem) => (
       <>
-        {service.isNew && (
+        {/* "Nuevo" invita a probarla: se quita cuando la persona ya la abrió 15 veces */}
+        {service.isNew && (usage[service.id] || 0) < 15 && (
           <span className={`absolute top-2 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-accent t-on-accent rounded-full t-sq`}>{tr('Nuevo')}</span>
         )}
         {service.soon && (
