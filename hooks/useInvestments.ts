@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
-import { Investment } from '@/lib/firestore';
-import { sortInvestments } from '@/lib/investments';
+import { Investment, addInvestmentFundings } from '@/lib/firestore';
+import { pendingAutoDeposits, sortInvestments } from '@/lib/investments';
 
 let invMemo: { uid: string; investments: Investment[] } | null = null; // para no volver a "cargar" al cambiar de pantalla
+const autoSent = new Set<string>(); // aportes automáticos ya enviados en esta sesión (inversión:mes)
 
 export function useInvestments() {
   const { user } = useAuth();
@@ -33,6 +34,13 @@ export function useInvestments() {
         } as Investment;
       });
       setInvestments(sortInvestments(data));
+      // Ahorro programado: registra los aportes del mes que ya tocaban (sin repetir, ver addInvestmentFundings)
+      for (const inv of data) {
+        const list = pendingAutoDeposits(inv).filter(f => !autoSent.has(`${inv.id}:${f.auto}`));
+        if (!inv.id || !list.length) continue;
+        list.forEach(f => autoSent.add(`${inv.id}:${f.auto}`));
+        addInvestmentFundings(inv.id, list).catch(err => console.error('Error registering auto deposit:', err));
+      }
       invMemo = { uid: user.uid, investments: sortInvestments(data) };
       setError(null);
       setLoading(false);

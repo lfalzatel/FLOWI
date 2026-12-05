@@ -71,6 +71,11 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
   const [since, setSince] = useState(investment?.startDate || dayKey(new Date()));
   // Cada cuánto suma los intereses al saldo: cada día (Nu, Lulo…) o al cerrar el mes o el trimestre (FNA)
   const [payEvery, setPayEvery] = useState<'dia' | 'mes' | 'trimestre'>(investment?.payEvery || 'dia');
+  // Aporte fijo cada mes (ahorro programado como el FNA): la app lo registra sola ese día
+  const [autoOn, setAutoOn] = useState(!!investment?.autoDeposit);
+  const [autoAmount, setAutoAmount] = useState(investment?.autoDeposit ? formatMoneyInput(investment.autoDeposit.amount) : '');
+  const [autoDay, setAutoDay] = useState(String(investment?.autoDeposit?.day || new Date().getDate()));
+  const [autoAcc, setAutoAcc] = useState<string | null | undefined>(investment?.autoDeposit ? investment.autoDeposit.accountId : undefined);
   // De dónde salió la plata al abrirlo; al editar se puede corregir (p. ej. si se marcó "no descontar" por error)
   const opening = investment?.fundings?.find(f => f.kind === 'apertura');
   const [from, setFrom] = useState<string | null | undefined>(investment ? (opening?.accountId ?? null) : undefined);
@@ -214,6 +219,11 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
       bank: bank.trim().slice(0, 30), note: note.trim(), amount: amountN,
       rateEA: isSavings ? parseRate(rate) : 0,
       ...(isSavings ? { payEvery } : {}),
+      ...(isSavings ? { autoDeposit: autoOn && parseMoneyInput(autoAmount) > 0 ? {
+        amount: parseMoneyInput(autoAmount), day: Math.min(31, Math.max(1, Number(autoDay) || 1)), accountId: autoAcc ?? null,
+        // Desde hoy (o desde cuando ya estaba activo): los meses anteriores se registran a mano
+        since: investment?.autoDeposit?.since || dayKey(now),
+      } : null } : {}),
       ...(isSavings && investment?.id ? { startDate: since } : {}),
       currentValue: isSavings ? null : (currentN > 0 ? currentN : amountN),
       valueAt: isSavings ? null : now.toISOString(),
@@ -391,6 +401,37 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
                   : payEvery === 'mes' ? tr('Los intereses se van causando y se suman al saldo el último día de cada mes.')
                   : tr('Como el FNA: se suman al saldo el 31 de marzo, 30 de junio, 30 de septiembre y 31 de diciembre.')}
               </p>
+            </div>
+          )}
+          {isSavings && (
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={autoOn} onChange={(e) => setAutoOn(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--accent)]" />
+                <span className="text-sm text-text-secondary">
+                  {tr('Aporte fijo cada mes')}
+                  <span className="block text-[11px] text-text-muted">{tr('Como el ahorro programado del FNA: cada mes, ese día, registro el depósito solo.')}</span>
+                </span>
+              </label>
+              {autoOn && (
+                <>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
+                      <label htmlFor="sv-auto" className={lbl}>{tr('Valor de cada aporte')}</label>
+                      <CalcAmountInput id="sv-auto" value={autoAmount} label={tr('Valor de cada aporte')} onType={(raw) => setAutoAmount(formatMoneyInput(raw))} onValue={(n) => setAutoAmount(n ? formatMoneyInput(n) : '')} toNum={parseMoneyInput} className={input} placeholder={`${sym} 150.000`} />
+                    </div>
+                    <div>
+                      <label htmlFor="sv-auto-day" className={lbl}>{tr('Día del mes')}</label>
+                      <input autoComplete="off" id="sv-auto-day" type="text" inputMode="numeric" value={autoDay} maxLength={2} onChange={(e) => setAutoDay(e.target.value.replace(/\D/g, ''))} className={input} placeholder="2" />
+                    </div>
+                  </div>
+                  {hasAccounts && (
+                    <AccountPicker accounts={accounts} value={autoAcc} onChange={setAutoAcc}
+                                   label={tr('¿De qué cuenta sale cada aporte?')}
+                                   noneLabel="No descontar de ninguna cuenta"
+                                   hint="Sale de esa cuenta cada mes, sin contar como gasto. Si un mes no lo pagaste, bórralo en Movimientos." />
+                  )}
+                </>
+              )}
             </div>
           )}
           <p className={`${hint} -mt-3`}>

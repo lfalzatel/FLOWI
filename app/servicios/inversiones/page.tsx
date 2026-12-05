@@ -19,7 +19,10 @@ import { InvestmentFormModal } from '@/components/investments/InvestmentFormModa
 import { InvestmentMovements } from '@/components/investments/InvestmentMovements';
 import { SavingsFormModal } from '@/components/investments/SavingsFormModal';
 import { InvestmentKindSheet, KIND_ICON } from '@/components/investments/InvestmentKindSheet';
-import { Investment, InvestmentKind, addExpense, deleteInvestment, updateInvestment } from '@/lib/firestore';
+import { Investment, InvestmentKind, addExpense, deleteExpense, deleteInvestment, updateInvestment } from '@/lib/firestore';
+import { useExpenses } from '@/hooks/useExpenses';
+import { accountFor } from '@/lib/accounts';
+import { cdtExpenseMatches, CdtExpenseMatch } from '@/lib/cdtExpenses';
 import { defaultCurrency, formatCurrency } from '@/lib/format';
 import { KIND_INFO, dayKey, depositPatch, formatDay, monthlyDates, investmentStatus, investmentValue, kindOf, parseDay, portfolioSummary, whenText } from '@/lib/investments';
 
@@ -50,6 +53,30 @@ export default function InversionesPage() {
   const [deleting, setDeleting] = useState<Investment | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const { accounts } = useAccounts();
+  // Gastos que en realidad fueron la apertura de un CDT: se ofrecen pasar al CDT (no son gasto)
+  const { transactions } = useExpenses();
+  const [cdtSkip, setCdtSkip] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('flowi:cdtSkip') || '[]'); } catch { return []; }
+  });
+  const [movingCdt, setMovingCdt] = useState<string | null>(null);
+  const cdtMatches = useMemo(() => cdtExpenseMatches(transactions, investments, cdtSkip), [transactions, investments, cdtSkip]);
+  const skipCdt = (id: string) => {
+    const next = [...cdtSkip, id];
+    setCdtSkip(next);
+    try { localStorage.setItem('flowi:cdtSkip', JSON.stringify(next)); } catch {}
+  };
+  async function moveToCdt({ tx, inv }: CdtExpenseMatch) {
+    if (!tx.id || !inv.id || movingCdt) return;
+    setMovingCdt(tx.id);
+    try {
+      // Sale de la misma cuenta que el gasto y en la misma fecha: el saldo no cambia, pero deja de ser gasto
+      const date = tx.date instanceof Date ? tx.date : (tx.date as any)?.toDate ? (tx.date as any).toDate() : new Date(tx.date as any);
+      await updateInvestment(inv.id, { fundings: [...(inv.fundings || []), { at: date.toISOString(), amount: tx.amount, accountId: accountFor(tx, accounts), kind: 'apertura' }] });
+      await deleteExpense(tx.id);
+    } finally {
+      setMovingCdt(null);
+    }
+  }
   const hasAccounts = accounts.some(a => !a.archived);
   const [closeAccount, setCloseAccount] = useState<string | null | undefined>(undefined);
   // Depositar / retirar / ajustar saldo / actualizar valor (ahorro, fondos y pensión)
@@ -192,6 +219,29 @@ export default function InversionesPage() {
             </p>
           )}
         </section>
+
+        {cdtMatches.length > 0 && (
+          <section className={`${card} p-4 space-y-3 border border-amber-500/30`}>
+            <div>
+              <p className="text-sm font-bold text-text-primary">{tr('Estos gastos parecen la apertura de un CDT')}</p>
+              <p className="text-xs text-text-muted mt-0.5">{tr('Pasar plata a un CDT no es un gasto: sigue siendo tuya. Si lo pasas al CDT, sale de la misma cuenta pero deja de sumar en lo que gastaste.')}</p>
+            </div>
+            {cdtMatches.map(m => (
+              <div key={m.tx.id} className={`p-3 rounded-xl bg-glass border border-glass-border t-sq`}>
+                <p className="text-xs text-text-secondary">
+                  <b className="text-text-primary">{m.tx.description || m.tx.category}</b> · {fmt(m.tx.amount)}
+                </p>
+                <p className="text-[11px] text-text-muted">{tr('CDT {a} abierto el {b}', { a: m.inv.bank, b: formatDay(m.inv.startDate) })}</p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" disabled={!!movingCdt} onClick={() => moveToCdt(m)} className={`${ghost} !text-accent !border-accent/40`}>
+                    {movingCdt === m.tx.id ? tr('Guardando...') : tr('Pasarlo al CDT')}
+                  </button>
+                  <button type="button" onClick={() => skipCdt(m.tx.id!)} className={ghost}>{tr('No es este CDT')}</button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-12"><div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>

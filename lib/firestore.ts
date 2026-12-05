@@ -634,6 +634,10 @@ export interface Investment {
   payouts?: InvestmentFunding[];
   // Ajustes de saldo hechos a mano (ahorros) o de valor (fondos), para el historial
   adjustments?: { at: string; from: number; to: number }[];
+  // Ahorro programado (FNA, cuotas fijas): cada mes, el día `day`, la app registra sola un depósito de `amount`
+  // desde `accountId` (null = no se descuenta de ninguna cuenta). Solo desde `since` (aaaa-mm-dd).
+  // `skipped`: meses ('aaaa-mm') cuyo aporte la persona borró: no se vuelven a registrar.
+  autoDeposit?: { amount: number; day: number; accountId: string | null; since: string; skipped?: string[] } | null;
   createdAt?: Timestamp | Date;
 }
 
@@ -642,6 +646,7 @@ export interface InvestmentFunding {
   amount: number;
   accountId: string | null;
   kind: 'apertura' | 'abono' | 'renovacion' | 'pago' | 'deposito' | 'retiro';
+  auto?: string;            // aporte automático del mes 'aaaa-mm' (ver Investment.autoDeposit)
 }
 
 export type InvestmentKind = 'cdt' | 'ahorro' | 'fondo' | 'pension';
@@ -649,6 +654,12 @@ export type InvestmentKind = 'cdt' | 'ahorro' | 'fondo' | 'pension';
 export async function addInvestment(inv: Omit<Investment, 'id' | 'createdAt'>): Promise<string> {
   const docRef = await addDoc(collection(db, 'fl_investments'), { ...inv, createdAt: serverTimestamp() });
   return docRef.id;
+}
+
+/** Agrega aportes sin repetir: los automáticos son idénticos en todos los celulares, así que arrayUnion no los duplica. */
+export async function addInvestmentFundings(id: string, list: InvestmentFunding[]) {
+  if (!list.length) return;
+  await updateDoc(doc(db, 'fl_investments', id), { fundings: arrayUnion(...list) });
 }
 
 export async function updateInvestment(id: string, data: Partial<Investment>) {

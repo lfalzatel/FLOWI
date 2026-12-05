@@ -1,4 +1,5 @@
 'use client';
+import type { AccountState } from '@/lib/accounts';
 import { useEffect, useRef, useState } from 'react';
 import { NextAction } from '@/lib/nextAction';
 import { DailyBudget } from '@/lib/dailyBudget';
@@ -11,8 +12,9 @@ import { tr } from '@/lib/i18n';
 const AUTO_MS = 6000;
 const PAUSE_MS = 15000;
 
-export function NextActionCarousel({ actions, today, currency, onSkip, onRefresh, onUsed }: {
+export function NextActionCarousel({ actions, today, currency, onSkip, onRefresh, onUsed, states }: {
   actions: NextAction[];
+  states?: AccountState[];
   today: DailyBudget | null;
   currency?: string;
   onSkip: (id: string) => void;
@@ -71,7 +73,7 @@ export function NextActionCarousel({ actions, today, currency, onSkip, onRefresh
   if (!n) return null;
   if (n === 1) {
     const a = actions[0];
-    return <NextActionCard key={a.id} action={a} today={today} currency={currency} onSkip={() => onSkip(a.id)} onRefresh={onRefresh} onUsed={() => onUsed?.(a.id)} />;
+    return <NextActionCard key={a.id} action={a} today={today} currency={currency} states={states} onSkip={() => onSkip(a.id)} onRefresh={onRefresh} onUsed={() => onUsed?.(a.id)} />;
   }
 
   return (
@@ -83,7 +85,7 @@ export function NextActionCarousel({ actions, today, currency, onSkip, onRefresh
         }}>
           {actions.map((a, i) => (
             <div key={a.id} className="w-full shrink-0 px-0.5" aria-hidden={i !== index}>
-              <NextActionCard action={a} today={today} currency={currency}
+              <NextActionCard action={a} today={today} currency={currency} states={states}
                               onSkip={() => onSkip(a.id)} onRefresh={onRefresh} onUsed={() => onUsed?.(a.id)} />
             </div>
           ))}

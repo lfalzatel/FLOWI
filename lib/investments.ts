@@ -247,6 +247,27 @@ export function investmentValue(inv: Investment, now = new Date()): InvestmentVa
  * Ahorro: queda en los depósitos y gana intereses desde ese día. Fondos y pensión: sube también el valor actual.
  * CDT: un abono que sube el capital del periodo.
  */
+/**
+ * Aportes automáticos del ahorro programado que ya tocaban y no están registrados (máximo los últimos 24 meses).
+ * Cada uno lleva auto 'aaaa-mm' y siempre los mismos datos, para que dos celulares no lo registren dos veces.
+ */
+export function pendingAutoDeposits(inv: Investment, now = new Date()): InvestmentFunding[] {
+  const a = inv.autoDeposit;
+  if (!a || !(a.amount > 0) || inv.status !== 'activo' || kindOf(inv) !== 'ahorro') return [];
+  const since = parseDay(a.since);
+  const done = new Set([...(inv.fundings || []).map(f => f.auto).filter(Boolean), ...(a.skipped || [])]);
+  const out: InvestmentFunding[] = [];
+  const first = new Date(Math.max(since.getTime(), new Date(now.getFullYear(), now.getMonth() - 23, 1).getTime()));
+  for (let y = first.getFullYear(), m = first.getMonth(); y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth()); m === 11 ? (y++, m = 0) : m++) {
+    const day = Math.min(Math.max(1, a.day), new Date(y, m + 1, 0).getDate());
+    const at = new Date(y, m, day, 12, 0, 0);
+    const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+    if (at < since || at > now || done.has(key)) continue;
+    out.push({ at: at.toISOString(), amount: a.amount, accountId: a.accountId ?? null, kind: 'deposito', auto: key });
+  }
+  return out;
+}
+
 export function depositPatch(inv: Investment, value: number, accountId: string | null, now = new Date(), dates: Date[] = [now]): Partial<Investment> {
   const k = kindOf(inv);
   // Uno o varios depósitos del mismo valor (p. ej. las cuotas mensuales de un ahorro programado), cada uno con su fecha
@@ -297,6 +318,8 @@ export function editMovePatch(inv: Investment, list: 'fundings' | 'payouts', ind
   else items.splice(index, 1);
   const delta = amount - old.amount; // cuánto cambia el movimiento (borrar = −monto)
   const data: Partial<Investment> = list === 'fundings' ? { fundings: items } : { payouts: items };
+  // Borrar un aporte automático: ese mes no se vuelve a registrar solo
+  if (!change && old.auto && inv.autoDeposit) data.autoDeposit = { ...inv.autoDeposit, skipped: [...(inv.autoDeposit.skipped || []), old.auto].slice(-36) };
   const k = kindOf(inv);
   if (k === 'cdt' && list === 'fundings' && old.kind === 'abono') data.amount = Math.max(0, inv.amount + delta);
   if ((k === 'fondo' || k === 'pension') && inv.currentValue != null) {
