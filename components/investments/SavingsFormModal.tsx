@@ -69,6 +69,8 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
   const [rate, setRate] = useState(investment?.rateEA ? String(investment.rateEA).replace('.', ',') : '');
   // Ahorro: desde cuándo tiene ese saldo; los intereses se calculan día a día desde esa fecha
   const [since, setSince] = useState(investment?.startDate || dayKey(new Date()));
+  // Cada cuánto suma los intereses al saldo: cada día (Nu, Lulo…) o al cerrar el mes o el trimestre (FNA)
+  const [payEvery, setPayEvery] = useState<'dia' | 'mes' | 'trimestre'>(investment?.payEvery || 'dia');
   // De dónde salió la plata al abrirlo; al editar se puede corregir (p. ej. si se marcó "no descontar" por error)
   const opening = investment?.fundings?.find(f => f.kind === 'apertura');
   const [from, setFrom] = useState<string | null | undefined>(investment ? (opening?.accountId ?? null) : undefined);
@@ -211,6 +213,7 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
     const base = {
       bank: bank.trim().slice(0, 30), note: note.trim(), amount: amountN,
       rateEA: isSavings ? parseRate(rate) : 0,
+      ...(isSavings ? { payEvery } : {}),
       ...(isSavings && investment?.id ? { startDate: since } : {}),
       currentValue: isSavings ? null : (currentN > 0 ? currentN : amountN),
       valueAt: isSavings ? null : now.toISOString(),
@@ -370,6 +373,24 @@ function SavingsFormModalInner({ kind, investment, onClose, onDelete }: SavingsF
               <label htmlFor="sv-since" className={lbl}>{investment ? tr('Ese saldo es del') : tr('¿Desde cuándo tienes ese saldo?')}</label>
               <DateInput id="sv-since" value={since} max={dayKey(new Date())}
                      onChange={(e) => e.target.value && setSince(e.target.value)} className={input} />
+            </div>
+          )}
+          {isSavings && (
+            <div>
+              <span className={lbl}>{tr('¿Cada cuánto suma los intereses al saldo?')}</span>
+              <div className="grid grid-cols-3 gap-2">
+                {(['dia', 'mes', 'trimestre'] as const).map(p => (
+                  <button key={p} type="button" onClick={() => setPayEvery(p)} aria-pressed={payEvery === p}
+                          className={`py-2.5 text-xs font-semibold border transition-colors rounded-xl t-sq ${payEvery === p ? 'border-accent bg-accent/10 text-accent' : 'border-glass-border text-text-secondary hover:bg-glass'}`}>
+                    {p === 'dia' ? tr('Cada día') : p === 'mes' ? tr('Cada mes') : tr('Cada trimestre')}
+                  </button>
+                ))}
+              </div>
+              <p className={hint}>
+                {payEvery === 'dia' ? tr('Como Nu o Lulo: el saldo sube un poco todos los días.')
+                  : payEvery === 'mes' ? tr('Los intereses se van causando y se suman al saldo el último día de cada mes.')
+                  : tr('Como el FNA: se suman al saldo el 31 de marzo, 30 de junio, 30 de septiembre y 31 de diciembre.')}
+              </p>
             </div>
           )}
           <p className={`${hint} -mt-3`}>
