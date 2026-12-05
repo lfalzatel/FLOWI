@@ -3,12 +3,14 @@ import { useEffect, useState, type RefObject } from 'react';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { AccountFormModal } from '@/components/accounts/AccountModals';
 import { BankPickerSheet, BankLogo } from '@/components/accounts/BankPickerSheet';
-import { findCatalogEntry } from '@/lib/categories';
+import { findCatalogEntry, PAYMENT_METHODS } from '@/lib/categories';
 import { useT, tr } from '@/lib/i18n';
 import { chipClass, labelClass, VISIBLE_PAYMENTS } from './styles';
 import type { ExpenseAccount } from './useExpenseAccount';
 
 const NO_ACCOUNTS_HINT_KEY = 'flowi_no_accounts_hint_off';
+// Formas de pago de todos los países (Efectivo, Tarjeta, Transferencia): no sirven de ejemplo de banco
+const GENERAL_PAYMENTS = new Set(PAYMENT_METHODS.filter(p => !p.langs).map(p => p.label));
 
 // "Pagaste con" / "Lo recibiste en": formas de pago, a qué cuenta va y, si no hay cuenta, crearla
 export function PaymentSection({ boxRef, step, type, paymentMethod, acct }: {
@@ -27,7 +29,7 @@ export function PaymentSection({ boxRef, step, type, paymentMethod, acct }: {
   // región (los mismos botones de arriba: Bancolombia y Nequi en Colombia, Santander y BBVA en España…)
   const [hintOff, setHintOff] = useState(true);
   useEffect(() => { try { setHintOff(localStorage.getItem(NO_ACCOUNTS_HINT_KEY) === '1'); } catch { setHintOff(false); } }, []);
-  const banks = paymentOptions.filter(l => !findCatalogEntry(l)).slice(0, 2);
+  const banks = paymentOptions.filter(l => !GENERAL_PAYMENTS.has(l)).slice(0, 2);
   const showNoAccounts = accounts.length === 0 && !hintOff;
   const hideHint = () => { setHintOff(true); try { localStorage.setItem(NO_ACCOUNTS_HINT_KEY, '1'); } catch { /* sin almacenamiento */ } };
 
