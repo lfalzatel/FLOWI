@@ -245,7 +245,7 @@ function InvestmentFormModalInner({ investment, renewFrom, currency = 'COP', onC
           </h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
+        <form onSubmit={handleSubmit} data-form-flow className="flex-1 min-h-0 flex flex-col">
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-3 pb-5 space-y-5">
             {renewing && prev && (
               <div>

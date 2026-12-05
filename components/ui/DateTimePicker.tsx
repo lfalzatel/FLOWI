@@ -247,7 +247,7 @@ function Field({ kind, value, onChange, onFocus, className = '', id, disabled, r
 
   return (
     <>
-      <button type="button" id={id} disabled={disabled} aria-label={rest['aria-label']} onClick={() => { onFocus?.(); setOpen(true); }}
+      <button type="button" id={id} data-flow="open" disabled={disabled} aria-label={rest['aria-label']} onClick={() => { onFocus?.(); setOpen(true); }}
               className={`${className} text-left truncate`}>
         <span className={text ? '' : 'opacity-50'}>{text || empty}</span>
       </button>
