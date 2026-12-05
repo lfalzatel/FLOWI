@@ -109,4 +109,28 @@ const bal = (states, id) => states.find(s => s.account.id === id)?.balance;
   eq('semana: ingreso y gasto', [wk.income, wk.outcome], [40000, 15000]);
 }
 
+// ── Ajustar saldo: queda en el número escrito aunque haya compras marcadas "contar aunque sea de antes" ──
+{
+  const card = acc('Visa', 'credito', { creditLimit: 2000000, baseBalance: -1000 });
+  const marcada = gasto('g9', 300000, { paymentMethod: 'Visa', date: d('2026-10-20T12:00:00'), countBefore: 'Visa' });
+  const nueva = gasto('g10', 50000, { paymentMethod: 'Visa', date: d('2026-11-20T12:00:00') });
+  const st0 = A.accountStates([bbva, card], [marcada, nueva], []).find(s => s.account.id === 'Visa');
+  eq('antes del ajuste: cuenta la marcada', st0.balance, -351000);
+  const at = d('2026-12-03T19:45:00');
+  const adjust = (st, target) => ({ ...st.account, baseBalance: target - A.carriedAfterAdjust(st, at), baseAt: at.toISOString(), absorbed: A.absorbedAfterAdjust(st, at) });
+  const card1 = adjust(st0, -6);
+  const abonoViejo = { id: 't9', userId: 'u', fromId: 'BBVA', toId: 'Visa', amount: 1250000, date: '2026-12-01T20:39:00.000Z' };
+  const st1 = A.accountStates([bbva, card1], [marcada, nueva], [abonoViejo]).find(s => s.account.id === 'Visa');
+  eq('después del ajuste: queda en lo escrito', st1.balance, -6);
+  eq('el abono de antes del ajuste se muestra aparte sin sumar', [st1.earlier.length, st1.earlier[0]?.amount], [1, 1250000]);
+  // Una compra registrada después del ajuste, de fecha anterior y marcada, sí cuenta
+  const tarde = gasto('g11', 20000, { paymentMethod: 'Visa', date: d('2026-12-02T12:00:00'), countBefore: 'Visa' });
+  eq('lo marcado después del ajuste sí cuenta', bal(A.accountStates([bbva, card1], [marcada, nueva, tarde], []), 'Visa'), -20006);
+  // Segundo ajuste: sigue quedando en lo escrito
+  const st2 = A.accountStates([bbva, card1], [marcada, nueva, tarde], []).find(s => s.account.id === 'Visa');
+  const at2 = d('2026-12-04T10:00:00');
+  const card2 = { ...card1, baseBalance: 0 - A.carriedAfterAdjust(st2, at2), baseAt: at2.toISOString(), absorbed: A.absorbedAfterAdjust(st2, at2) };
+  eq('segundo ajuste a 0: queda en 0', bal(A.accountStates([bbva, card2], [marcada, nueva, tarde], []), 'Visa'), 0);
+}
+
 done();

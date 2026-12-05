@@ -33,6 +33,7 @@ export interface AccountState {
   account: Account;
   balance: number;
   movements: Movement[]; // del más reciente al más antiguo; signo según la cuenta
+  earlier: Movement[];   // abonos a la tarjeta de antes de su saldo inicial o último ajuste: ya incluidos en él (no suman)
 }
 
 /** Medios de pago de una cuenta. Una cuenta sin medios (nombre que no es un banco conocido, o cuyo medio ya
@@ -60,7 +61,7 @@ export function accountStates(accounts: Account[], transactions: Transaction[], 
   for (const a of accounts) {
     if (!a.id || a.archived) continue;
     states.set(a.id, {
-      account: a, balance: a.baseBalance,
+      account: a, balance: a.baseBalance, earlier: [],
       movements: [{ kind: 'base', date: new Date(a.baseAt), amount: a.baseBalance, label: a.adjustments?.length ? 'Saldo ajustado' : 'Saldo inicial' }],
     });
   }
@@ -72,7 +73,8 @@ export function accountStates(accounts: Account[], transactions: Transaction[], 
     for (const m of moneyMoves(t)) {
       // Un abono puede entrar a otra cuenta (p. ej. el gasto fue con la tarjeta y te pagaron por Nequi)
       const target = (m.accountId && states.get(m.accountId)) || st;
-      if (m.date.getTime() < new Date(target.account.baseAt).getTime() && t.countBefore !== target.account.id) continue;
+      if (m.date.getTime() < new Date(target.account.baseAt).getTime()
+          && !(t.countBefore === target.account.id && !isAbsorbed(target.account, `tx:${t.id}`))) continue;
       target.balance += m.amount;
       target.movements.push({ kind: 'tx', date: m.date, amount: m.amount, label: m.label, tx: t });
     }
@@ -81,14 +83,19 @@ export function accountStates(accounts: Account[], transactions: Transaction[], 
     const date = new Date(tr.date);
     const from = states.get(tr.fromId);
     const to = states.get(tr.toId);
-    if (from && (tr.countBefore || date.getTime() >= new Date(from.account.baseAt).getTime())) {
+    const counts = (a: Account) => date.getTime() >= new Date(a.baseAt).getTime() || (!!tr.countBefore && !isAbsorbed(a, `tr:${tr.id}`));
+    if (from && counts(from.account)) {
       from.balance -= tr.amount;
       const toCard = to?.account.kind === 'credito';
       from.movements.push({ kind: 'transfer', date, amount: -tr.amount, label: `${toCard ? 'Abono a' : 'A'} ${to?.account.name || 'otra cuenta'}`, transfer: tr });
     }
-    if (to && (tr.countBefore || date.getTime() >= new Date(to.account.baseAt).getTime())) {
+    const toLabel = `${to?.account.kind === 'credito' ? 'Abono desde' : 'Desde'} ${from?.account.name || 'otra cuenta'}`;
+    if (to && counts(to.account)) {
       to.balance += tr.amount;
-      to.movements.push({ kind: 'transfer', date, amount: tr.amount, label: `${to.account.kind === 'credito' ? 'Abono desde' : 'Desde'} ${from?.account.name || 'otra cuenta'}`, transfer: tr });
+      to.movements.push({ kind: 'transfer', date, amount: tr.amount, label: toLabel, transfer: tr });
+    } else if (to && to.account.kind === 'credito') {
+      // Abono de antes del ajuste de la tarjeta: no suma (el ajuste ya lo incluye), pero se muestra aparte
+      to.earlier.push({ kind: 'transfer', date, amount: tr.amount, label: toLabel, transfer: tr });
     }
   }
   // CDT: lo que salió de una cuenta para abrirlo o abonarle, y lo que volvió al pagarlo
@@ -121,8 +128,34 @@ export function accountStates(accounts: Account[], transactions: Transaction[], 
 
   const order: AccountKind[] = ['banco', 'billetera', 'efectivo', 'credito'];
   return Array.from(states.values())
-    .map(s => ({ ...s, movements: s.movements.sort((a, b) => b.date.getTime() - a.date.getTime()) }))
+    .map(s => ({ ...s, movements: s.movements.sort(byNewest), earlier: s.earlier.sort(byNewest) }))
     .sort((a, b) => Number(!!b.account.isDefault) - Number(!!a.account.isDefault) || order.indexOf(a.account.kind) - order.indexOf(b.account.kind));
+}
+
+const byNewest = (a: Movement, b: Movement) => b.date.getTime() - a.date.getTime();
+const isAbsorbed = (a: Account, key: string) => !!a.absorbed?.includes(key);
+
+/**
+ * Al ajustar el saldo de una cuenta en `at`, los movimientos de antes que hoy cuentan por estar marcados
+ * "contar aunque sea de antes" ya están dentro del número que escribió la persona. Devuelve la lista (junto
+ * con los que ya estaban) para guardarla en account.absorbed: así el saldo queda exactamente en lo escrito.
+ */
+export function absorbedAfterAdjust(st: AccountState, at: Date): string[] {
+  const keys = new Set(st.account.absorbed || []);
+  for (const m of st.movements) {
+    if (m.date.getTime() >= at.getTime()) continue;
+    if (m.kind === 'tx' && m.tx.id && m.tx.countBefore === st.account.id) keys.add(`tx:${m.tx.id}`);
+    if (m.kind === 'transfer' && m.transfer.id && m.transfer.countBefore) keys.add(`tr:${m.transfer.id}`);
+  }
+  return Array.from(keys).slice(-300);
+}
+
+/** Lo que seguirá sumando en la cuenta después de un ajuste en `at` (préstamos vinculados a la tarjeta y
+ *  movimientos con fecha posterior): se descuenta del saldo base para que la cuenta quede en lo escrito. */
+export function carriedAfterAdjust(st: AccountState, at: Date): number {
+  return st.movements
+    .filter(m => m.kind !== 'base' && (m.kind === 'debt' || m.date.getTime() >= at.getTime()))
+    .reduce((sum, m) => sum + m.amount, 0);
 }
 
 export interface NetWorth {

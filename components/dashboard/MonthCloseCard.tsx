@@ -335,7 +335,7 @@ function ReconcileAccounts({ transactions, currency }: { transactions: Transacti
         );
       })}
       {adjusting && typeof document !== 'undefined' && createPortal(
-        <AdjustBalanceModal account={adjusting.account} current={adjusting.balance} currency={currency} onClose={() => setAdjusting(null)} />,
+        <AdjustBalanceModal account={adjusting.account} current={adjusting.balance} state={adjusting} currency={currency} onClose={() => setAdjusting(null)} />,
         document.body,
       )}
     </div>

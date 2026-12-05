@@ -577,6 +577,7 @@ export const PT: Record<string, string> = {
   'Total para gastar': 'Total para gastar',
   'Compromisos por pagar este mes': 'Compromissos por pagar este mês',
   'Te queda libre': 'Fica-te livre',
+  'Antes del último ajuste (ya incluidos en él, no se suman otra vez)': 'Antes do último ajuste (já incluídos nele, não se somam outra vez)',
   'Abonos a tus tarjetas este mes': 'Pagamentos aos teus cartões este mês',
   'De {from} a {to}': 'De {from} para {to}',
   'Total abonado': 'Total pago',

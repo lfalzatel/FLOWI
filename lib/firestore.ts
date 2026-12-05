@@ -683,7 +683,10 @@ export interface Account {
   payDay?: number;           // día del mes en que pagas la tarjeta
   baseAt: string;            // ISO
   adjustments?: { at: string; from: number; to: number }[];
-  confirmedAt?: string;      // última vez que la persona confirmó que el saldo cuadra con el banco
+  // Movimientos marcados "contar aunque sea de antes" que un ajuste posterior ya incluyó ('tx:<id>' o 'tr:<id>'):
+  // dejan de sumarse; si no, el saldo no quedaría en el número que la persona escribió.
+  absorbed?: string[];
+  confirmedAt?: string;     // última vez que la persona confirmó que el saldo cuadra con el banco
   archived?: boolean;
   createdAt?: Timestamp | Date;
 }
