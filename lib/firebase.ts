@@ -22,6 +22,10 @@ export const auth           = getAuth(app);
 // ya no vuelve a pedir (lib/txSync.ts, "solo lo nuevo"). Si el navegador no lo permite (o ya estaba creada), se usa la normal.
 function makeDb(): Firestore {
   if (typeof window === 'undefined') return getFirestore(app);
+  // Se le pide al navegador que no borre esta memoria cuando el celular tiene poco espacio (por defecto
+  // Chrome puede borrarla y se perdían meses de gastos y saldos). Con la app instalada casi siempre lo acepta
+  // sin preguntar. Si no lo acepta, lib/txSync.ts detecta lo que falte y lo vuelve a leer.
+  try { navigator.storage?.persisted?.().then(ok => { if (!ok) navigator.storage.persist?.().catch(() => {}); }).catch(() => {}); } catch { /* navegador viejo */ }
   try {
     return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }) });
   } catch {
