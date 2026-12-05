@@ -1,13 +1,14 @@
 'use client';
 import { currentLocale, tr } from '@/lib/i18n';
 import { useState } from 'react';
-import { ChevronDown, ArrowDownToLine, ArrowUpFromLine, Scale, Sparkles, RefreshCw } from 'lucide-react';
+import { ChevronDown, ArrowDownToLine, ArrowUpFromLine, Scale, Sparkles, RefreshCw, TrendingUp } from 'lucide-react';
+import { savingsInterestByMonth } from '@/lib/investments';
 import type { Account, Investment } from '@/lib/firestore';
 
 // Historial de un ahorro, CDT o fondo: cada depósito, retiro, ajuste de saldo y pago, con la fecha y
 // de qué cuenta salió o a cuál llegó. Así se puede revisar movimiento por movimiento, no solo el total.
 
-type Move = { at: string; amount: number; label: string; account?: string; kind: 'in' | 'out' | 'adjust' | 'pay' };
+type Move = { at: string; amount: number; label: string; account?: string; kind: 'in' | 'out' | 'adjust' | 'pay' | 'interest' };
 
 export function investmentMoves(inv: Investment, accounts: Account[]): Move[] {
   const name = (id: string | null) => (id ? accounts.find(a => a.id === id)?.name : undefined);
@@ -23,6 +24,12 @@ export function investmentMoves(inv: Investment, accounts: Account[]): Move[] {
   for (const a of inv.adjustments || []) {
     out.push({ at: a.at, amount: a.to - a.from, label: tr('Ajuste de saldo'), account: tr('quedó en {a}', { a: a.to }), kind: 'adjust' });
   }
+  // Ahorro: los intereses de cada mes, calculados con la tasa (el banco puede liquidarlos por trimestre)
+  for (const m of savingsInterestByMonth(inv)) {
+    const [y, mo] = m.month.split('-').map(Number);
+    const month = new Date(y, mo - 1, 1).toLocaleDateString(currentLocale(), { month: 'long' });
+    out.push({ at: m.at, amount: m.amount, label: m.partial ? tr('Intereses de {a} (hasta hoy)', { a: month }) : tr('Intereses de {a}', { a: month }), account: tr('aprox., con la tasa'), kind: 'interest' });
+  }
   return out.sort((x, y) => y.at.localeCompare(x.at));
 }
 
@@ -32,7 +39,7 @@ export function InvestmentMovements({ inv, accounts, fmt }: {
   const [open, setOpen] = useState(false);
   const moves = investmentMoves(inv, accounts);
   if (!moves.length) return null;
-  const Icon = (k: Move['kind']) => (k === 'in' ? ArrowDownToLine : k === 'out' ? ArrowUpFromLine : k === 'adjust' ? Scale : k === 'pay' ? Sparkles : RefreshCw);
+  const Icon = (k: Move['kind']) => (k === 'interest' ? TrendingUp : k === 'in' ? ArrowDownToLine : k === 'out' ? ArrowUpFromLine : k === 'adjust' ? Scale : k === 'pay' ? Sparkles : RefreshCw);
   return (
     <div className="mt-3">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}

@@ -153,8 +153,9 @@ export interface InvestmentValue {
   isEstimate: boolean;
 }
 
-// Ahorro con intereses: el saldo crece cada día con la tasa E.A.; depósitos y retiros desde startDate
-function savingsValue(inv: Investment, now: Date): InvestmentValue {
+// Ahorro con intereses: el saldo crece cada día con la tasa E.A.; depósitos y retiros desde startDate.
+// También devuelve los intereses de cada mes, para verlos en Movimientos como en el extracto.
+function savingsRun(inv: Investment, now: Date) {
   const start = parseDay(inv.startDate);
   const startIso = start.toISOString();
   const daily = Math.pow(1 + (inv.rateEA || 0) / 100, 1 / 365) - 1;
@@ -164,13 +165,35 @@ function savingsValue(inv: Investment, now: Date): InvestmentValue {
   const total = Math.max(0, daysBetween(start, now));
   let value = inv.amount;
   let invested = inv.amount;
+  const months: { key: string; amount: number }[] = [];
   for (let d = 0; d < total; d++) {
     for (const e of events) if (e.day === d) { value += e.amount; invested += e.amount; }
-    value *= 1 + daily;
+    const gain = value * daily;
+    value += gain;
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
+    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`;
+    if (months.length && months[months.length - 1].key === key) months[months.length - 1].amount += gain;
+    else months.push({ key, amount: gain });
   }
   for (const e of events) if (e.day >= total) { value += e.amount; invested += e.amount; }
-  value = Math.max(0, value);
-  return { invested, value: Math.round(value), earned: Math.round(value - invested), isEstimate: true };
+  return { value: Math.max(0, value), invested, months };
+}
+
+function savingsValue(inv: Investment, now: Date): InvestmentValue {
+  const r = savingsRun(inv, now);
+  return { invested: r.invested, value: Math.round(r.value), earned: Math.round(r.value - r.invested), isEstimate: true };
+}
+
+/** Intereses de un ahorro mes a mes (aprox.): fecha del último día del mes (o hoy, si es el mes en curso) y el valor. */
+export function savingsInterestByMonth(inv: Investment, now = new Date()): { at: string; month: string; amount: number; partial: boolean }[] {
+  if (kindOf(inv) !== 'ahorro' || !(inv.rateEA > 0)) return [];
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return savingsRun(inv, now).months.filter(m => Math.round(m.amount) > 0).map(m => {
+    const [y, mo] = m.key.split('-').map(Number);
+    const partial = m.key === today;
+    const at = partial ? now : new Date(y, mo, 0, 23, 59);
+    return { at: at.toISOString(), month: m.key, amount: Math.round(m.amount), partial };
+  });
 }
 
 // Fondos, acciones, pensión: lo invertido y el último valor que la persona anotó
