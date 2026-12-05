@@ -3722,4 +3722,10 @@ export const PT: Record<string, string> = {
   'Minutos': 'Minutos',
   'a. m.': 'AM',
   'p. m.': 'PM',
+  'Crea tu cuenta de {m} con su saldo de hoy y cada gasto se descontará solo de ella.': 'Crie sua conta {m} com o saldo de hoje e cada gasto será descontado dela sozinho.',
+  'Crea tu cuenta de {m} con su saldo de hoy y cada ingreso se sumará solo a ella.': 'Crie sua conta {m} com o saldo de hoje e cada receita será somada a ela sozinha.',
+  'Crea tus cuentas ({a}…) con su saldo de hoy y cada gasto o ingreso moverá su saldo solo. Así tu Dinero disponible será la plata real que tienes.': 'Crie suas contas ({a}…) com o saldo de hoje e cada gasto ou receita vai mover o saldo sozinho. Assim seu Dinheiro disponível será o dinheiro real que você tem.',
+  'Crea tus cuentas con su saldo de hoy y cada gasto o ingreso moverá su saldo solo. Así tu Dinero disponible será la plata real que tienes.': 'Crie suas contas com o saldo de hoje e cada gasto ou receita vai mover o saldo sozinho. Assim seu Dinheiro disponível será o dinheiro real que você tem.',
+  'Crear cuenta de {m}': 'Criar conta {m}',
+  'No volver a mostrar': 'Não mostrar de novo',
 };
