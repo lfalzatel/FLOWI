@@ -1,5 +1,5 @@
 'use client';
-import { tr } from '@/lib/i18n';
+import { tr, currentLocale } from '@/lib/i18n';
 import { AnimatedNumber } from '@/components/dashboard/AnimatedNumber';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -18,6 +18,18 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
   const saving = real.states.filter(s => s.account.kind !== 'credito' && s.account.purpose === 'ahorro');
   const cards = real.states.filter(s => s.account.kind === 'credito');
   const free = real.cash - real.cardDebt - pendingCommitments;
+  // Abonos a tarjetas de este mes, vistos desde la cuenta de donde salió la plata (en la tarjeta pueden quedar
+  // escondidos si después se le ajustó el saldo). Salen de las cuentas pero no son gastos.
+  const now = new Date();
+  const cardIds = new Set(cards.map(s => s.account.id));
+  const cardName = (id: string) => cards.find(s => s.account.id === id)?.account.name || tr('la tarjeta');
+  const cardPays = spend.flatMap(s => s.movements
+    .filter(m => m.kind === 'transfer' && m.amount < 0 && cardIds.has(m.transfer.toId)
+      && m.date.getFullYear() === now.getFullYear() && m.date.getMonth() === now.getMonth())
+    .map(m => ({ key: `${s.account.id}-${m.kind === 'transfer' ? m.transfer.id : ''}`, date: m.date, from: s.account.name,
+                 to: m.kind === 'transfer' ? cardName(m.transfer.toId) : '', amount: -m.amount })))
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
+  const cardPaid = cardPays.reduce((sum, p) => sum + p.amount, 0);
   const row = (s: typeof real.states[number]) => (
     <li key={s.account.id} className="flex items-center gap-3 py-2">
       <span className={`w-9 h-9 shrink-0 flex items-center justify-center bg-glass border rounded-xl t-sq t-line-30`}>
@@ -59,11 +71,31 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
           </>
         )}
 
+        {cardPays.length > 0 && (
+          <>
+            <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-text-muted">{tr('Abonos a tus tarjetas este mes')}</p>
+            <ul className={`divide-y divide-glass-border t-div`}>
+              {cardPays.map(p => (
+                <li key={p.key} className="flex items-center gap-2 py-2 text-xs">
+                  <span className="shrink-0 text-text-muted tabular-nums">{p.date.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}</span>
+                  <span className="flex-1 min-w-0 truncate text-text-secondary">{tr('De {from} a {to}', { from: p.from, to: p.to })}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-text-primary">{f(p.amount)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className={`flex justify-between pt-2 border-t t-line-30 text-xs`}>
+              <span className="font-bold text-text-primary">{tr('Total abonado')}</span>
+              <span className="font-bold tabular-nums text-text-primary">{f(cardPaid)}</span>
+            </div>
+          </>
+        )}
+
         {monthBalance !== undefined && Math.abs(real.cash - monthBalance) >= 1000 && (
           <p className={`mt-4 p-3 text-[11px] text-text-secondary leading-snug bg-white/5 border border-glass-border rounded-2xl t-sq`}>
             Con tus registros de este mes (ingresos − gastos) te quedarían <b className="text-text-primary">{monthBalance < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(monthBalance)} format={f} /></b>;
             en tus cuentas hay <b className="text-text-primary"><AnimatedNumber value={real.cash} format={f} /></b>. La diferencia ({f(Math.abs(real.cash - monthBalance))}) suele ser
             {real.cash > monthBalance ? tr(' plata que ya tenías antes del mes o un ingreso sin registrar.') : tr(' un gasto sin registrar o plata que pasaste a una cuenta de ahorro.')}
+            {cardPaid > 0 && real.cash < monthBalance && <> {tr('De esa diferencia, {x} son abonos a tus tarjetas (no cuentan como gasto).', { x: f(Math.min(cardPaid, monthBalance - real.cash)) })}</>}
           </p>
         )}
 
