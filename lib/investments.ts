@@ -193,15 +193,29 @@ export function investmentValue(inv: Investment, now = new Date()): InvestmentVa
  * Ahorro: queda en los depósitos y gana intereses desde ese día. Fondos y pensión: sube también el valor actual.
  * CDT: un abono que sube el capital del periodo.
  */
-export function depositPatch(inv: Investment, value: number, accountId: string | null, now = new Date()): Partial<Investment> {
+export function depositPatch(inv: Investment, value: number, accountId: string | null, now = new Date(), dates: Date[] = [now]): Partial<Investment> {
   const k = kindOf(inv);
-  const at = now.toISOString();
+  // Uno o varios depósitos del mismo valor (p. ej. las cuotas mensuales de un ahorro programado), cada uno con su fecha
+  const list = dates.length ? dates : [now];
+  const total = value * list.length;
   if (k === 'cdt') {
-    return { amount: inv.amount + value, fundings: [...(inv.fundings || []), { at, amount: value, accountId, kind: 'abono' }] };
+    return { amount: inv.amount + total, fundings: [...(inv.fundings || []), ...list.map(d => ({ at: d.toISOString(), amount: value, accountId, kind: 'abono' as const }))] };
   }
-  const data: Partial<Investment> = { fundings: [...(inv.fundings || []), { at, amount: value, accountId, kind: 'deposito' }] };
-  if (k !== 'ahorro') data.currentValue = Math.max(0, investmentValue(inv, now).value + value);
+  const data: Partial<Investment> = { fundings: [...(inv.fundings || []), ...list.map(d => ({ at: d.toISOString(), amount: value, accountId, kind: 'deposito' as const }))] };
+  if (k !== 'ahorro') data.currentValue = Math.max(0, investmentValue(inv, now).value + total);
   return data;
+}
+
+/** Fechas de N cuotas mensuales desde `start` (aaaa-mm-dd), sin pasar de hoy. Hoy usa la hora actual; los días pasados, el mediodía. */
+export function monthlyDates(start: string, count: number, now = new Date()): Date[] {
+  const today = dayKey(now);
+  const out: Date[] = [];
+  for (let i = 0; i < Math.max(1, count); i++) {
+    const key = addMonthsKey(start, i);
+    if (key > today) break;
+    out.push(key === today ? now : new Date(`${key}T12:00:00`));
+  }
+  return out;
 }
 
 export function formatDay(s: string): string {

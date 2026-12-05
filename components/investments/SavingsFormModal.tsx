@@ -26,7 +26,7 @@ import { Sheet } from '@/components/ui';
 // Los CDT tienen su propio formulario (InvestmentFormModal).
 
 const PLACES: Record<Exclude<InvestmentKind, 'cdt'>, string[]> = {
-  ahorro: ['Nu', 'Lulo Bank', 'Pibank', 'Ualá', 'RappiPay', 'Nequi', 'Bancolombia', 'Davivienda', 'BBVA'],
+  ahorro: ['Nu', 'Lulo Bank', 'Pibank', 'Ualá', 'FNA', 'RappiPay', 'Nequi', 'Bancolombia', 'Davivienda', 'BBVA'],
   fondo: ['Trii', 'tyba', 'Bancolombia', 'Davivienda', 'BBVA', 'Fiduciaria Bogotá', 'Credicorp Capital', 'Acciones y Valores'],
   pension: ['Porvenir', 'Protección', 'Colfondos', 'Skandia'],
 };

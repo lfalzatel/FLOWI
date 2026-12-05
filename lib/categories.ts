@@ -1067,7 +1067,13 @@ export function softHyphenate(label: string): string {
 
 // Busca icono y color para cualquier etiqueta guardada (categoría, comercio, medio de pago o antigua)
 // Nombres viejos o repetidos que son el mismo comercio ("Play Store" es la tienda Google Play)
-const ALIASES: Record<string, string> = { 'play store': 'Google Play', playstore: 'Google Play', gmf: '4x1000', 'cuatro por mil': '4x1000' };
+const ALIASES: Record<string, string> = { 'play store': 'Google Play', playstore: 'Google Play', gmf: '4x1000', 'cuatro por mil': '4x1000', 'fondo nacional del ahorro': 'FNA', 'fondo nacional de ahorro': 'FNA' };
+
+/** Otros nombres con que se busca una opción del catálogo ("fondo nacional" encuentra FNA). */
+export function aliasesOf(label: string): string[] {
+  const key = normalizeText(label);
+  return Object.keys(ALIASES).filter(a => normalizeText(ALIASES[a]) === key);
+}
 
 // Clave normalizada y unificada: "Play Store" y "Google Play" dan lo mismo
 export function aliasKey(text: string): string {
