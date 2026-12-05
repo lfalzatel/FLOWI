@@ -3,7 +3,7 @@ import { tr, useT } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Check, ChevronDown } from 'lucide-react';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { PAYMENT_METHODS, getPaymentMethodsForLang, findCatalogEntry, normalizeText } from '@/lib/categories';
+import { PAYMENT_METHODS, getPaymentMethodsForLang, findCatalogEntry, normalizeText, aliasesOf } from '@/lib/categories';
 import { Sheet } from '@/components/ui';
 
 // Selector de bancos, billeteras y medios de pago con su logo: un campo que abre una hoja con
@@ -55,7 +55,7 @@ export function BankPickerSheet({ title = 'Elige el banco', selected, multiple, 
     const pool = q ? PAYMENT_METHODS : getPaymentMethodsForLang(lang);
     const all = Array.from(new Set([...pool.map(p => p.label), ...extra]));
     const base = onlyBanks ? all.filter(l => !WALLETS.includes(l) && !OTHERS.includes(l)) : all;
-    const match = (l: string) => !q || normalizeText(l).includes(q) || normalizeText(tr(l)).includes(q);
+    const match = (l: string) => !q || normalizeText(l).includes(q) || normalizeText(tr(l)).includes(q) || aliasesOf(l).some(a => a.includes(q));
     // Tus cuentas salen todas, aunque su medio de pago no esté en el catálogo (tarjetas o nombres propios)
     const fav = Array.from(new Set(favorites)).filter(f => (base.includes(f) || !onlyBanks) && match(f));
     const rest = base.filter(l => !fav.includes(l) && match(l));

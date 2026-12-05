@@ -21,7 +21,7 @@ import { SavingsFormModal } from '@/components/investments/SavingsFormModal';
 import { InvestmentKindSheet, KIND_ICON } from '@/components/investments/InvestmentKindSheet';
 import { Investment, InvestmentKind, addExpense, deleteInvestment, updateInvestment } from '@/lib/firestore';
 import { defaultCurrency, formatCurrency } from '@/lib/format';
-import { KIND_INFO, dayKey, depositPatch,formatDay, investmentStatus, investmentValue, kindOf, parseDay, portfolioSummary, whenText } from '@/lib/investments';
+import { KIND_INFO, dayKey, depositPatch, formatDay, monthlyDates, investmentStatus, investmentValue, kindOf, parseDay, portfolioSummary, whenText } from '@/lib/investments';
 
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
@@ -29,6 +29,7 @@ import { PageTourButton } from '@/components/tour/PageTourButton';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
 import { Sheet } from '@/components/ui';
+import { DateInput } from '@/components/ui/DateTimePicker';
 const nameOf = (inv: Investment) => kindOf(inv) === 'cdt' ? `CDT ${inv.bank}` : inv.note ? `${inv.note}` : inv.bank;
 
 export default function InversionesPage() {
@@ -56,6 +57,9 @@ export default function InversionesPage() {
   const [moveAmount, setMoveAmount] = useState('');
   const [moveAccount, setMoveAccount] = useState<string | null | undefined>(undefined);
   const [moveSaving, setMoveSaving] = useState(false);
+  // Fecha del depósito o retiro (puede ser pasada: abonos que ya se hicieron) y cuántas cuotas mensuales iguales
+  const [moveDate, setMoveDate] = useState(dayKey(new Date()));
+  const [moveCount, setMoveCount] = useState('1');
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -114,9 +118,10 @@ export default function InversionesPage() {
         if (k === 'ahorro') await updateInvestment(id, { amount: value, startDate: dayKey(now), adjustments });
         else await updateInvestment(id, { currentValue: value, valueAt: now.toISOString(), adjustments });
       } else if (mode === 'deposito') {
-        await updateInvestment(id, depositPatch(inv, value, moveAccount ?? null, now));
+        await updateInvestment(id, depositPatch(inv, value, moveAccount ?? null, now, monthlyDates(moveDate, Number(moveCount) || 1, now)));
       } else {
-        const data: Partial<Investment> = { payouts: [...(inv.payouts || []), { at: now.toISOString(), amount: value, accountId: moveAccount ?? null, kind: mode }] };
+        const at = moveDate === dayKey(now) ? now : new Date(`${moveDate}T12:00:00`);
+        const data: Partial<Investment> = { payouts: [...(inv.payouts || []), { at: at.toISOString(), amount: value, accountId: moveAccount ?? null, kind: mode }] };
         if (k !== 'ahorro') data.currentValue = Math.max(0, v.value - value);
         await updateInvestment(id, data);
       }
@@ -263,8 +268,8 @@ export default function InversionesPage() {
                         <p className="mt-2 text-[11px] text-amber-500">{tr('Hace más de un mes no actualizas el valor: toca "Actualizar valor" con lo que dice la app.')}</p>
                       )}
                       <div className="mt-3 grid grid-cols-3 gap-2">
-                        <button onClick={() => { setMoving({ inv, mode: 'deposito' }); setMoveAmount(''); setMoveAccount(undefined); }} className={ghost}><ArrowDownToLine className="w-3.5 h-3.5" /> {tr('Depositar')}</button>
-                        <button onClick={() => { setMoving({ inv, mode: 'retiro' }); setMoveAmount(''); setMoveAccount(undefined); }} className={ghost}><ArrowUpFromLine className="w-3.5 h-3.5" /> {tr('Retirar')}</button>
+                        <button onClick={() => { setMoving({ inv, mode: 'deposito' }); setMoveAmount(''); setMoveAccount(undefined); setMoveDate(dayKey(new Date())); setMoveCount('1'); }} className={ghost}><ArrowDownToLine className="w-3.5 h-3.5" /> {tr('Depositar')}</button>
+                        <button onClick={() => { setMoving({ inv, mode: 'retiro' }); setMoveAmount(''); setMoveAccount(undefined); setMoveDate(dayKey(new Date())); setMoveCount('1'); }} className={ghost}><ArrowUpFromLine className="w-3.5 h-3.5" /> {tr('Retirar')}</button>
                         <button onClick={() => { setMoving({ inv, mode: 'ajuste' }); setMoveAmount(formatMoneyInput(v.value)); }} className={ghost}>
                           {k === 'ahorro' ? <><Scale className="w-3.5 h-3.5" /> {tr('Ajustar')}</> : <><RefreshCw className="w-3.5 h-3.5" /> {tr('Valor')}</>}
                         </button>
@@ -425,6 +430,41 @@ export default function InversionesPage() {
                 <p className="text-[11px] text-text-muted mt-1.5">{tr('Desde hoy calculo los intereses a partir de ese saldo.')}</p>
               )}
             </div>
+            {moving.mode !== 'ajuste' && (() => {
+              // Ahorro: los intereses se cuentan desde el saldo inicial, así que no se puede depositar antes de esa fecha
+              const minDay = kindOf(moving.inv) === 'ahorro' ? moving.inv.startDate : undefined;
+              const today = dayKey(new Date());
+              const dates = moving.mode === 'deposito' ? monthlyDates(moveDate, Number(moveCount) || 1) : [];
+              const amt = parseMoneyInput(moveAmount);
+              return (
+                <div className={moving.mode === 'deposito' ? 'grid grid-cols-[1fr_auto] gap-3' : ''}>
+                  <div>
+                    <label htmlFor="mv-date" className="text-xs text-text-muted mb-1.5 block">{moving.mode === 'deposito' ? tr('Fecha (o de la primera cuota)') : tr('Fecha')}</label>
+                    <DateInput id="mv-date" value={moveDate} min={minDay} max={today}
+                               onChange={(e) => e.target.value && setMoveDate(e.target.value)}
+                               className={`w-full bg-glass border px-4 py-3 text-text-primary focus:outline-none border-glass-border rounded-xl focus:border-accent t-sq t-line-30`} />
+                  </div>
+                  {moving.mode === 'deposito' && (
+                    <div className="w-24">
+                      <label htmlFor="mv-count" className="text-xs text-text-muted mb-1.5 block">{tr('Cuotas')}</label>
+                      <input id="mv-count" type="text" inputMode="numeric" autoComplete="off" value={moveCount}
+                             onChange={(e) => setMoveCount(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                             className={`w-full bg-glass border px-4 py-3 text-center font-bold text-text-primary focus:outline-none border-glass-border rounded-xl focus:border-accent t-sq t-line-30`} />
+                    </div>
+                  )}
+                  {moving.mode === 'deposito' && dates.length > 1 && (
+                    <p className="col-span-2 text-[11px] text-text-muted -mt-1 leading-snug">
+                      {tr('{n} depósitos de {a}, uno cada mes del {b} al {c}: {d} en total.', {
+                        n: dates.length, a: fmt(amt), b: formatDay(dayKey(dates[0])), c: formatDay(dayKey(dates[dates.length - 1])), d: fmt(amt * dates.length),
+                      })}
+                    </p>
+                  )}
+                  {moving.mode === 'deposito' && Number(moveCount) > 1 && dates.length < Number(moveCount) && (
+                    <p className="col-span-2 text-[11px] text-amber-300/90 -mt-1 leading-snug">{tr('Solo hasta hoy: las cuotas futuras las agregas cuando las pagues.')}</p>
+                  )}
+                </div>
+              );
+            })()}
             {moving.mode !== 'ajuste' && (
               <AccountPicker accounts={accounts} value={moveAccount} onChange={setMoveAccount}
                              label={moving.mode === 'deposito' ? tr('¿De qué cuenta sale?') : tr('¿A qué cuenta llega?')}
