@@ -7,10 +7,11 @@ import { Sheet } from '@/components/ui';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { RealMoneyInfo } from '@/hooks/useRealMoney';
 import { formatCurrency } from '@/lib/format';
+import { monthFlow } from '@/lib/moneyFlow';
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
 // Al tocar "Dinero disponible": la plata que hay en cada cuenta y el atajo para ajustarlas
-export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currency = 'COP', onClose }: {
+export function MoneyInfoModal({ real, pendingCommitments, currency = 'COP', onClose }: {
   real: RealMoneyInfo; pendingCommitments: number; monthBalance?: number; currency?: string; onClose: () => void;
 }) {
   const f = (n: number) => formatCurrency(n, currency);
@@ -30,6 +31,16 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
                  to: m.kind === 'transfer' ? cardName(m.transfer.toId) : '', amount: -m.amount })))
     .sort((a, b) => b.date.getTime() - a.date.getTime());
   const cardPaid = cardPays.reduce((sum, p) => sum + p.amount, 0);
+  // ¿A dónde fue tu plata este mes? Cuadra exacto con el total para gastar (lib/moneyFlow.ts)
+  const kindOf = new Map(real.states.map(s => [s.account.id!, s.account.kind === 'credito' ? 'credito' as const : s.account.purpose === 'ahorro' ? 'ahorro' as const : 'gastar' as const]));
+  const flow = monthFlow(spend, kindOf, now);
+  const monthName = now.toLocaleDateString(currentLocale(), { month: 'long' });
+  const fl = (label: string, n: number, sign: '+' | '−' | '', cls = 'text-text-secondary', strong = false) => (
+    <p className={`flex justify-between gap-3 ${strong ? 'font-bold text-text-primary pt-1.5 mt-1 border-t border-glass-border' : cls}`}>
+      <span>{label}</span>
+      <span className="tabular-nums whitespace-nowrap">{sign}{sign ? ' ' : ''}{n < 0 && !sign ? '−' : ''}{f(Math.abs(n))}</span>
+    </p>
+  );
   const row = (s: typeof real.states[number]) => (
     <li key={s.account.id} className="flex items-center gap-3 py-2">
       <span className={`w-9 h-9 shrink-0 flex items-center justify-center bg-glass border rounded-xl t-sq t-line-30`}>
@@ -90,14 +101,25 @@ export function MoneyInfoModal({ real, pendingCommitments, monthBalance, currenc
           </>
         )}
 
-        {monthBalance !== undefined && Math.abs(real.cash - monthBalance) >= 1000 && (
-          <p className={`mt-4 p-3 text-[11px] text-text-secondary leading-snug bg-white/5 border border-glass-border rounded-2xl t-sq`}>
-            Con tus registros de este mes (ingresos − gastos) te quedarían <b className="text-text-primary">{monthBalance < 0 ? '−' : ''}<AnimatedNumber value={Math.abs(monthBalance)} format={f} /></b>;
-            en tus cuentas hay <b className="text-text-primary"><AnimatedNumber value={real.cash} format={f} /></b>. La diferencia ({f(Math.abs(real.cash - monthBalance))}) suele ser
-            {real.cash > monthBalance ? tr(' plata que ya tenías antes del mes o un ingreso sin registrar.') : tr(' un gasto sin registrar o plata que pasaste a una cuenta de ahorro.')}
-            {cardPaid > 0 && real.cash < monthBalance && <> {tr('De esa diferencia, {x} son abonos a tus tarjetas (no cuentan como gasto).', { x: f(Math.min(cardPaid, monthBalance - real.cash)) })}</>}
-          </p>
-        )}
+        {/* ¿A dónde fue tu plata este mes? */}
+        <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-text-muted">{tr('¿A dónde fue tu plata en {m}?', { m: monthName })}</p>
+        <div className={`mt-1.5 p-3 text-xs space-y-1 rounded-2xl bg-white/5 border border-glass-border t-soft`}>
+          {fl(tr('Tenías al empezar el mes'), flow.opening, '', flow.opening < 0 ? MONEY_TEXT.neg : 'text-text-secondary')}
+          {fl(tr('Ingresos'), flow.income, '+', MONEY_TEXT.pos)}
+          {flow.refunds > 0 && fl(tr('Te devolvieron de gastos compartidos'), flow.refunds, '+', MONEY_TEXT.pos)}
+          {fl(tr('Gastos pagados desde tus cuentas'), flow.spent, '−', MONEY_TEXT.neg)}
+          {flow.cardPays > 0 && fl(tr('Abonos a tus tarjetas'), flow.cardPays, '−', MONEY_TEXT.debt)}
+          {fl(tr('Invertido (CDT y ahorro)'), flow.invested, '−', MONEY_TEXT.save)}
+          {flow.investBack > 0 && fl(tr('Volvió de tus inversiones'), flow.investBack, '+', MONEY_TEXT.pos)}
+          {Math.abs(flow.adjust) >= 1 && fl(tr('Saldos puestos o ajustados a mano'), flow.adjust, flow.adjust < 0 ? '−' : '+')}
+          {Math.abs(flow.other) >= 1 && fl(tr('Otros movimientos'), flow.other, flow.other < 0 ? '−' : '+')}
+          {fl(tr('Dinero disponible hoy'), flow.closing, '', '', true)}
+        </div>
+        <ul className="mt-2 space-y-1 text-[11px] text-text-muted leading-snug list-disc pl-4">
+          <li>{tr('Las compras con tarjeta de crédito no salen de tus cuentas el día de la compra: salen cuando abonas a la tarjeta.')}</li>
+          <li>{tr('Lo que pasas a un CDT o a una cuenta de ahorro no es un gasto: sigue siendo tuyo (lo ves en Patrimonio neto).')}</li>
+          {flow.opening < 0 && <li>{tr('Empezaste el mes en rojo: gastaste o invertiste antes de que llegara tu ingreso.')}{flow.investedBefore.map((x, i) => <span key={i}> {tr('El {d} pasaste {a} a una inversión.', { d: x.date.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' }), a: f(x.amount) })}</span>)}</li>}
+        </ul>
 
         <p className="mt-4 text-[11px] text-text-muted leading-snug">
           {tr('Si algún saldo no coincide con tu banco, ajústalo en Cuentas y patrimonio. Desde ahí, tus gastos e ingresos lo mantienen al día.')}
