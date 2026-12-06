@@ -3883,4 +3883,8 @@ export const EN: Record<string, string> = {
   '7 días gratis': '7 free days',
   '¡Ya eres Premium, {n}! Disfruta todo FLOWI.': 'You are Premium now, {n}! Enjoy all of FLOWI.',
   '¡Ya eres Premium! Disfruta todo FLOWI.': 'You are Premium now! Enjoy all of FLOWI.',
+  'Tus gastos del mes': 'Your expenses this month',
+  'Con tarjeta de crédito (salen con los abonos)': 'With credit card (paid when you pay the card)',
+  'Antes de crear o ajustar una cuenta (ya estaban en su saldo)': 'Before creating or adjusting an account (already in its balance)',
+  'Pagaste la parte de otros': 'You paid other people’s share',
 };

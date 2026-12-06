@@ -54,3 +54,33 @@ export function monthFlow(spend: AccountState[], kindOf: Map<string, 'credito' |
   f.opening = f.closing - (f.income + f.refunds - f.spent - f.cardPays - f.invested + f.investBack + f.adjust + f.other);
   return f;
 }
+
+export interface SpentBreakdown {
+  monthExpenses: number; // todos los gastos del mes (la tarjeta Gastos)
+  byCard: number;        // comprados con tarjeta de crédito: salen de las cuentas con los abonos
+  before: number;        // de antes de crear o ajustar una cuenta: ya estaban en su saldo inicial
+  forOthers: number;     // pagaste por otros y aún no te devuelven (en Gastos solo va tu parte)
+}
+
+/** Por qué "Gastos del mes" y "Gastos pagados desde tus cuentas" no son iguales.
+ *  monthExpenses − byCard − before + forOthers = spent (de monthFlow). */
+export function spentBreakdown(all: AccountState[], spendIds: Set<string>, monthExpenses: number, spent: number, now = new Date()): SpentBreakdown {
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  let byCard = 0, forOthers = 0;
+  const seen = new Set<unknown>();
+  for (const s of all) {
+    for (const m of s.movements) {
+      const t = m.date.getTime();
+      if (m.kind !== 'tx' || m.tx.type !== 'gasto' || t < start || t >= end) continue;
+      if (s.account.kind === 'credito' && m.amount < 0) byCard += -m.amount;
+      else if (spendIds.has(s.account.id!) && m.amount < 0 && m.tx.shared?.paidByMe && !seen.has(m.tx)) {
+        seen.add(m.tx);
+        forOthers += Math.max(0, -m.amount - m.tx.amount);
+      }
+    }
+  }
+  // Lo que queda (gastos que no movieron ninguna cuenta) es de antes de crear o ajustar una cuenta
+  const before = Math.max(0, monthExpenses - byCard + forOthers - spent);
+  return { monthExpenses, byCard, before, forOthers };
+}
