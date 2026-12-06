@@ -49,6 +49,8 @@ import { ItemsSection } from './expense/ItemsSection';
 import { ShareSection } from './expense/ShareSection';
 import { editValues, toTimeString } from './expense/editValues';
 import { ForeignAmountBox, type ForeignDraft } from './expense/ForeignAmountBox';
+import { ReceiptPhotoField, type PhotoDraft } from './expense/ReceiptPhotoField';
+import { deletePhotoIfUnused, newPhotoId, saveReceiptPhoto } from '@/lib/receiptPhoto';
 import { effectiveRate, parseRate } from '@/lib/fx';
 
 interface AddExpenseModalProps {
@@ -99,6 +101,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [paymentMethod, setPaymentMethod] = useState(restoreDraft?.paymentMethod || '');
   // Pagado en otra moneda (100 USD): el monto se llena solo con la tasa
   const [foreign, setForeign] = useState<ForeignDraft | null>(null);
+  // Foto de la factura guardada con el gasto
+  const [photo, setPhoto] = useState<PhotoDraft | null>(null);
   const [isFixed, setIsFixed] = useState(restoreDraft?.isFixed ?? (initialVoiceParsed?.isFixed || false));
   // Modo negocio: se marca solo con categorías de negocio (Venta, Inventario…) y se puede cambiar
   const [isBusiness, setIsBusiness] = useState(() => initialBusiness ||
@@ -249,7 +253,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     const v = editValues(transactionToEdit, allTx, date, time);
     setType(v.type); setAmount(v.amount); setDescription(v.description); setCategory(v.category); setMerchant(v.merchant);
     setItems(v.items); setSaleCosts(v.saleCosts); setShared(v.shared); setAutoSum(v.autoSum); setPaymentMethod(v.paymentMethod);
-    setIsFixed(v.isFixed); setIsBusiness(v.isBusiness); setDate(v.date); setTime(v.time); setForeign(v.foreign);
+    setIsFixed(v.isFixed); setIsBusiness(v.isBusiness); setDate(v.date); setTime(v.time); setForeign(v.foreign); setPhoto(v.photo);
     // Cómo estaba al abrirlo (para saber si se cambió algo y guardar borrador)
     editBase.current = JSON.stringify(v.base);
     // Cambios que se estaban haciendo antes de una recarga
@@ -328,7 +332,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
 
   const resetForNext = () => {
     setAmount(''); setDescription(''); setCategory(''); setMerchant(''); setItems(undefined); setAutoSum(false);
-    setShared(null); setSuggestedCat(null); setIsFixed(false); setIsBusiness(initialBusiness); setForeign(null);
+    setShared(null); setSuggestedCat(null); setIsFixed(false); setIsBusiness(initialBusiness); setForeign(null); setPhoto(null);
     autoCategory.current = '';
     noCategoryOk.current = false;
     setSaleCosts([]);
@@ -353,11 +357,15 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
 
     setLoading(true);
     try {
+      // Foto: se reusa el id de la guardada (al cambiarla se reemplaza) o se crea uno nuevo
+      const photoId = photo && (photo.id || photo.changed) ? (photo.id || newPhotoId()) : null;
+      const photoImage = photo?.changed ? photo.image : null;
+      const prevPhotoId = transactionToEdit?.photoId || null;
       const { data, finalCategory, finalMerchant, finalDate } = buildTxData({
         userId: user.uid, type, amount: sharedInfo ? sharedMine : amountNum, description, category, merchant, paymentMethod,
         date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo,
         countBeforeId: beforeBase && countBefore && targetAccount?.id ? targetAccount.id : undefined,
-        original: foreignOriginal,
+        original: foreignOriginal, photoId,
       });
 
       recordUsage(usageBucket, finalCategory);
@@ -370,10 +378,21 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
       triggerPowerAnimation(numericAmount, transactionToEdit?.id ? 'edicion' : type);
       if (again) resetForNext(); else onClose();
 
+      if (photoId && photoImage) {
+        // Si la foto no se pudo guardar, el gasto se guarda igual (sin foto nueva)
+        try { await saveReceiptPhoto(user.uid, photoId, photoImage); }
+        catch (err) {
+          console.error('No se pudo guardar la foto:', err);
+          const d = data as Record<string, unknown>;
+          if (photoId === prevPhotoId) { /* queda la foto anterior */ } else if (prevPhotoId) d.photoId = prevPhotoId; else delete d.photoId;
+        }
+      }
       await saveTransaction({
         data, userId: user.uid, type, items, split, sharedInfo, description, finalMerchant, finalCategory, finalDate,
         numericAmount, transactionToEdit, transactions, isBusiness, saleCosts, bizId, paymentMethod,
       });
+      // Se quitó la foto: se borra si ningún otro gasto (parte de la misma compra) la usa
+      if (prevPhotoId && prevPhotoId !== photoId) await deletePhotoIfUnused(prevPhotoId, transactionToEdit!.id!, transactions);
 
       onSuccess?.();
     } catch (error) {
@@ -472,6 +491,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                             linkFor={linkFor} editId={transactionToEdit?.id} fmt={fmt} cents={cents}
                             canSend={!transactionToEdit && !!user && !user.isAnonymous} onSend={() => setSendOpen(true)} />
             )}
+            <ReceiptPhotoField photo={photo} setPhoto={setPhoto} />
             {type === 'ingreso' && isBusiness && (
               <div className="mt-2">
                 <SaleCostsEditor costs={saleCosts} saleAmount={amountNum} fmt={fmt} onChange={setSaleCosts} />

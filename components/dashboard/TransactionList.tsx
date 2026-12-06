@@ -57,7 +57,7 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
       {items.map((t, idx) => {
         const i = Math.min(idx, 12); // en listas largas, que las últimas no tarden en aparecer
         const cat = getCategoryIcon(t.category);
-        const details = [tr(t.category), t.merchant, t.paymentMethod].filter(Boolean).join(' · ');
+        const details = (t.photoId ? '📎 ' : '') + [tr(t.category), t.merchant, t.paymentMethod].filter(Boolean).join(' · ');
         const displayName = t.description || tr(t.category);
         // Compras con productos adentro (recibo o gasto manual con productos): cuántos y en cuántas categorías
         const prodCount = t.items?.length ?? 0;

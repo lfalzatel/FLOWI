@@ -6,7 +6,7 @@ import type { OriginalAmount } from '@/lib/fx';
 import { costLabel, SaleCostDraft } from '@/components/forms/SaleCostsEditor';
 
 // Lo que se guarda de un gasto o ingreso del formulario (AddExpenseModal)
-export function buildTxData({ userId, type, amount, description, category, merchant, paymentMethod, date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo, countBeforeId, original }: {
+export function buildTxData({ userId, type, amount, description, category, merchant, paymentMethod, date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo, countBeforeId, original, photoId }: {
   userId: string;
   type: 'gasto' | 'ingreso';
   amount: number;          // con compartido, solo tu parte
@@ -23,6 +23,7 @@ export function buildTxData({ userId, type, amount, description, category, merch
   sharedInfo: SharedInfo | null;
   countBeforeId?: string;  // cuenta cuyo saldo sí se mueve aunque el gasto sea de antes de crearla
   original?: OriginalAmount | null; // pagado en otra moneda
+  photoId?: string | null;          // foto de la factura (lib/receiptPhoto.ts)
 }) {
   const finalCategory = category.trim() || 'Otros';
   const finalMerchant = type === 'gasto' ? merchant.trim() : '';
@@ -55,6 +56,7 @@ export function buildTxData({ userId, type, amount, description, category, merch
     ...(sharedInfo ? { shared: sharedInfo } : transactionToEdit?.shared ? { shared: null } : {}),
     // Valor en otra moneda; al editar se envía null para quitarlo
     ...(original ? { original } : transactionToEdit?.original ? { original: null } : {}),
+    ...(photoId ? { photoId } : transactionToEdit?.photoId ? { photoId: null } : {}),
   };
 
   return { data, finalCategory, finalMerchant, finalDate };
