@@ -3803,4 +3803,6 @@ export const PT: Record<string, string> = {
   'Registra tus gastos o ingresos cada día. Los {p} que más días registren en el mes ganan una semana de Premium.': 'Registre seus gastos ou receitas todos os dias. Os {p} que registrarem em mais dias no mês ganham uma semana de Premium.',
   'Cuenta un día por cada día en que registras algo, no la cantidad de registros. Tú decides si apareces en el ranking.': 'Conta um dia para cada dia em que você registra algo, não a quantidade de registros. Você decide se aparece no ranking.',
   'Ver el ranking': 'Ver o ranking',
+  'Invitación': 'Convite',
+  '7 días gratis': '7 dias grátis',
 };
