@@ -3756,4 +3756,11 @@ export const PT: Record<string, string> = {
   'Gastos de hoy (cuentan en la cuota de hoy)': 'Gastos de hoje (contam na cota de hoje)',
   'Para repartir': 'Para dividir',
   'Repartido en {a} días (hasta {d})': 'Dividido em {a} dias (até {d})',
+  'Lo que tienes en tus cuentas ({a}) no alcanza para lo que debes apartar para tarjetas y compromisos: te faltan {b}. Procura no hacer gastos nuevos hasta tu próximo ingreso.': 'O que você tem nas suas contas ({a}) não cobre o que precisa separar para cartões e compromissos: faltam {b}. Evite novos gastos até sua próxima receita.',
+  'tienes': 'você tem',
+  '(+) En tus cuentas hoy': '(+) Nas suas contas hoje',
+  '(-) Apartado para tarjetas': '(-) Separado para cartões',
+  '(-) Compromisos por pagar': '(-) Compromissos a pagar',
+  '(=) Disponible libre': '(=) Disponível livre',
+  'Es la plata real de tus cuentas, como "Dinero disponible" en el inicio. Este mes te entraron {a} y registraste gastos por {b}; la diferencia con tus cuentas son pagos a tarjetas, plata a CDT y movimientos que no son gastos.': 'É o dinheiro real das suas contas, como "Dinheiro disponível" no início. Este mês entraram {a} e você registrou gastos de {b}; a diferença com suas contas são pagamentos de cartões, dinheiro para CDB e movimentos que não são gastos.',
 };
