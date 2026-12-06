@@ -19,13 +19,13 @@ import type { Transaction } from '@/lib/firestore';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { Mic, MicOff, X, Sparkles, Check, RefreshCw, Keyboard, AlertCircle, Trash2, Layers, Compass, Camera } from 'lucide-react';
+import { Mic, MicOff, X, Sparkles, Check, RefreshCw, Keyboard, AlertCircle, Trash2, Layers, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
 import { detectUserLocaleAndCurrency } from '@/lib/geoUtils';
-import { parseMultiVoiceTransaction, ParsedVoiceResult, ParsedVoiceItem, ParsedVoiceCommand, speakText, cleanReminderTitle, appSpeechLang, appSpeechLocale } from '@/lib/voiceParser';
+import { parseMultiVoiceTransaction, ParsedVoiceResult, ParsedVoiceItem, ParsedVoiceCommand, speakText, appSpeechLang, appSpeechLocale } from '@/lib/voiceParser';
 import { englishDescription, englishToParserText, setVoiceEnglish } from '@/lib/voiceEnglish';
 import { portugueseDescription, portugueseToParserText, setVoicePortuguese } from '@/lib/voicePortuguese';
 import { useCommitments } from '@/hooks/useCommitments';
@@ -34,21 +34,17 @@ import { formatCurrency } from '@/lib/format';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { cleanItems as cleanReceiptItems } from '@/lib/receiptItems';
-import { triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
-import { AiConnectGuide } from '@/components/settings/AiConnectGuide';
 import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
 import { methodsOf } from '@/lib/accounts';
-import { useInvestments } from '@/hooks/useInvestments';
-import { updateInvestment, type Investment, type InvestmentKind } from '@/lib/firestore';
-import { KIND_INFO, depositPatch, investmentValue, kindOf } from '@/lib/investments';
-import { INVEST_KIND_ORDER, detectInvestDeposit, detectInvestKind, pickOption, spokenAmount } from '@/lib/voiceInvest';
-import { AccountPicker } from '@/components/accounts/AccountPicker';
-import { formatMoneyInput, parseMoneyInput } from '@/components/accounts/AccountModals';
-import { CalcAmountInput } from '@/components/forms/CalcAmountInput';
+import { detectInvestDeposit } from '@/lib/voiceInvest';
 import { VoiceCommandCard } from './voice/VoiceCommandCard';
 import { VoiceTxCard } from './voice/VoiceTxCard';
 import { VoiceCategoryPicker } from './voice/VoiceCategoryPicker';
 import { saveVoiceItems } from './voice/saveVoiceItems';
+import { useVoiceInvest } from './voice/useVoiceInvest';
+import { VoiceInvestPanel } from './voice/VoiceInvestPanel';
+import { answerPending, type PendingAction } from './voice/answerPending';
+import { NoAiKeyNotice } from './voice/NoAiKeyNotice';
 
 interface VoiceAssistantModalProps {
   onClose: () => void;
@@ -94,14 +90,17 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const [showSuccessAnim, setShowSuccessAnim] = useState(false);
   const [showCategoryPickerIdx, setShowCategoryPickerIdx] = useState<number | null>(null);
 
-  const [pendingAction, setPendingAction] = useState<'create_reminder' | 'create_note' | 'create_income' | 'create_expense' | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 
-  // Depositar en una inversión por voz: tipo (CDT, ahorro…) → cuál de ellas → cuánto → de qué cuenta sale
-  type InvestFlow = { step: 'kind' | 'pick' | 'amount' | 'confirm'; kind: InvestmentKind | null; invId: string | null; amount: number | null };
-  const [investFlow, setInvestFlow] = useState<InvestFlow | null>(null);
-  const [investAccount, setInvestAccount] = useState<string | null | undefined>(undefined);
-  const [investSaving, setInvestSaving] = useState(false);
-  const { investments } = useInvestments();
+  // Depositar en una inversión por voz (voice/useVoiceInvest)
+  const invest = useVoiceInvest({
+    currency: profile?.currency, activeAccounts,
+    stopListening: () => stopListening(), speakThenListen: (t) => speakThenListen(t),
+    setErrorMsg, setTranscript: (t) => setTranscript(t),
+    onSaved: () => setShowSuccessAnim(true),
+    onDone: () => { if (onSuccessBulk) onSuccessBulk(); onClose(); },
+  });
+  const { investFlow, investments, answerInvest, goInvest, setInvestAccount } = invest;
 
   const recognitionRef = useRef<any>(null);
   // FLOWI habla y al terminar enciende el micrófono. Si la persona la interrumpe tocando el micrófono,
@@ -117,7 +116,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const receiptInputRef = useRef<HTMLInputElement>(null);
   const [photoAsk, setPhotoAsk] = useState(false); // ¿cámara o galería?
   const [receiptStatus, setReceiptStatus] = useState<'idle' | 'loading' | 'done' | 'no-key' | 'error'>('idle');
-  const [showAiGuide, setShowAiGuide] = useState(false); // tutorial de cómo conectar la IA
   const [receiptError, setReceiptError] = useState('');
   // Recibos que le quedan hoy (plan gratis); null = no mostrar
   const [receiptsLeft, setReceiptsLeft] = useState<number | null>(null);
@@ -309,124 +307,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
     });
   };
 
-  // ── Depositar en una inversión ──
-  const activeInv = investments.filter(i => i.status !== 'cerrado' && i.id);
-  const invName = (inv: Investment) => kindOf(inv) === 'cdt' ? `CDT ${inv.bank}` : inv.note ? `${inv.bank} · ${inv.note}` : inv.bank;
-  const investKinds = INVEST_KIND_ORDER.filter(k => activeInv.some(i => kindOf(i) === k));
-  const investOptions = (kind: InvestmentKind | null) => activeInv.filter(i => !kind || kindOf(i) === kind);
-  const kindName = (k: InvestmentKind) => tr(KIND_INFO[k].short);
-  const fmtMoney = (n: number) => formatCurrency(n, profile?.currency);
-  const listText = (names: string[]) => names.map((n, i) => `${i + 1}, ${n}`).join('. ');
-  const voiceLang = () => detectUserLocaleAndCurrency(profile?.currency).language;
-
-  // Avanza al siguiente paso que falte, lo dice en voz alta y escucha la respuesta
-  const goInvest = (f: Omit<InvestFlow, 'step'>, retry = false) => {
-    setErrorMsg(null);
-    if (!activeInv.length) {
-      setInvestFlow(null);
-      const msg = tr('Aún no tienes inversiones. Créala primero en Inversiones y luego le depositas con la voz.');
-      setErrorMsg(msg);
-      speakText(msg, voiceLang());
-      return;
-    }
-    const next = { ...f };
-    let prefix = retry ? `${tr('No te entendí.')} ` : '';
-    if (next.kind && !investOptions(next.kind).length) {
-      prefix += `${tr('No tienes {a} activos.', { a: kindName(next.kind) })} `;
-      next.kind = null;
-    }
-    // Lo que solo tiene una opción se elige solo
-    if (!next.invId && !next.kind && investKinds.length === 1) next.kind = investKinds[0];
-    if (!next.invId && next.kind) {
-      const opts = investOptions(next.kind);
-      if (opts.length === 1) next.invId = opts[0].id as string;
-    }
-    const inv = next.invId ? activeInv.find(i => i.id === next.invId) : undefined;
-    let step: InvestFlow['step'];
-    let say: string;
-    if (!inv && !next.kind) {
-      step = 'kind';
-      say = `${tr('¿En qué quieres depositar?')} ${listText(investKinds.map(kindName))}`;
-    } else if (!inv) {
-      step = 'pick';
-      say = `${tr('¿En cuál?')} ${listText(investOptions(next.kind).map(invName))}`;
-    } else if (!next.amount) {
-      step = 'amount';
-      say = tr('¿Cuánto quieres depositar en {a}?', { a: invName(inv) });
-    } else {
-      step = 'confirm';
-      say = tr('Vas a depositar {a} en {b}. Elige de qué cuenta sale y toca Guardar.', { a: fmtMoney(next.amount), b: invName(inv) });
-    }
-    setInvestFlow({ ...next, step });
-    if (step === 'confirm') { stopListening(); speakText(prefix + say, voiceLang()); }
-    else speakThenListen(prefix + say);
-  };
-
-  const closeInvest = () => {
-    stopListening();
-    setInvestFlow(null);
-    setInvestAccount(undefined);
-    setTranscript('');
-  };
-
-  // Respuesta dicha en el paso en que va
-  const answerInvest = (text: string) => {
-    const f = investFlow;
-    if (!f) return;
-    if (/\b(?:cancelar|cancela|cancel|salir|olvidalo|olvídalo)\b/i.test(text)) { closeInvest(); return; }
-    if (f.step === 'kind') {
-      const kind = detectInvestKind(text);
-      const idx = kind ? null : pickOption(text, investKinds.map(kindName));
-      const chosen = kind ?? (idx !== null ? investKinds[idx] : null);
-      if (!chosen) { goInvest(f, true); return; }
-      goInvest({ ...f, kind: chosen, amount: f.amount ?? spokenAmountAfterChoice(text) });
-      return;
-    }
-    if (f.step === 'pick') {
-      const opts = investOptions(f.kind);
-      const idx = pickOption(text, opts.map(invName));
-      if (idx === null) { goInvest(f, true); return; }
-      goInvest({ ...f, invId: opts[idx].id as string });
-      return;
-    }
-    const amount = spokenAmount(text);
-    if (!amount) { goInvest(f, true); return; }
-    goInvest({ ...f, amount });
-  };
-  // "CDT, 200 mil": el monto que venga junto con el tipo (no "la 2")
-  const spokenAmountAfterChoice = (text: string) => {
-    const a = spokenAmount(text);
-    return a && a >= 1000 ? a : null;
-  };
-
-  // Elegir tocando en vez de hablar
-  const chooseInvest = (patch: Partial<Omit<InvestFlow, 'step'>>) => {
-    if (!investFlow) return;
-    stopListening();
-    goInvest({ kind: investFlow.kind, invId: investFlow.invId, amount: investFlow.amount, ...patch });
-  };
-
-  const saveInvest = async () => {
-    const inv = investFlow?.invId ? activeInv.find(i => i.id === investFlow.invId) : undefined;
-    const value = investFlow?.amount || 0;
-    if (!inv?.id || value <= 0 || investSaving || (activeAccounts.length > 0 && investAccount === undefined)) return;
-    setInvestSaving(true);
-    stopListening();
-    try {
-      await updateInvestment(inv.id, depositPatch(inv, value, investAccount ?? null));
-      setShowSuccessAnim(true);
-      triggerConfettiWithSynth(2.0);
-      speakText(tr('Depósito guardado en {a}', { a: invName(inv) }), voiceLang(), () => {
-        setTimeout(() => { if (onSuccessBulk) onSuccessBulk(); onClose(); }, 400);
-      });
-    } catch (err) {
-      console.error('Error guardando el depósito:', err);
-      setErrorMsg(tr('Error al guardar. Intenta nuevamente.'));
-    } finally {
-      setInvestSaving(false);
-    }
-  };
-
   const isTx = (r: ParsedVoiceItem | undefined) => !!r && (!('kind' in r) || r.kind === 'transaction');
   const flash = (keys: string[]) => {
     setFlashKeys(keys);
@@ -554,129 +434,10 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
       // Si había un estado conversacional pendiente (creación de recordatorio, nota, ingreso o gasto):
       if (pendingAction) {
-        if (pendingAction === 'create_income') {
-          const results = localizeResults(parseMultiVoiceTransaction(text, allCategories));
-          results.forEach(r => {
-            if (!('kind' in r) || r.kind === 'transaction') {
-              const tx = r as ParsedVoiceResult;
-              tx.type = 'ingreso';
-              tx.isFixed = false;
-              if (tx.category === 'Arriendo') {
-                tx.category = 'Arriendo recibido';
-              }
-            }
-          });
-          setParsedResults(results);
-          setPendingAction(null);
-          setTranscript('');
-          return;
-        }
-
-        if (pendingAction === 'create_expense') {
-          const results = localizeResults(parseMultiVoiceTransaction(text, allCategories));
-          results.forEach(r => {
-            if (!('kind' in r) || r.kind === 'transaction') {
-              const tx = r as ParsedVoiceResult;
-              tx.type = 'gasto';
-            }
-          });
-          setParsedResults(results);
-          setPendingAction(null);
-          setTranscript('');
-          return;
-        }
-
-        if (pendingAction === 'create_reminder') {
-          let dueDate = new Date().toISOString().split('T')[0];
-          if (/\bmañana\b/i.test(text)) {
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            dueDate = tomorrow.toISOString().split('T')[0];
-          }
-
-          // Detección de Frecuencia por Voz
-          let frequency: 'once' | 'daily' | 'weekly' | 'monthly' = 'once';
-          if (/\b(diario|diaria|cada d[íi]a|todos los d[íi]as)\b/i.test(text)) {
-            frequency = 'daily';
-          } else if (/\b(semanal|cada semana|todas las semanas)\b/i.test(text)) {
-            frequency = 'weekly';
-          } else if (/\b(mensual|cada mes|todos los meses)\b/i.test(text)) {
-            frequency = 'monthly';
-          }
-
-          // Detección de Hora por Voz
-          let time = '08:00';
-          const timeMatch = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|de la mañana|de la tarde|de la noche)?\b/i);
-          if (timeMatch) {
-            let hour = parseInt(timeMatch[1], 10);
-            const min = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
-            const period = timeMatch[3]?.toLowerCase();
-            if (period && (period.includes('pm') || period.includes('tarde') || period.includes('noche')) && hour < 12) {
-              hour += 12;
-            } else if (period && (period.includes('am') || period.includes('mañana')) && hour === 12) {
-              hour = 0;
-            }
-            if (hour >= 0 && hour <= 23 && min >= 0 && min <= 59) {
-              time = `${hour.toString().padStart(2, '0')}:${min.toString().padStart(2, '0')}`;
-            }
-          }
-
-          const cleanTitle = cleanReminderTitle(text);
-
-          const reminderCmd: ParsedVoiceCommand = {
-            kind: 'command',
-            action: 'create_reminder',
-            targetUrl: '/servicios/recordatorios',
-            title: tr('Nuevo Recordatorio 🔔'),
-            content: cleanTitle,
-            dueDate,
-            time,
-            frequency,
-            label: tr('Guardar Recordatorio'),
-            rawText: text
-          };
-          setParsedResults([reminderCmd]);
-          setPendingAction(null);
-          setTranscript('');
-          return;
-        }
-
-        if (pendingAction === 'create_note') {
-          let title = '';
-          let content = text;
-
-          const titleMatch = text.match(/\b(?:t[íi]tulo|asunto)\s*[:\-]?\s*(.+?)(?:\s+(?:contenido|nota|texto|cuerpo)\s*[:\-]?\s*(.+)|$)/i);
-          if (titleMatch) {
-            title = titleMatch[1].trim();
-            if (titleMatch[2]) content = titleMatch[2].trim();
-          } else {
-            const parts = text.split(/[:\-–—]/);
-            if (parts.length > 1 && parts[0].trim().length < 30) {
-              title = parts[0].trim();
-              content = parts.slice(1).join('-').trim();
-            } else {
-              const words = text.split(/\s+/);
-              title = words.length <= 4 ? text : words.slice(0, 3).join(' ');
-            }
-          }
-
-          title = title.charAt(0).toUpperCase() + title.slice(1);
-          content = content.charAt(0).toUpperCase() + content.slice(1);
-
-          const noteCmd: ParsedVoiceCommand = {
-            kind: 'command',
-            action: 'create_note',
-            targetUrl: '/servicios/notas',
-            title,
-            content,
-            label: tr('Guardar Nota'),
-            rawText: text
-          };
-          setParsedResults([noteCmd]);
-          setPendingAction(null);
-          setTranscript('');
-          return;
-        }
+        setParsedResults(answerPending(pendingAction, text, allCategories, localizeResults));
+        setPendingAction(null);
+        setTranscript('');
+        return;
       }
 
       const results = localizeResults(parseMultiVoiceTransaction(text, allCategories, context === 'ingreso' ? 'ingreso' : 'gasto'));
@@ -920,60 +681,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
           )}
         </div>
 
-        {investFlow && (() => {
-          const inv = investFlow.invId ? activeInv.find(i => i.id === investFlow.invId) : undefined;
-          const optBtn = `w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm border transition-colors active:scale-[0.98] rounded-xl border-glass-border text-text-primary hover:bg-white/10 t-sq t-line-40 t-acc`;
-          const num = (i: number) => <span className={`w-6 h-6 shrink-0 flex items-center justify-center text-xs font-bold bg-accent/15 text-accent rounded-full t-sq`}>{i + 1}</span>;
-          return (
-            <div className="w-full mt-1 mb-2 space-y-2 text-left normal-case">
-              <p className={`text-sm font-bold text-text-primary t-acc t-up`}>
-                {investFlow.step === 'kind' ? tr('¿En qué quieres depositar?')
-                  : investFlow.step === 'pick' ? tr('¿En cuál?')
-                  : investFlow.step === 'amount' ? tr('¿Cuánto quieres depositar en {a}?', { a: inv ? invName(inv) : '' })
-                  : tr('Depositar en {a}', { a: inv ? invName(inv) : '' })}
-              </p>
-              {investFlow.step === 'kind' && investKinds.map((k, i) => (
-                <button key={k} type="button" onClick={() => chooseInvest({ kind: k, invId: null })} className={optBtn}>
-                  {num(i)}<span className="font-semibold">{kindName(k)}</span>
-                  <span className="ml-auto text-[11px] text-text-muted">{investOptions(k).length}</span>
-                </button>
-              ))}
-              {investFlow.step === 'pick' && investOptions(investFlow.kind).map((o, i) => (
-                <button key={o.id} type="button" onClick={() => chooseInvest({ invId: o.id as string })} className={optBtn}>
-                  {num(i)}<span className="font-semibold truncate">{invName(o)}</span>
-                  <span className="ml-auto text-[11px] text-text-muted tabular-nums">{fmtMoney(investmentValue(o).value)}</span>
-                </button>
-              ))}
-              {(investFlow.step === 'amount' || investFlow.step === 'confirm') && (
-                <CalcAmountInput id="voice-invest-amount" label={tr('¿Cuánto?')}
-                                 value={investFlow.amount ? formatMoneyInput(investFlow.amount) : ''}
-                                 onType={(raw) => setInvestFlow(f => f && ({ ...f, amount: parseMoneyInput(formatMoneyInput(raw)) || null, step: 'confirm' }))}
-                                 onValue={(n) => setInvestFlow(f => f && ({ ...f, amount: n || null, step: 'confirm' }))} toNum={parseMoneyInput}
-                                 className={`w-full bg-glass border px-4 py-3 font-bold text-text-primary focus:outline-none border-glass-border rounded-xl focus:border-accent t-line-30 t-sq`} />
-              )}
-              {investFlow.step === 'confirm' && (<>
-                <AccountPicker accounts={accounts} value={investAccount} onChange={setInvestAccount}
-                               label={tr('¿De qué cuenta sale?')} noneLabel={tr('No descontar')}
-                               hint={tr('Lo descuento de la cuenta y de lo que puedes gastar este mes (es ahorro, no gasto).')} />
-                {inv && kindOf(inv) === 'cdt' && (
-                  <p className="text-[11px] text-text-muted">{tr('En un CDT el depósito se suma al capital del periodo.')}</p>
-                )}
-                <button type="button" onClick={saveInvest}
-                        disabled={!investFlow.amount || investSaving || (activeAccounts.length > 0 && investAccount === undefined)}
-                        className={`w-full py-3 font-bold disabled:opacity-50 rounded-xl bg-accent text-white t-edge t-cta t-sq t-acc t-up`}>
-                  {investSaving ? tr('Guardando...') : tr('Guardar')}
-                </button>
-              </>)}
-              <div className="flex justify-between pt-1">
-                {investFlow.step !== 'kind' && investKinds.length > 1 ? (
-                  <button type="button" onClick={() => chooseInvest(investFlow.step === 'pick' ? { kind: null, invId: null } : { invId: null })}
-                          className="text-xs text-text-muted">← {tr('Volver')}</button>
-                ) : <span />}
-                <button type="button" onClick={closeInvest} className="text-xs text-text-muted">{tr('Cancelar')}</button>
-              </div>
-            </div>
-          );
-        })()}
+        {investFlow && <VoiceInvestPanel invest={invest} accounts={accounts} activeAccounts={activeAccounts} />}
 
         {/* Gasto por foto del recibo */}
         {!investFlow && <button
@@ -1012,31 +720,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
           </div>
         )}
         {receiptStatus === 'loading' && <ReadingTips />}
-        {receiptStatus === 'no-key' && (
-          // Sin IA no se leen recibos: aviso grande con el botón para conectarla ahí mismo
-          <div className={`w-full max-w-xs mt-2 mb-1 p-4 text-left normal-case border-2 border-accent bg-accent/10 shadow-[0_0_24px_-6px_var(--accent)] rounded-2xl t-sq`}>
-            <div className="flex items-center gap-2 mb-1.5">
-              <Sparkles className="w-5 h-5 text-accent shrink-0 animate-pulse" />
-              <p className="text-sm font-bold text-text-primary">{tr('Activa la IA para leer recibos')}</p>
-            </div>
-            <p className="text-xs text-text-secondary mb-3">
-              {tr('FLOWI lee el monto, el comercio, la fecha y los productos de tus recibos y comprobantes. Es gratis y tu clave queda solo en este celular.')}
-            </p>
-            <button
-              type="button"
-              onClick={() => { onClose(); router.push('/configuracion#ia'); }}
-              className={`w-full py-3 text-sm font-bold bg-accent text-black flex items-center justify-center gap-2 hover:opacity-90 rounded-xl t-sq t-up t-mono`}
-            >
-              <Sparkles className="w-4 h-4" /> {tr('Conectar IA gratis')}
-            </button>
-            <button type="button" onClick={() => setShowAiGuide(true)}
-                    className={`w-full mt-2 py-2.5 text-xs font-bold border border-accent/50 text-accent flex items-center justify-center gap-1.5 hover:bg-accent/10 rounded-xl t-sq t-up t-mono`}>
-              <Compass className="w-4 h-4" /> {tr('Tutorial: cómo conectarla paso a paso')}
-            </button>
-            <p className="text-[10px] text-text-muted mt-2 text-center">{tr('Después vuelve a tomar o compartir la foto.')}</p>
-            {showAiGuide && <AiConnectGuide onClose={() => setShowAiGuide(false)} />}
-          </div>
-        )}
+        {receiptStatus === 'no-key' && <NoAiKeyNotice onConnect={() => { onClose(); router.push('/configuracion#ia'); }} />}
         {receiptStatus === 'error' && (
           <p className="text-[11px] text-red-400 max-w-xs mb-1 normal-case">{receiptError}</p>
         )}
