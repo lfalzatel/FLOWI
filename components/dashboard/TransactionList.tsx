@@ -67,8 +67,11 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
           : '';
         // Gasto compartido: lo que falta por cobrar o por pagar
         const sh = t.type === 'gasto' ? t.shared : null;
+        // Si lo pagaste tú, mientras no te devuelvan se ve lo que salió de tu bolsillo (tu parte + lo que te
+        // deben); al pagarte baja hasta tu parte. Antes se veía solo tu parte ($0 si era todo de otro).
+        const shownAmount = sh?.paidByMe ? t.amount + pendingToMe(sh) : t.amount;
         const sharedNote = !sh ? '' : sh.paidByMe
-          // Lo que pagaste de verdad, y lo que falta que te devuelvan (el monto grande es solo tu parte)
+          // Lo que pagaste de verdad, y lo que falta que te devuelvan
           ? `👥 ${tr('Pagaste {m}', { m: money(sh.total) })} · ${pendingToMe(sh) ? tr('te deben {m}', { m: money(pendingToMe(sh)) }) : tr('ya te pagaron')}`
           : (pendingFromMe(sh) ? `👥 ${tr('Le debes a {p}', { p: sh.people[0]?.name ?? '' })}` : `👥 ${tr('Pagó {p} · ya le pagaste', { p: sh.people[0]?.name ?? '' })}`);
         // Pagado en otra moneda: el valor original y la tasa que se usó
@@ -110,7 +113,7 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
               </div>
               <p className={`text-[13px] font-bold flex-shrink-0 font-mono tracking-widest ml-4
                              ${t.type === 'gasto' ? 'text-money-neg' : 'text-money-pos'}`}>
-                <AnimatedNumber value={t.amount} prefix={t.type === 'gasto' ? '-' : '+'} delay={i * 0.1} />
+                <AnimatedNumber value={shownAmount} prefix={t.type === 'gasto' ? '-' : '+'} delay={i * 0.1} />
               </p>
             </div>
           );
@@ -141,7 +144,7 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
             {/* Amount */}
             <p className={`text-[13px] font-bold flex-shrink-0
                            ${t.type === 'gasto' ? 'text-money-neg' : 'text-money-pos'}`}>
-              <AnimatedNumber value={t.amount} prefix={t.type === 'gasto' ? '-' : '+'} delay={i * 0.1} />
+              <AnimatedNumber value={shownAmount} prefix={t.type === 'gasto' ? '-' : '+'} delay={i * 0.1} />
             </p>
           </div>
         );
