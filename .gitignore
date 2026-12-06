@@ -64,3 +64,9 @@ flowi-9af82-*.json
 /android/.gradle/
 /android/local.properties
 public/fallback-*.js
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
