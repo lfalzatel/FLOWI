@@ -3805,4 +3805,6 @@ export const PT: Record<string, string> = {
   'Ver el ranking': 'Ver o ranking',
   'Invitación': 'Convite',
   '7 días gratis': '7 dias grátis',
+  '¡Ya eres Premium, {n}! Disfruta todo FLOWI.': 'Agora você é Premium, {n}! Aproveite todo o FLOWI.',
+  '¡Ya eres Premium! Disfruta todo FLOWI.': 'Agora você é Premium! Aproveite todo o FLOWI.',
 };

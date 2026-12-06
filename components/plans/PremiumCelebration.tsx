@@ -1,10 +1,11 @@
 'use client';
 import { currentLocale, tr, lazyT } from '@/lib/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import { Crown, Camera, Landmark, Target, Sparkles, Check, Store } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { speakText } from '@/lib/voiceParser';
 
 // Celebración al volverse Premium: corona dorada con rayos, lo que se desbloquea y confeti dorado.
 // Sale sola cuando un pago nuevo extiende el Premium, y se puede probar desde Configuración › Sonidos y animaciones
@@ -78,6 +79,8 @@ function goldConfetti() {
 
 export function PremiumCelebration() {
   const { profile } = useAuth();
+  const nameRef = useRef<string | undefined>(undefined);
+  nameRef.current = (profile as { name?: string } | null)?.name;
   const [open, setOpen] = useState<{ until: Date | null; plan: string | null; preview?: boolean } | null>(null);
 
   useEffect(() => {
@@ -86,6 +89,9 @@ export function PremiumCelebration() {
       setOpen({ until: iso ? new Date(iso) : null, plan: plan || null, preview: !!preview });
       playFanfare();
       goldConfetti();
+      // Después de la fanfarria, la voz de FLOWI (respeta el interruptor de voz; en el probador siempre suena)
+      const first = String(nameRef.current || '').trim().split(/\s+/)[0];
+      setTimeout(() => speakText(first ? tr('¡Ya eres Premium, {n}! Disfruta todo FLOWI.', { n: first }) : tr('¡Ya eres Premium! Disfruta todo FLOWI.'), currentLocale(), undefined, !!preview), 1300);
     };
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
