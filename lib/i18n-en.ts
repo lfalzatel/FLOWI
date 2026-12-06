@@ -3832,4 +3832,11 @@ export const EN: Record<string, string> = {
   'Gastos de hoy (cuentan en la cuota de hoy)': 'Today’s expenses (count in today’s allowance)',
   'Para repartir': 'To spread',
   'Repartido en {a} días (hasta {d})': 'Spread over {a} days (until {d})',
+  'Lo que tienes en tus cuentas ({a}) no alcanza para lo que debes apartar para tarjetas y compromisos: te faltan {b}. Procura no hacer gastos nuevos hasta tu próximo ingreso.': 'What you have in your accounts ({a}) does not cover what you need to set aside for cards and commitments: you are {b} short. Try not to make new expenses until your next income.',
+  'tienes': 'you have',
+  '(+) En tus cuentas hoy': '(+) In your accounts today',
+  '(-) Apartado para tarjetas': '(-) Set aside for cards',
+  '(-) Compromisos por pagar': '(-) Commitments to pay',
+  '(=) Disponible libre': '(=) Free to spend',
+  'Es la plata real de tus cuentas, como "Dinero disponible" en el inicio. Este mes te entraron {a} y registraste gastos por {b}; la diferencia con tus cuentas son pagos a tarjetas, plata a CDT y movimientos que no son gastos.': 'It is the real money in your accounts, like "Available money" on the home screen. This month {a} came in and you recorded {b} in expenses; the difference with your accounts is card payments, money to CDs and movements that are not expenses.',
 };

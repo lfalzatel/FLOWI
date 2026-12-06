@@ -97,10 +97,14 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
   // días del mes, y no cuadraba con la cuota: ahora se explica con los mismos números con que se calcula.
   const byAccounts = hoy?.mode === 'cuentas';
   const diasCuota = hoy ? hoy.daysLeft : diasRestantes;
+  // Disponible libre con cuentas: la plata real que queda (igual que "Dinero disponible" del inicio) menos lo
+  // que se aparta para tarjetas y compromisos. Ingresos − gastos del mes no cuadraba: los pagos a tarjetas
+  // y lo que no se registra como gasto ya salieron de las cuentas.
+  const libre = byAccounts && hoy ? hoy.cash - hoy.cardDebt - compromisos : disponibleParaGastar;
   const nextIncomeLabel = hoy?.nextIncome ? hoy.nextIncome.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' }) : '';
 
   const promedioGastoDiarioActual = daysPassed > 0 ? (gastosVariables / daysPassed) : 0;
-  const isWarning = baseLimit > 0 && disponibleParaGastar < 0;
+  const isWarning = byAccounts ? libre < 0 : baseLimit > 0 && disponibleParaGastar < 0;
 
   const formatDateLabel = (tDate: any) => {
     const d = tDate instanceof Date ? tDate : (tDate && typeof tDate.toDate === 'function') ? tDate.toDate() : new Date(tDate);
@@ -181,11 +185,11 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
               <Info className="w-3 h-3 text-emerald-400 opacity-60 group-hover:opacity-100 transition-opacity" />
             </div>
             <p className={`text-xs sm:text-sm font-bold truncate ${
-              disponibleParaGastar < 0 
+              libre < 0
                 ? 'text-red-400 font-syne' 
                 : 'text-emerald-400 font-syne t-acc t-mono'
             }`}>
-              <AnimatedNumber value={disponibleParaGastar} format={(n: number) => formatCurrency(n, profile?.currency)} />
+              <AnimatedNumber value={libre} format={(n: number) => formatCurrency(n, profile?.currency)} />
             </p>
             <span className={`block text-[9px] mt-0.5 truncate text-text-muted t-muted`}>
               {tr('Fórmula y desglose')}
@@ -236,11 +240,13 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
           <p className={`text-[12px] leading-relaxed t-mono`}>
             {baseLimit === 0 ? (
               tr('Ingresa tus pagos del mes para habilitar el dinero libre disponible y tu presupuesto diario recomendado.')
+            ) : isWarning && byAccounts && hoy ? (
+              tr('Lo que tienes en tus cuentas ({a}) no alcanza para lo que debes apartar para tarjetas y compromisos: te faltan {b}. Procura no hacer gastos nuevos hasta tu próximo ingreso.', { a: formatCurrency(hoy.cash, profile?.currency), b: formatCurrency(-libre, profile?.currency) })
             ) : isWarning ? (
               tr('Has superado tus ingresos/presupuesto del mes por {a}. Procura restringir tus nuevos gastos variables.', { a: formatCurrency(Math.abs(disponibleParaGastar), profile?.currency) })
             ) : isCurrentMonth && hoy && byAccounts ? (
               <>
-                {tr('Tienes')} <strong><AnimatedNumber value={hoy.cash} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('en tus cuentas')}{hoy.cardDebt > 0 && <>, {tr('apartas')} <strong><AnimatedNumber value={hoy.cardDebt} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('para tarjetas')}</>}{compromisos > 0 && <> {tr('y aún debes pagar')} <strong><AnimatedNumber value={compromisos} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('en compromisos')}</>}.{' '}
+                {tr('Te quedan')} <strong><AnimatedNumber value={libre} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('libres')}: {tr('tienes')} <AnimatedNumber value={hoy.cash} format={(n: number) => formatCurrency(n, profile?.currency)} /> {tr('en tus cuentas')}{hoy.cardDebt > 0 && <>, {tr('apartas')} <AnimatedNumber value={hoy.cardDebt} format={(n: number) => formatCurrency(n, profile?.currency)} /> {tr('para tarjetas')}</>}{compromisos > 0 && <> {tr('y aún debes pagar')} <strong><AnimatedNumber value={compromisos} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('en compromisos')}</>}.{' '}
                 {hoy.remainingToday < 0 && hoy.tomorrowAllowance !== null
                   ? <>{tr('Hoy ya superaste tu cuota de')} <AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} />; {tr('desde mañana procura no pasar de')} <strong><AnimatedNumber value={hoy.tomorrowAllowance} format={(n: number) => formatCurrency(n, profile?.currency)} />{tr('/día')}</strong> {tr('hasta tu próximo ingreso ({d}).', { d: nextIncomeLabel })}</>
                   : <>{tr('Para llegar a tu próximo ingreso ({d}), tu gasto máximo sugerido es de', { d: nextIncomeLabel })} <strong><AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} />{tr('/día')}</strong> {tr('durante')} <strong>{tr('{n} días', { n: diasCuota })}</strong>.</>}
@@ -343,10 +349,39 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
             )}
 
             {/* CONTENIDO 2: DISPONIBLE LIBRE (Fórmula Visual) */}
+            {activeModal === 'disponible' && byAccounts && hoy && (
+              <div className={`p-4 rounded-2xl space-y-2.5 bg-white/5 border border-white/10 t-line-30 t-mono`}>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-emerald-400 font-semibold">{tr('(+) En tus cuentas hoy')}</span>
+                  <span className="font-bold text-emerald-400">+<AnimatedNumber value={hoy.cash} format={(n: number) => formatCurrency(n, profile?.currency)} /></span>
+                </div>
+                {hoy.cardDebt > 0 && (
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-orange-400 font-semibold">{tr('(-) Apartado para tarjetas')}</span>
+                    <span className="font-bold text-orange-400">-<AnimatedNumber value={hoy.cardDebt} format={(n: number) => formatCurrency(n, profile?.currency)} /></span>
+                  </div>
+                )}
+                {compromisos > 0 && (
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-orange-400 font-semibold">{tr('(-) Compromisos por pagar')}</span>
+                    <span className="font-bold text-orange-400">-<AnimatedNumber value={compromisos} format={(n: number) => formatCurrency(n, profile?.currency)} /></span>
+                  </div>
+                )}
+                <div className="pt-2.5 border-t border-white/10 flex justify-between items-center">
+                  <span className={`text-xs font-bold uppercase t-hi`}>{tr('(=) Disponible libre')}</span>
+                  <span className={`text-base font-bold ${libre < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                    <AnimatedNumber value={libre} format={(n: number) => formatCurrency(n, profile?.currency)} />
+                  </span>
+                </div>
+                <p className="text-[11px] text-text-muted leading-snug normal-case">
+                  {tr('Es la plata real de tus cuentas, como "Dinero disponible" en el inicio. Este mes te entraron {a} y registraste gastos por {b}; la diferencia con tus cuentas son pagos a tarjetas, plata a CDT y movimientos que no son gastos.', { a: formatCurrency(totalIngresos, profile?.currency), b: formatCurrency(totalGastos, profile?.currency) })}
+                </p>
+              </div>
+            )}
             {activeModal === 'disponible' && (
               <div className="space-y-4">
                 {/* Caja de Fórmula Visual */}
-                <div className={`p-4 rounded-2xl space-y-2.5 bg-white/5 border border-white/10 t-line-30 t-mono`}>
+                <div className={`${byAccounts ? 'hidden' : ''} p-4 rounded-2xl space-y-2.5 bg-white/5 border border-white/10 t-line-30 t-mono`}>
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-emerald-400 font-semibold">{tr('(+) Ingresos del Mes')}</span>
                     <span className="font-bold text-emerald-400">+<AnimatedNumber value={totalIngresos} format={(n: number) => formatCurrency(n, profile?.currency)} /></span>
