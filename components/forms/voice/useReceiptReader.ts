@@ -11,6 +11,7 @@ import { normalizeText } from '@/lib/categories';
 import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
 import type { ParsedVoiceItem } from '@/lib/voiceParser';
 import { currentLocale, tr } from '@/lib/i18n';
+import { compressReceiptPhoto } from '@/lib/receiptPhoto';
 
 type Auth = ReturnType<typeof useAuth>;
 
@@ -35,6 +36,9 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
   const [receiptError, setReceiptError] = useState('');
   // Recibos que le quedan hoy (plan gratis); null = no mostrar
   const [receiptsLeft, setReceiptsLeft] = useState<number | null>(null);
+  // Foto del recibo achicada para guardarla con el gasto (solo recibos, no pantallazos del banco)
+  const [receiptPhoto, setReceiptPhoto] = useState<string | null>(null);
+  const [keepPhoto, setKeepPhoto] = useState(true);
   // Borrador de lo leído con IA: se guarda mientras se revisa y se borra al cerrar la ventana
   // (si la app se recarga, la ventana no alcanza a cerrarse y se puede recuperar al volver)
   useEffect(() => {
@@ -63,7 +67,10 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
     if (!free && used >= limit) { showLimit('receipts'); return; }
     beforeRead();
     setParsedResults([]);
+    setReceiptPhoto(null);
     setReceiptStatus('loading');
+    const firstFile = Array.isArray(file) ? file[0] : file;
+    const photoP = compressReceiptPhoto(firstFile).catch(() => null);
     // La foto queda guardada en el celular mientras la IA lee: si la app se recarga, se retoma sin volver a tomarla
     saveReceiptPhotos(Array.isArray(file) ? file : [file]).catch(() => {});
     const read = await readReceiptWithAi(file, allCategories);
@@ -82,7 +89,9 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
           ...(dup ? { _dup: new Date(`${day}T12:00:00`).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }) } : {}),
         } as any;
       });
-      setReadKind(read.results.length > 1 || read.result.rawText === 'Movimientos del banco' ? 'movimientos' : 'recibo');
+      const kind = read.results.length > 1 || read.result.rawText === 'Movimientos del banco' ? 'movimientos' : 'recibo';
+      setReadKind(kind);
+      if (kind === 'recibo') setReceiptPhoto(await photoP);
       setParsedResults(items);
       setReceiptStatus('done');
       // El recibo cuenta en el límite del día apenas la IA lo lee bien (se guarde o no). No cuentan
@@ -104,5 +113,5 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
   };
 
   return { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, photoAsk, setPhotoAsk,
-           receiptInputRef, retakeNextRef, handleReceiptFile };
+           receiptInputRef, retakeNextRef, handleReceiptFile, receiptPhoto, keepPhoto, setKeepPhoto };
 }

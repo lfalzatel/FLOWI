@@ -1,4 +1,5 @@
 import { addExpense, addDebt, addNote, addReminder, markReminderPaid, isFixedExpenseCategory } from '@/lib/firestore';
+import { newPhotoId, saveReceiptPhoto } from '@/lib/receiptPhoto';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
 import { detectUserLocaleAndCurrency } from '@/lib/geoUtils';
 import { ParsedVoiceItem, ParsedVoiceResult, ParsedVoiceCommand, speakText } from '@/lib/voiceParser';
@@ -9,13 +10,22 @@ import { tr } from '@/lib/i18n';
 
 // Guarda todo lo leído: comandos (ir a, nota, recordatorio), deudas, gastos repartidos por categoría y
 // movimientos sueltos (unidos al compromiso que pagan). Lanza la animación y devuelve la frase para decir en voz alta.
-export async function saveVoiceItems({ userId, items, currency, pendingCommitments, navigate }: {
+export async function saveVoiceItems({ userId, items, currency, pendingCommitments, navigate, photo }: {
   userId: string;
   items: ParsedVoiceItem[];
   currency?: string;
   pendingCommitments: Commitment[];
   navigate: (url: string) => void;
+  photo?: string | null; // foto del recibo para guardarla con el gasto (lib/receiptPhoto.ts)
 }): Promise<string> {
+  // La foto se guarda primero; si no se puede, los gastos se guardan igual sin foto
+  let photoId: string | null = null;
+  if (photo && items.some(r => !('kind' in r && r.kind === 'command') && (r as ParsedVoiceResult).type === 'gasto')) {
+    photoId = newPhotoId();
+    try { await saveReceiptPhoto(userId, photoId, photo); }
+    catch (err) { console.error('No se pudo guardar la foto:', err); photoId = null; }
+  }
+  const withPhoto = photoId ? { photoId } : {};
   for (const res of items) {
     // Manejo de Comandos por Voz (Navegación / Notas / Recordatorios)
     if ('kind' in res && res.kind === 'command') {
@@ -91,6 +101,7 @@ export async function saveVoiceItems({ userId, items, currency, pendingCommitmen
           ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
           items: groups[g].items,
           receiptId,
+          ...withPhoto,
         });
       }
     } else {
@@ -110,6 +121,7 @@ export async function saveVoiceItems({ userId, items, currency, pendingCommitmen
         ...(tx.merchant ? { merchant: tx.merchant } : {}),
         ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
         ...(tx.type === 'gasto' && tx.items?.length ? { items: tx.items } : {}),
+        ...(tx.type === 'gasto' ? withPhoto : {}),
         ...(pays ? linkFields(pays) : {}),
       });
       if (pays?.reminder?.id) {
