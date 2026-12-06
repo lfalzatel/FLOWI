@@ -171,8 +171,10 @@ export function lastPaymentFor(r: Reminder, transactions: Transaction[], sharedC
     let hit: { amount: number; date: Date } | null = null;
     for (const t of transactions) {
       if (t.type !== 'gasto') continue;
+      // Por palabras de la descripción solo si el pago no dice de qué comercio es: "Compra en Dlo*google
+      // youtube music" (comercio YT Music) tiene "google" pero no es de "Google AI Pro" (le ponía 47.900)
       const ok = normalize(t.merchant || '') === mer || normalize(t.category || '') === mer
-        || words(t.description || '').some(w => words(r.merchant!).includes(w));
+        || (!t.merchant && (!t.commitmentKey || t.commitmentKey === `r:${r.id}`) && words(t.description || '').some(w => words(r.merchant!).includes(w)));
       const when = toDate(t.date);
       if (ok && when && (!hit || when > hit.date)) hit = { amount: t.amount, date: when };
     }
