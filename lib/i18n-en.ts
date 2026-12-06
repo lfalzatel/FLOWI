@@ -3881,4 +3881,6 @@ export const EN: Record<string, string> = {
   'Ver el ranking': 'See the ranking',
   'Invitación': 'Invitation',
   '7 días gratis': '7 free days',
+  '¡Ya eres Premium, {n}! Disfruta todo FLOWI.': 'You are Premium now, {n}! Enjoy all of FLOWI.',
+  '¡Ya eres Premium! Disfruta todo FLOWI.': 'You are Premium now! Enjoy all of FLOWI.',
 };
