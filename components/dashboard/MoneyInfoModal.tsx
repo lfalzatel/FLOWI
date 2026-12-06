@@ -7,7 +7,8 @@ import { Sheet } from '@/components/ui';
 import { AccountIcon } from '@/components/accounts/AccountIcon';
 import { RealMoneyInfo } from '@/hooks/useRealMoney';
 import { formatCurrency } from '@/lib/format';
-import { monthFlow } from '@/lib/moneyFlow';
+import { monthFlow, spentBreakdown } from '@/lib/moneyFlow';
+import { useExpenses } from '@/hooks/useExpenses';
 
 import { MONEY_TEXT, toneOf } from '@/lib/moneyTone';
 // Al tocar "Dinero disponible": la plata que hay en cada cuenta y el atajo para ajustarlas
@@ -34,6 +35,19 @@ export function MoneyInfoModal({ real, pendingCommitments, currency = 'COP', onC
   // ¿A dónde fue tu plata este mes? Cuadra exacto con el total para gastar (lib/moneyFlow.ts)
   const kindOf = new Map(real.states.map(s => [s.account.id!, s.account.kind === 'credito' ? 'credito' as const : s.account.purpose === 'ahorro' ? 'ahorro' as const : 'gastar' as const]));
   const flow = monthFlow(spend, kindOf, now);
+  // Por qué "Gastos" (tarjeta del inicio) no es igual a lo que salió de las cuentas
+  const { transactions } = useExpenses();
+  const monthExpenses = transactions.reduce((sum, t) => {
+    if (t.type !== 'gasto') return sum;
+    const d = (t.date as { toDate?: () => Date })?.toDate ? (t.date as { toDate: () => Date }).toDate() : new Date(t.date as unknown as string);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() ? sum + t.amount : sum;
+  }, 0);
+  const brk = spentBreakdown(real.states, new Set(spend.map(x => x.account.id!)), monthExpenses, flow.spent, now);
+  const sub = (label: string, n: number, sign: '+' | '−' | '') => (
+    <p className="flex justify-between gap-3 pl-3 text-[11px] text-text-muted">
+      <span>{label}</span><span className="tabular-nums whitespace-nowrap">{sign}{sign ? ' ' : ''}{f(n)}</span>
+    </p>
+  );
   const monthName = now.toLocaleDateString(currentLocale(), { month: 'long' });
   const fl = (label: string, n: number, sign: '+' | '−' | '', cls = 'text-text-secondary', strong = false) => (
     <p className={`flex justify-between gap-3 ${strong ? 'font-bold text-text-primary pt-1.5 mt-1 border-t border-glass-border' : cls}`}>
@@ -108,6 +122,14 @@ export function MoneyInfoModal({ real, pendingCommitments, currency = 'COP', onC
           {fl(tr('Ingresos'), flow.income, '+', MONEY_TEXT.pos)}
           {flow.refunds > 0 && fl(tr('Te devolvieron de gastos compartidos'), flow.refunds, '+', MONEY_TEXT.pos)}
           {fl(tr('Gastos pagados desde tus cuentas'), flow.spent, '−', MONEY_TEXT.neg)}
+          {Math.abs(brk.monthExpenses - flow.spent) >= 1 && (
+            <div className="pb-1 space-y-0.5">
+              {sub(tr('Tus gastos del mes'), brk.monthExpenses, '')}
+              {brk.byCard >= 1 && sub(tr('Con tarjeta de crédito (salen con los abonos)'), brk.byCard, '−')}
+              {brk.before >= 1 && sub(tr('Antes de crear o ajustar una cuenta (ya estaban en su saldo)'), brk.before, '−')}
+              {brk.forOthers >= 1 && sub(tr('Pagaste la parte de otros'), brk.forOthers, '+')}
+            </div>
+          )}
           {flow.cardPays > 0 && fl(tr('Abonos a tus tarjetas'), flow.cardPays, '−', MONEY_TEXT.debt)}
           {fl(tr('Invertido (CDT y ahorro)'), flow.invested, '−', MONEY_TEXT.save)}
           {flow.investBack > 0 && fl(tr('Volvió de tus inversiones'), flow.investBack, '+', MONEY_TEXT.pos)}
