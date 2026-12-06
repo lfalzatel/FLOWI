@@ -92,6 +92,12 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
   const compromisos = isCurrentMonth ? pendingCommitments : 0;
   const hoy = isCurrentMonth ? getDailyBudget(monthTransactions, profile?.budget || 0, compromisos, now, monthSavings(investments), realMoney) : null;
   const cuotaDiaria = hoy ? hoy.todayAllowance : 0;
+  // Con cuentas creadas la cuota sale de la plata real de las cuentas y se reparte hasta el próximo ingreso
+  // (lib/dailyBudget.ts, modo "cuentas"). Antes el texto mostraba la resta del mes (ingresos − gastos) y los
+  // días del mes, y no cuadraba con la cuota: ahora se explica con los mismos números con que se calcula.
+  const byAccounts = hoy?.mode === 'cuentas';
+  const diasCuota = hoy ? hoy.daysLeft : diasRestantes;
+  const nextIncomeLabel = hoy?.nextIncome ? hoy.nextIncome.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' }) : '';
 
   const promedioGastoDiarioActual = daysPassed > 0 ? (gastosVariables / daysPassed) : 0;
   const isWarning = baseLimit > 0 && disponibleParaGastar < 0;
@@ -232,6 +238,13 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
               tr('Ingresa tus pagos del mes para habilitar el dinero libre disponible y tu presupuesto diario recomendado.')
             ) : isWarning ? (
               tr('Has superado tus ingresos/presupuesto del mes por {a}. Procura restringir tus nuevos gastos variables.', { a: formatCurrency(Math.abs(disponibleParaGastar), profile?.currency) })
+            ) : isCurrentMonth && hoy && byAccounts ? (
+              <>
+                {tr('Tienes')} <strong><AnimatedNumber value={hoy.cash} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('en tus cuentas')}{hoy.cardDebt > 0 && <>, {tr('apartas')} <strong><AnimatedNumber value={hoy.cardDebt} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('para tarjetas')}</>}{compromisos > 0 && <> {tr('y aún debes pagar')} <strong><AnimatedNumber value={compromisos} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('en compromisos')}</>}.{' '}
+                {hoy.remainingToday < 0 && hoy.tomorrowAllowance !== null
+                  ? <>{tr('Hoy ya superaste tu cuota de')} <AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} />; {tr('desde mañana procura no pasar de')} <strong><AnimatedNumber value={hoy.tomorrowAllowance} format={(n: number) => formatCurrency(n, profile?.currency)} />{tr('/día')}</strong> {tr('hasta tu próximo ingreso ({d}).', { d: nextIncomeLabel })}</>
+                  : <>{tr('Para llegar a tu próximo ingreso ({d}), tu gasto máximo sugerido es de', { d: nextIncomeLabel })} <strong><AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} />{tr('/día')}</strong> {tr('durante')} <strong>{tr('{n} días', { n: diasCuota })}</strong>.</>}
+              </>
             ) : isCurrentMonth && hoy && hoy.remainingToday < 0 && hoy.tomorrowAllowance !== null ? (
               <>
                 {tr('Te quedan')} <strong><AnimatedNumber value={disponibleParaGastar} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('libres')}{compromisos > 0 && <> {tr('y aún debes pagar')} <strong><AnimatedNumber value={compromisos} format={(n: number) => formatCurrency(n, profile?.currency)} /></strong> {tr('en compromisos')}</>}. {tr('Hoy ya superaste tu cuota de')} <AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} />; {tr('desde mañana procura no pasar de')} <strong><AnimatedNumber value={hoy.tomorrowAllowance} format={(n: number) => formatCurrency(n, profile?.currency)} />{tr('/día')}</strong> {tr('durante los')} <strong>{tr('{n} días restantes', { n: diasRestantes - 1 })}</strong>.
@@ -405,7 +418,9 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                     <AnimatedNumber value={cuotaDiaria} format={(n: number) => formatCurrency(n, profile?.currency)} /> <span className="text-sm font-normal">{tr('/ día')}</span>
                   </p>
                   <p className={`text-xs mt-1 text-text-secondary t-sub`}>
-                    Basado en tus {diasRestantes} días restantes del mes, contando hoy.
+                    {byAccounts
+                      ? tr('Basado en la plata de tus cuentas, repartida en {n} días hasta tu próximo ingreso ({d}), contando hoy.', { n: diasCuota, d: nextIncomeLabel })
+                      : tr('Basado en tus {n} días restantes del mes, contando hoy.', { n: diasRestantes })}
                     {hoy && hoy.spentToday > 0 && <> {tr('Hoy llevas')} <AnimatedNumber value={hoy.spentToday} format={(n: number) => formatCurrency(n, profile?.currency)} /> {tr('de esta cuota.')}</>}
                   </p>
                 </div>
@@ -420,6 +435,21 @@ export function BudgetProjection({ filterType, filterValue, transactions, onRefr
                       <span className={`tabular-nums whitespace-nowrap ${cls}`}>{value}</span>
                     </div>
                   );
+                  if (byAccounts && hoy) {
+                    const free = hoy.freeAtStartOfDay;
+                    return (
+                      <div className={`p-3 rounded-2xl bg-white/5 border border-white/5 t-soft`}>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">{tr('Así se calcula')}</p>
+                        {line(tr('En tus cuentas'), `+ ${fm(hoy.cash)}`, MONEY_TEXT.pos)}
+                        {hoy.cardDebt > 0 && line(tr('Apartado para tarjetas'), `− ${fm(hoy.cardDebt)}`, MONEY_TEXT.debt)}
+                        {compromisos > 0 && line(tr('Compromisos por pagar'), `− ${fm(compromisos)}`, MONEY_TEXT.debt)}
+                        {hoy.spentToday > 0 && line(tr('Gastos de hoy (cuentan en la cuota de hoy)'), `+ ${fm(hoy.spentToday)}`)}
+                        {line(tr('Para repartir'), free < 0 ? `−${fm(-free)}` : fm(free), free < 0 ? MONEY_TEXT.neg : MONEY_TEXT.pos, true)}
+                        {line(tr('Repartido en {a} días (hasta {d})', { a: diasCuota, d: nextIncomeLabel }), `÷ ${diasCuota}`)}
+                        {line(tr('Cuota diaria'), tr('{a} / día', { a: fm(cuotaDiaria) }), cuotaDiaria > 0 ? MONEY_TEXT.pos : 'text-text-primary', true)}
+                      </div>
+                    );
+                  }
                   return (
                     <div className={`p-3 rounded-2xl bg-white/5 border border-white/5 t-soft`}>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">{tr('Así se calcula')}</p>
