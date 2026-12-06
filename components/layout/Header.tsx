@@ -27,6 +27,7 @@ import { MarkPaidDialog } from '@/components/reminders/MarkPaidDialog';
 import { Bell, Clock, Info, MessageCircle, Trophy } from 'lucide-react';
 import { FlowLines } from '@/components/FlowLines';
 import { GlitterParticles, GLITTER_THEMES } from '@/components/effects/GlitterParticles';
+import { RankPromo, useRankInvite } from '@/components/ranking/RankPromo';
 
 export function Header() {
   const pathname = usePathname();
@@ -71,6 +72,7 @@ export function Header() {
   const { incoming: friendRequests, friends } = useFriends(); // solicitudes de amistad sin responder
   const { chats } = useChats();
   const { user, profile } = useAuth();
+  const rankInvite = useRankInvite(); // aún no está en el ranking: el trofeo brilla de vez en cuando
   const { incoming: sharedIncoming, deletedForMe, received: sentToMe, toConfirm: paysToConfirm } = useSharedLinks(); // gastos que te compartieron o te enviaron
   const { reminders } = useReminders();
   const [showDropdown, setShowDropdown] = useState(false);
@@ -253,10 +255,11 @@ export function Header() {
         {/* Ranking del mes (solo con sesión) */}
         {user && (
           <Link href="/ranking" title={tr('Ranking del mes')} aria-label={tr('Ranking del mes')}
-                className="relative w-9 h-9 rounded-xl bg-glass border border-glass-border flex items-center justify-center hover:bg-amber-400/15 transition-colors group">
+                className={`relative w-9 h-9 rounded-xl bg-glass border border-glass-border flex items-center justify-center hover:bg-amber-400/15 transition-colors group ${rankInvite ? 'rank-invite' : ''}`}>
             <Trophy className="w-4 h-4 text-amber-500 group-hover:scale-110 transition-transform" />
           </Link>
         )}
+        <RankPromo />
         {/* Notification bell */}
         <div className="relative">
           <button 
