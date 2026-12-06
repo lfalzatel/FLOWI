@@ -1,17 +1,12 @@
 'use client';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
-import { MAX_LISTEN_MS, SILENCE_MS, transcriptFromEvent } from '@/lib/speechInput';
-import { currentLocale, tr } from '@/lib/i18n';
+import { tr } from '@/lib/i18n';
 import { PhotoSourceSheet, openPhotoPicker } from '@/components/forms/PhotoSourceSheet';
 
 import { useAccounts } from '@/hooks/useAccounts';
 import { useData } from '@/components/DataProvider';
-import { normalizeText } from '@/lib/categories';
 import { ReadingTips, ReadingBackdrop } from '@/components/forms/ReadingTips';
-import { updateUserProfile } from '@/lib/firestore';
-import { auth, db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import { dayKeyNow, isPremium, receiptsDailyLimit, receiptsUsed, showLimit, usePlan } from '@/lib/plans';
+import { usePlan } from '@/lib/plans';
 import { applyVoiceCorrection } from '@/lib/voiceCorrection';
 import { personKey, sharedBalances } from '@/lib/shared';
 import { SharedPaymentModal } from '@/components/shared/SharedPaymentModal';
@@ -25,22 +20,24 @@ import confetti from 'canvas-confetti';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
 import { detectUserLocaleAndCurrency } from '@/lib/geoUtils';
-import { parseMultiVoiceTransaction, ParsedVoiceResult, ParsedVoiceItem, ParsedVoiceCommand, speakText, appSpeechLang, appSpeechLocale } from '@/lib/voiceParser';
+import { parseMultiVoiceTransaction, ParsedVoiceResult, ParsedVoiceItem, ParsedVoiceCommand, speakText, appSpeechLang } from '@/lib/voiceParser';
 import { englishDescription, englishToParserText, setVoiceEnglish } from '@/lib/voiceEnglish';
 import { portugueseDescription, portugueseToParserText, setVoicePortuguese } from '@/lib/voicePortuguese';
 import { useCommitments } from '@/hooks/useCommitments';
-import { correctWithAi, getAiKey, improveWithAi, needsAiHelp, readReceiptWithAi } from '@/lib/aiAssist';
+import { correctWithAi, getAiKey, improveWithAi, needsAiHelp } from '@/lib/aiAssist';
 import { formatCurrency } from '@/lib/format';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { cleanItems as cleanReceiptItems } from '@/lib/receiptItems';
-import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
+import { VoiceDraft } from '@/lib/drafts';
 import { methodsOf } from '@/lib/accounts';
 import { detectInvestDeposit } from '@/lib/voiceInvest';
 import { VoiceCommandCard } from './voice/VoiceCommandCard';
 import { VoiceTxCard } from './voice/VoiceTxCard';
 import { VoiceCategoryPicker } from './voice/VoiceCategoryPicker';
 import { saveVoiceItems } from './voice/saveVoiceItems';
+import { useReceiptReader } from './voice/useReceiptReader';
+import { useSpeechListener } from './voice/useSpeechListener';
 import { useVoiceInvest } from './voice/useVoiceInvest';
 import { VoiceInvestPanel } from './voice/VoiceInvestPanel';
 import { answerPending, type PendingAction } from './voice/answerPending';
@@ -77,12 +74,8 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const { transactions } = useData();
   // Compromisos del mes que faltan por pagar: el recibo puede ser el pago de uno de ellos
   const { pending: pendingCommitments } = useCommitments(transactions);
-  // Captura de movimientos del banco (varios a la vez) en vez de un recibo
-  const [readKind, setReadKind] = useState<'recibo' | 'movimientos'>('recibo');
   const { allCategories } = useCategories();
 
-  const [isListening, setIsListening] = useState(false);
-  const [transcript, setTranscript] = useState('');
   const [parsedResults, setParsedResults] = useState<ParsedVoiceItem[]>([]);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -91,6 +84,35 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const [showCategoryPickerIdx, setShowCategoryPickerIdx] = useState<number | null>(null);
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+
+  // Gasto por foto del recibo (voice/useReceiptReader)
+  const { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, photoAsk, setPhotoAsk,
+          receiptInputRef, retakeNextRef, handleReceiptFile } = useReceiptReader({
+    user, profile, allCategories, payOptions, transactions, parsedResults, setParsedResults,
+    beforeRead: () => {
+      stopListening();
+      correctingRef.current = false;
+      setCorrecting('idle');
+      setErrorMsg(null);
+      setTranscript('');
+      aiRequestRef.current++; // descarta respuestas de IA de un dictado anterior
+      setAiStatus('idle');
+    },
+  });
+
+  // Micrófono (voice/useSpeechListener)
+  const { isListening, transcript, setTranscript, startListening, stopListening, speakThenListen } = useSpeechListener({
+    currency: profile?.currency, setErrorMsg,
+    onBeforeStart: () => {
+      processedTranscriptRef.current = null;
+      if (!correctingRef.current) {
+        setReceiptStatus('idle');
+        if (!pendingAction) setParsedResults([]);
+      }
+      setEditingIdx(null);
+      setErrorMsg(null);
+    },
+  });
 
   // Depositar en una inversión por voz (voice/useVoiceInvest)
   const invest = useVoiceInvest({
@@ -102,210 +124,16 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   });
   const { investFlow, investments, answerInvest, goInvest, setInvestAccount } = invest;
 
-  const recognitionRef = useRef<any>(null);
-  // FLOWI habla y al terminar enciende el micrófono. Si la persona la interrumpe tocando el micrófono,
-  // callarla también cuenta como "terminó de hablar": sin este turno se encendía un segundo micrófono
-  // encima del primero y en Android quedaba encendido pero sordo (había que tocarlo otra vez).
-  const listenTokenRef = useRef(0);
   // Respaldo con IA gratuita (solo si el usuario la conectó y el analizador local no quedó seguro)
   const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'done' | 'failed'>('idle');
   const aiRequestRef = useRef(0);
   // Último dictado ya procesado: evita volver a analizarlo (y a consultar la IA) en cada redibujado
   const processedTranscriptRef = useRef<string | null>(null);
-  // Gasto por foto del recibo (usa la misma IA gratuita, con un modelo que lee imágenes)
-  const receiptInputRef = useRef<HTMLInputElement>(null);
-  const [photoAsk, setPhotoAsk] = useState(false); // ¿cámara o galería?
-  const [receiptStatus, setReceiptStatus] = useState<'idle' | 'loading' | 'done' | 'no-key' | 'error'>('idle');
-  const [receiptError, setReceiptError] = useState('');
-  // Recibos que le quedan hoy (plan gratis); null = no mostrar
-  const [receiptsLeft, setReceiptsLeft] = useState<number | null>(null);
-  // Borrador de lo leído con IA: se guarda mientras se revisa y se borra al cerrar la ventana
-  // (si la app se recarga, la ventana no alcanza a cerrarse y se puede recuperar al volver)
-  useEffect(() => {
-    if (receiptStatus === 'done' && parsedResults.length) saveDraft<VoiceDraft>('voice', { results: parsedResults, readKind });
-  }, [receiptStatus, parsedResults, readKind]);
-  useEffect(() => () => { clearDraft('voice'); clearReceiptPhotos().catch(() => {}); }, []);
-  // "Otra foto" sobre un recibo ya leído no gasta otro recibo (hasta 3 veces por apertura)
-  const retakeNextRef = useRef(false);
-  const freeRetakesRef = useRef(0);
   // Corregir por voz la transacción en pantalla
   const correctingRef = useRef(false);
   const [correcting, setCorrecting] = useState<'idle' | 'listening' | 'ai'>('idle');
   const [flashKeys, setFlashKeys] = useState<string[]>([]);
   const parsedRef = useRef<ParsedVoiceItem[]>([]);
-
-  // Perfil al día (al abrir con una foto, el de useAuth puede no haber cargado todavía)
-  const freshProfile = async () => {
-    if (profile) return { uid: user?.uid || auth.currentUser?.uid, p: profile };
-    const uid = auth.currentUser?.uid;
-    if (!uid) return { uid: undefined, p: null };
-    const snap = await getDoc(doc(db, 'users', uid)).catch(() => null);
-    return { uid, p: (snap?.data() as any) || null };
-  };
-
-  const handleReceiptFile = async (file: File | File[] | undefined, retake = false) => {
-    if (!file || (Array.isArray(file) && !file.length)) return;
-    const me = await freshProfile();
-    const free = retake && freeRetakesRef.current < 3;
-    const used = receiptsUsed(me.p);
-    const limit = receiptsDailyLimit(me.p);
-    if (!free && used >= limit) { showLimit('receipts'); return; }
-    stopListening();
-    correctingRef.current = false;
-    setCorrecting('idle');
-    setErrorMsg(null);
-    setTranscript('');
-    setParsedResults([]);
-    setReceiptStatus('loading');
-    aiRequestRef.current++; // descarta respuestas de IA de un dictado anterior
-    setAiStatus('idle');
-    // La foto queda guardada en el celular mientras la IA lee: si la app se recarga, se retoma sin volver a tomarla
-    saveReceiptPhotos(Array.isArray(file) ? file : [file]).catch(() => {});
-    const read = await readReceiptWithAi(file, allCategories);
-    clearReceiptPhotos().catch(() => {});
-    if (read.ok) {
-      // Movimientos del banco: la cuenta del pantallazo queda marcada y se avisa lo que ya estaba registrado
-      const bankKey = read.bank ? normalizeText(read.bank) : '';
-      const bankPay = bankKey ? payOptions.find(o => { const k = normalizeText(o); return k.includes(bankKey) || bankKey.includes(k); }) : undefined;
-      const toDay = (v: any) => (v?.toDate ? v.toDate() : new Date(v)).toLocaleDateString('en-CA');
-      const items = read.results.map(r => {
-        const day = r.date || new Date().toLocaleDateString('en-CA');
-        const dup = transactions.find(t => t.type === r.type && Math.round(t.amount) === r.amount && toDay(t.date) === day);
-        return {
-          ...r,
-          ...(bankPay ? { paymentMethod: bankPay, _payDefaulted: true } : {}),
-          ...(dup ? { _dup: new Date(`${day}T12:00:00`).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }) } : {}),
-        } as any;
-      });
-      setReadKind(read.results.length > 1 || read.result.rawText === 'Movimientos del banco' ? 'movimientos' : 'recibo');
-      setParsedResults(items);
-      setReceiptStatus('done');
-      // El recibo cuenta en el límite del día apenas la IA lo lee bien (se guarde o no). No cuentan
-      // las lecturas que fallan (cámaras malas, poca luz) ni "Otra foto" (hasta 3 por apertura).
-      if (free) freeRetakesRef.current++;
-      else if (me.uid) updateUserProfile(me.uid, { receiptUsage: { day: dayKeyNow(), count: used + 1 } }).catch(() => {});
-      const nowUsed = free ? used : used + 1;
-      setReceiptsLeft(isPremium(me.p) ? null : Math.max(0, limit - nowUsed));
-      return;
-    }
-    setReceiptStatus(read.reason === 'no-key' ? 'no-key' : 'error');
-    setReceiptError(
-      read.reason === 'unreadable' ? tr('No pude leer el total en la foto. Prueba con más luz, el recibo derecho y completo en la imagen.')
-      : read.reason === 'no-model' ? tr('Ahora no hay un modelo gratuito que lea imágenes. Inténtalo más tarde.')
-      : read.reason === 'timeout' ? tr('La IA gratuita está lenta ahora y no alcanzó a leerlo. Inténtalo otra vez en un momento, o díctalo.')
-      : read.reason === 'busy' ? tr('La IA gratuita está ocupada en este momento. Inténtalo en un minuto, o díctalo.')
-      : tr('No pude conectar con la IA. Revisa tu conexión e inténtalo de nuevo.')
-    );
-  };
-
-  // Iniciar reconocimiento de voz de forma dinámica
-  const startListening = () => {
-    listenTokenRef.current++;
-    // Interrupción INMEDIATA de cualquier voz parlante de FLOWI al encender el micrófono
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
-
-    setTranscript('');
-    processedTranscriptRef.current = null;
-    if (!correctingRef.current) {
-      setReceiptStatus('idle');
-      if (!pendingAction) setParsedResults([]);
-    }
-    setEditingIdx(null);
-    setErrorMsg(null);
-
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setErrorMsg(tr('El micrófono nativo no está disponible en este navegador. Puedes usar el modo teclado.'));
-      return;
-    }
-
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.onstart = null;
-        recognitionRef.current.onresult = null;
-        recognitionRef.current.onerror = null;
-        recognitionRef.current.onend = null;
-        recognitionRef.current.abort();
-      } catch (e) {}
-    }
-
-    const locale = detectUserLocaleAndCurrency(profile?.currency);
-    const rec = new SpeechRecognition();
-    rec.continuous = false;
-    rec.interimResults = true;
-    // El micrófono escucha en el idioma activo de la app (en-US, pt-PT, es-ES o es-CO)
-    rec.lang = appSpeechLocale(locale.language || 'es-CO');
-
-    // En iPhone el micrófono no se cierra solo: se cierra tras un silencio corto (o a los 15 s).
-    // Cuando termina, se ignora todo lo que llegue después (en iPhone seguía llegando texto y
-    // volvía a armar la lista, con registros repetidos que reaparecían al borrarlos).
-    let finished = false;
-    let silenceTimer: ReturnType<typeof setTimeout> | undefined;
-    let maxTimer: ReturnType<typeof setTimeout> | undefined;
-    const clearTimers = () => { clearTimeout(silenceTimer); clearTimeout(maxTimer); };
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearTimers();
-      try { rec.stop(); } catch (e) {}
-      setIsListening(false);
-    };
-
-    rec.onstart = () => {
-      setIsListening(true);
-      setErrorMsg(null);
-      maxTimer = setTimeout(finish, MAX_LISTEN_MS);
-    };
-
-    rec.onresult = (event: any) => {
-      if (finished || recognitionRef.current !== rec) return;
-      setTranscript(transcriptFromEvent(event));
-      clearTimeout(silenceTimer);
-      silenceTimer = setTimeout(finish, SILENCE_MS);
-    };
-
-    rec.onerror = (event: any) => {
-      console.warn('Error en voz:', event.error);
-      if (recognitionRef.current !== rec) return;
-      finished = true;
-      clearTimers();
-      setIsListening(false);
-      if (event.error === 'no-speech') {
-        setErrorMsg(tr('No se escuchó nada. Toca el micrófono y vuelve a hablar.'));
-      } else if (event.error === 'not-allowed') {
-        setErrorMsg(tr('Permiso de micrófono denegado en tu dispositivo.'));
-      } else if (event.error !== 'aborted') {
-        setErrorMsg(tr('Toca el botón de micrófono para comenzar a dictar.'));
-      }
-    };
-
-    rec.onend = () => {
-      if (recognitionRef.current !== rec) return;
-      finished = true;
-      clearTimers();
-      setIsListening(false);
-    };
-
-    recognitionRef.current = rec;
-
-    try {
-      rec.start();
-    } catch (err) {
-      console.error('Error al iniciar micrófono:', err);
-      setErrorMsg(tr('Toca el micrófono para iniciar el dictado.'));
-    }
-  };
-
-  // Habla y luego escucha, salvo que la persona ya haya tocado el micrófono (o lo haya apagado) mientras hablaba
-  const speakThenListen = (text: string, lang?: string) => {
-    const token = ++listenTokenRef.current;
-    speakText(text, lang || detectUserLocaleAndCurrency(profile?.currency).language, () => {
-      if (listenTokenRef.current === token) startListening();
-    });
-  };
 
   const isTx = (r: ParsedVoiceItem | undefined) => !!r && (!('kind' in r) || r.kind === 'transaction');
   const flash = (keys: string[]) => {
@@ -343,18 +171,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
       .finally(() => setCorrecting('idle'));
   };
 
-  const stopListening = () => {
-    listenTokenRef.current++;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {}
-    }
-    setIsListening(false);
-  };
 
   useEffect(() => {
     const locale = detectUserLocaleAndCurrency(profile?.currency);
@@ -374,17 +190,6 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
       // Encender el micrófono ÚNICAMENTE cuando la voz parlante termine de hablar (0 solapamiento)
       speakThenListen(greetingText, locale.language);
     }
-
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
-      }
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.abort();
-        } catch (e) {}
-      }
-    };
   }, []);
 
   // Al finalizar la transcripción de un dictado, parsear automáticamente
