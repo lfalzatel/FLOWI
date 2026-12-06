@@ -87,6 +87,30 @@ test('registra, edita y borra un gasto', async () => {
   await expect(page.getByText('Prueba e2e')).toHaveCount(0);
 });
 
+test('registra un gasto pagado en dólares', async () => {
+  await page.goto('/gastos');
+  await waitApp(page);
+  await openNew(page, /Nuevo gasto/);
+
+  await page.getByRole('button', { name: /Pagué en otra moneda/ }).click();
+  await page.locator('#tx-foreign-amount').fill('10');
+  // La tasa del día llega de internet; se escribe una fija para que el resultado no cambie
+  await page.locator('#tx-foreign-rate').fill('4.000');
+  await expect(page.locator('#tx-amount')).toHaveValue('40000');
+  await page.locator('#tx-description').fill('Prueba dolares e2e');
+  await page.getByRole('button', { name: /Mercado$/ }).first().click();
+  await page.getByRole('button', { name: 'Guardar gasto' }).click();
+
+  await expect(page.getByText('US$ 10,00', { exact: false }).filter({ visible: true }).first()).toBeVisible();
+
+  // Al editar se carga lo pagado en dólares
+  await page.getByText('Prueba dolares e2e').first().click();
+  await expect(page.locator('#tx-foreign-amount')).toHaveValue('10');
+  await page.locator('[data-tour="exp-delete"]').click();
+  await page.getByRole('button', { name: 'Eliminar' }).last().click();
+  await expect(page.getByText('Prueba dolares e2e')).toHaveCount(0);
+});
+
 test('dicta un gasto con la voz y lo guarda', async () => {
   await page.goto('/gastos');
   await waitApp(page);

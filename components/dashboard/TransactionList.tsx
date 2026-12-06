@@ -10,6 +10,7 @@ import { findCatalogEntry } from '@/lib/categories';
 import { groupByCategory } from '@/lib/receiptItems';
 import { pendingFromMe, pendingToMe } from '@/lib/shared';
 import { formatCurrency } from '@/lib/format';
+import { formatForeign } from '@/lib/fx';
 import { useAuth } from '@/hooks/useAuth';
 
 interface Props { 
@@ -70,6 +71,9 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
           // Lo que pagaste de verdad, y lo que falta que te devuelvan (el monto grande es solo tu parte)
           ? `👥 ${tr('Pagaste {m}', { m: money(sh.total) })} · ${pendingToMe(sh) ? tr('te deben {m}', { m: money(pendingToMe(sh)) }) : tr('ya te pagaron')}`
           : (pendingFromMe(sh) ? `👥 ${tr('Le debes a {p}', { p: sh.people[0]?.name ?? '' })}` : `👥 ${tr('Pagó {p} · ya le pagaste', { p: sh.people[0]?.name ?? '' })}`);
+        // Pagado en otra moneda: el valor original y la tasa que se usó
+        const og = t.original;
+        const originalNote = og ? `💱 ${formatForeign(og.amount, og.currency, currentLocale())} · 1 ${og.currency} = ${money(og.rate)}` : '';
         const displayLabel = isCyberpunk 
           ? `>_ ${displayName.toUpperCase().replace(/\s+/g, '_')}` 
           : displayName;
@@ -98,6 +102,9 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
                   )}
                   {sharedNote && (
                     <p className="text-[9px] text-accent/80 font-mono mt-0.5 uppercase tracking-wider truncate">{sharedNote}</p>
+                  )}
+                  {originalNote && (
+                    <p className="text-[9px] text-accent/80 font-mono mt-0.5 uppercase tracking-wider truncate">{originalNote}</p>
                   )}
                 </div>
               </div>
@@ -129,6 +136,7 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
               <p className="text-[11px] text-text-secondary mt-0.5 truncate">{details} • {fmtDate(t.date as Timestamp)}</p>
               {itemsNote && <p className="text-[11px] text-accent mt-0.5 truncate">{itemsNote}</p>}
               {sharedNote && <p className="text-[11px] text-accent mt-0.5 truncate">{sharedNote}</p>}
+              {originalNote && <p className="text-[11px] text-accent mt-0.5 truncate">{originalNote}</p>}
             </div>
             {/* Amount */}
             <p className={`text-[13px] font-bold flex-shrink-0

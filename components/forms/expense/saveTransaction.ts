@@ -2,10 +2,11 @@ import { addExpense, updateExpense, deleteExpense, isFixedExpenseCategory, Trans
 import { isBusinessCategory } from '@/lib/business';
 import { ReceiptItem, cleanItems, groupByCategory, splitTotal, partDescription } from '@/lib/receiptItems';
 import type { SharedInfo } from '@/lib/shared';
+import type { OriginalAmount } from '@/lib/fx';
 import { costLabel, SaleCostDraft } from '@/components/forms/SaleCostsEditor';
 
 // Lo que se guarda de un gasto o ingreso del formulario (AddExpenseModal)
-export function buildTxData({ userId, type, amount, description, category, merchant, paymentMethod, date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo, countBeforeId }: {
+export function buildTxData({ userId, type, amount, description, category, merchant, paymentMethod, date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo, countBeforeId, original }: {
   userId: string;
   type: 'gasto' | 'ingreso';
   amount: number;          // con compartido, solo tu parte
@@ -21,6 +22,7 @@ export function buildTxData({ userId, type, amount, description, category, merch
   transactionToEdit?: Transaction;
   sharedInfo: SharedInfo | null;
   countBeforeId?: string;  // cuenta cuyo saldo sí se mueve aunque el gasto sea de antes de crearla
+  original?: OriginalAmount | null; // pagado en otra moneda
 }) {
   const finalCategory = category.trim() || 'Otros';
   const finalMerchant = type === 'gasto' ? merchant.trim() : '';
@@ -51,6 +53,8 @@ export function buildTxData({ userId, type, amount, description, category, merch
     ...(countBeforeId ? { countBefore: countBeforeId } : transactionToEdit?.countBefore ? { countBefore: null } : {}),
     // Al editar se envía null para quitar un compartido anterior
     ...(sharedInfo ? { shared: sharedInfo } : transactionToEdit?.shared ? { shared: null } : {}),
+    // Valor en otra moneda; al editar se envía null para quitarlo
+    ...(original ? { original } : transactionToEdit?.original ? { original: null } : {}),
   };
 
   return { data, finalCategory, finalMerchant, finalDate };
@@ -83,8 +87,11 @@ export async function saveTransaction({ data, userId, type, items, split, shared
     // Compra repartida: un gasto por categoría, con sus productos, que juntos suman lo pagado
     const amounts = splitTotal(groups, numericAmount);
     const receiptId = transactionToEdit?.receiptId || `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    // El valor en otra moneda es de toda la compra, no de cada parte: no se copia a las partes
+    const { original: _orig, ...base } = data as typeof data & { original?: unknown };
     const parts = groups.map((g, i) => ({
-      ...data,
+      ...base,
+      ...(i === 0 && transactionToEdit?.original ? { original: null } : {}),
       amount: amounts[i],
       category: g.category,
       description: partDescription(description.trim() || finalMerchant || 'Compra', g),

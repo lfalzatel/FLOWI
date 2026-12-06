@@ -4,9 +4,10 @@ Recorren la app como lo haría una persona, con un usuario **invitado** ("Probar
 
 1. Entra como invitado.
 2. Registra un gasto (monto con cuenta `20000+5000`, descripción y categoría), lo edita y lo borra.
-3. Dicta un gasto con la voz (micrófono simulado) y lo guarda.
-4. Abre las secciones de Configuración.
-5. Elimina la cuenta del invitado (si algo falla antes, se intenta borrar igual al final), para que no queden invitados de prueba en Firebase.
+3. Registra un gasto pagado en dólares (10 USD a una tasa escrita de 4.000), revisa que se vea en la lista y al editar, y lo borra.
+4. Dicta un gasto con la voz (micrófono simulado) y lo guarda.
+5. Abre las secciones de Configuración.
+6. Elimina la cuenta del invitado (si algo falla antes, se intenta borrar igual al final), para que no queden invitados de prueba en Firebase.
 
 En cada paso se revisa que no salga ningún error de JavaScript en la pantalla.
 

@@ -7,6 +7,12 @@ import { getLocalDateString } from '@/lib/dateUtils';
 import type { SharedDraft } from '@/components/forms/SharedExpenseEditor';
 import type { SaleCostDraft } from '@/components/forms/SaleCostsEditor';
 import type { ExpenseDraft } from '@/lib/drafts';
+import type { ForeignDraft } from './ForeignAmountBox';
+
+// Número para un campo que se lee con parseRate: coma decimal y siempre con `d` decimales ("4123,45")
+function fmtNum(n: number, d: number): string {
+  return n.toFixed(d).replace('.', ',').replace(/,0+$/, '');
+}
 
 // Hora local "HH:MM"
 export function toTimeString(d: Date): string {
@@ -44,5 +50,7 @@ export function editValues(tx: Transaction, allTx: Transaction[], date: string, 
     paymentMethod: tx.paymentMethod || '', isFixed,
     isBusiness: tx.business ?? isBusinessCategory(tx.category, tx.type),
     date: d0, time: t0, base,
+    // Pagado en otra moneda: la tasa guardada es la que se usó
+    foreign: tx.original ? { currency: tx.original.currency, amount: fmtNum(tx.original.amount, 2), rate: fmtNum(tx.original.rate, tx.original.rate < 10 ? 4 : 2) } as ForeignDraft : null,
   };
 }

@@ -23,6 +23,7 @@ export interface Transaction {
   receiptId?: string;        // mismo valor en las partes de una compra repartida por categoría
   commitmentKey?: string | null; // compromiso del mes que paga este gasto ("r:<recordatorio>", "c:<categoría>"; lib/commitments.ts)
   shared?: SharedInfo | null; // gasto compartido: amount es TU parte (lib/shared.ts)
+  original?: import('./fx').OriginalAmount | null; // pagado en otra moneda (100 USD); amount sigue en la moneda de la persona
   sharedLinkId?: string | null; // te lo compartió un amigo de FLOWI (fl_shared_links)
   saleId?: string;           // Mi negocio: une una venta (ingreso) con sus costos (gastos: producto, envío…)
   bizId?: string;            // Mi negocio: de cuál negocio es (si falta, del primero; lib/businesses.ts)
