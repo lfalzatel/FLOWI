@@ -76,8 +76,11 @@
             </activity>
         
 
+        <!-- documentLaunchMode="never": al compartir desde otra app (banco, galería) no se abre otra
+             ventana de FLOWI en Recientes; se usa la misma (ver android/SUBIR-VERSION.md, versión 1.0.3) -->
         <activity android:name="LauncherActivity"
             android:alwaysRetainTaskState="true"
+            android:documentLaunchMode="never"
             android:label="@string/launcherName"
             android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL"

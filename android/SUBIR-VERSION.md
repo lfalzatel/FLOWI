@@ -1,6 +1,8 @@
 # Subir una versión nueva del paquete Android (prueba cerrada de Google Play)
 
-Versión actual preparada: **1.0.2 (código 3)** — cobros de Google Play (Play Billing) y una sola ventana de FLOWI en Recientes (launch handler).
+Versión actual preparada: **1.0.3 (código 4)** — al compartir una foto o un movimiento desde otra app (banco, galería) FLOWI ya no abre otra ventana en Recientes (`android:documentLaunchMode="never"` en LauncherActivity, puesto a mano en AndroidManifest.xml).
+
+Anterior: 1.0.2 (código 3) — cobros de Google Play (Play Billing) y launch handler.
 
 ## 1. Generar el archivo firmado (lo hace Luis: escribe la contraseña de la llave)
 
@@ -22,7 +24,7 @@ C:\Users\hp\.bubblewrap\cli\node_modules\.bin\bubblewrap.cmd build
 
 1. Play Console → FLOWI → **Pruebas → Prueba cerrada** → la pista que ya existe → **Crear versión nueva**.
 2. En "App bundles" → **Subir** → elegir `D:\Usuario\Downloads\Apps\FLOWI\android\app-release-bundle.aab`.
-3. Notas de la versión (es-419): `Pagos con Google Play y FLOWI se abre en una sola ventana.` (en-US: `Google Play payments and FLOWI opens in a single window.`)
+3. Notas de la versión (es-419): `Al compartir desde otra app, FLOWI se abre en la misma ventana.` (en-US: `Sharing from another app now opens FLOWI in the same window.`)
 4. **Siguiente → Guardar → Enviar a revisión**. Cuando Google la apruebe, en el celular: Play Store → FLOWI → **Actualizar**.
 
 ## Si cambias algo en twa-manifest.json
