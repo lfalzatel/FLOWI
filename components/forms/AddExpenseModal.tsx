@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
@@ -17,25 +17,20 @@ import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
 
 import { ParsedVoiceResult } from '@/lib/voiceParser';
 import { ReceiptItemsList } from '@/components/forms/ReceiptItemsList';
-import { ReceiptItem, itemsSum, itemsCheck, groupByCategory, splitTotal, cleanItems } from '@/lib/receiptItems';
-import { ItemsByCategory } from '@/components/forms/ReceiptItemsList';
-import { suggestItemCategory } from '@/lib/txSuggest';
+import { ReceiptItem, itemsSum, groupByCategory, cleanItems } from '@/lib/receiptItems';
 import { findRepeatedPayment, repeatedPaymentText } from '@/lib/repeatedPayment';
-import { ReceiptText, Users } from 'lucide-react';
-import { SharedExpenseEditor, SharedDraft, emptySharedDraft } from '@/components/forms/SharedExpenseEditor';
-import { equalShares } from '@/lib/shared';
+import { SharedDraft, emptySharedDraft } from '@/components/forms/SharedExpenseEditor';
 import { defaultCurrency, formatCurrency, hasCents, roundMoney } from '@/lib/format';
 import { AmountKeypad } from '@/components/forms/AmountKeypad';
 import { useFriends } from '@/components/FriendsProvider';
 import { useSharedLinks } from '@/components/SharedLinksProvider';
-import { cleanExpr, displayExpr, evalAmount, hasOperator } from '@/lib/amountExpr';
-import { Lock, Send } from 'lucide-react';
+import { evalAmount } from '@/lib/amountExpr';
+import { Lock } from 'lucide-react';
 import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { useT, tr } from '@/lib/i18n';
 import { SaleCostsEditor, SaleCostDraft } from '@/components/forms/SaleCostsEditor';
 import { ExpenseDraft, clearDraft, saveDraft } from '@/lib/drafts';
-import { CurrencySign } from '@/hooks/useCurrencySymbol';
 import { ModalBackdrop } from '@/components/effects/ModalBackdrop';
 import { labelClass } from './expense/styles';
 import { useCategorySuggestions } from './expense/useCategorySuggestions';
@@ -49,6 +44,10 @@ import { DateTimeRow } from './expense/DateTimeRow';
 import { SaveFooter } from './expense/SaveFooter';
 import { useSharedSplit } from './expense/useSharedSplit';
 import { buildTxData, saveTransaction } from './expense/saveTransaction';
+import { AmountField } from './expense/AmountField';
+import { ItemsSection } from './expense/ItemsSection';
+import { ShareSection } from './expense/ShareSection';
+import { editValues, toTimeString } from './expense/editValues';
 
 interface AddExpenseModalProps {
   onClose: () => void;
@@ -64,10 +63,6 @@ interface AddExpenseModalProps {
   initialValues?: { amount?: number; description?: string; category?: string; date?: string }; // p. ej. desde un enlace compartido
 }
 
-
-function toTimeString(d: Date): string {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
 
 export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTarget, initialType = 'gasto', initialVoiceParsed, initialBusiness = false, bizId, initialShared = false, initialValues, restoreDraft = null }: AddExpenseModalProps) {
   // Desde un informe puede llegar una parte de un recibo (expandByItems): se edita el gasto completo
@@ -246,58 +241,18 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   };
 
   useEffect(() => {
-    if (transactionToEdit) {
-      setType(transactionToEdit.type);
-      setAmount(transactionToEdit.amount.toString());
-      setDescription(transactionToEdit.description || '');
-      setCategory(transactionToEdit.category);
-      setMerchant(transactionToEdit.merchant || '');
-      setItems(transactionToEdit.items);
-      const sid = transactionToEdit.type === 'ingreso' ? transactionToEdit.saleId : undefined;
-      setSaleCosts(sid ? allTx.filter(x => x.type === 'gasto' && x.saleId === sid && x.id)
-        .map(x => ({ id: x.id, category: x.category, amount: String(x.amount) })) : []);
-      const sh = transactionToEdit.type === 'gasto' ? transactionToEdit.shared : null;
-      if (sh) {
-        // Si pagaste tú, en Monto va el total; tu parte se calcula
-        setAmount(String(sh.paidByMe ? sh.total : transactionToEdit.amount));
-        const eq = equalShares(sh.total, sh.people.length);
-        const equal = sh.paidByMe && sh.people.every((p, i) => p.amount === eq[i]);
-        setShared({ paidByMe: sh.paidByMe, equal, people: sh.people.map(p => ({ name: p.name, amount: String(p.amount), settledAt: p.settledAt ?? null, payments: p.payments, absorbed: p.absorbed, friendUid: p.friendUid ?? null })) });
-      } else {
-        setShared(null);
-      }
-      setAutoSum(!!transactionToEdit.items?.length && itemsCheck(transactionToEdit.items, transactionToEdit.amount).ok);
-      setPaymentMethod(transactionToEdit.paymentMethod || '');
-      if (transactionToEdit.isFixed !== undefined) {
-        setIsFixed(transactionToEdit.isFixed);
-      } else {
-        setIsFixed(isFixedExpenseCategory(transactionToEdit.category));
-      }
-      setIsBusiness(transactionToEdit.business ?? isBusinessCategory(transactionToEdit.category, transactionToEdit.type));
-
-      let d0 = date, t0 = time;
-      if (transactionToEdit.date) {
-        const d = transactionToEdit.date instanceof Date ? transactionToEdit.date : transactionToEdit.date.toDate();
-        d0 = getLocalDateString(d); t0 = toTimeString(d);
-        setDate(d0);
-        setTime(t0);
-      }
-      // Cómo estaba al abrirlo (para saber si se cambió algo y guardar borrador)
-      const sh0 = transactionToEdit.type === 'gasto' ? transactionToEdit.shared : null;
-      editBase.current = JSON.stringify({
-        type: transactionToEdit.type,
-        amount: sh0 ? String(sh0.paidByMe ? sh0.total : transactionToEdit.amount) : transactionToEdit.amount.toString(),
-        description: transactionToEdit.description || '', category: transactionToEdit.category,
-        merchant: transactionToEdit.merchant || '', paymentMethod: transactionToEdit.paymentMethod || '',
-        isFixed: transactionToEdit.isFixed !== undefined ? transactionToEdit.isFixed : isFixedExpenseCategory(transactionToEdit.category),
-        date: d0, time: t0,
-      } as ExpenseDraft);
-      // Cambios que se estaban haciendo antes de una recarga
-      if (restoreDraft?.editId && restoreDraft.editId === transactionToEdit.id) {
-        setType(restoreDraft.type); setAmount(restoreDraft.amount); setDescription(restoreDraft.description);
-        setCategory(restoreDraft.category); setMerchant(restoreDraft.merchant); setPaymentMethod(restoreDraft.paymentMethod);
-        setIsFixed(restoreDraft.isFixed); setDate(restoreDraft.date); setTime(restoreDraft.time);
-      }
+    if (!transactionToEdit) return;
+    const v = editValues(transactionToEdit, allTx, date, time);
+    setType(v.type); setAmount(v.amount); setDescription(v.description); setCategory(v.category); setMerchant(v.merchant);
+    setItems(v.items); setSaleCosts(v.saleCosts); setShared(v.shared); setAutoSum(v.autoSum); setPaymentMethod(v.paymentMethod);
+    setIsFixed(v.isFixed); setIsBusiness(v.isBusiness); setDate(v.date); setTime(v.time);
+    // Cómo estaba al abrirlo (para saber si se cambió algo y guardar borrador)
+    editBase.current = JSON.stringify(v.base);
+    // Cambios que se estaban haciendo antes de una recarga
+    if (restoreDraft?.editId && restoreDraft.editId === transactionToEdit.id) {
+      setType(restoreDraft.type); setAmount(restoreDraft.amount); setDescription(restoreDraft.description);
+      setCategory(restoreDraft.category); setMerchant(restoreDraft.merchant); setPaymentMethod(restoreDraft.paymentMethod);
+      setIsFixed(restoreDraft.isFixed); setDate(restoreDraft.date); setTime(restoreDraft.time);
     }
   }, [transactionToEdit?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -305,15 +260,6 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const currency = profile?.currency || defaultCurrency();
   const cents = hasCents(currency);
   const amountNum = roundMoney(evalAmount(amount) ?? 0, currency);
-  const amountHasOp = hasOperator(amount);
-  // El número se achica cuando la cuenta es larga, para que quepa completa
-  const amountLen = displayExpr(amount).length;
-  const amountSize = amountLen > 26 ? 'text-base' : amountLen > 20 ? 'text-lg' : amountLen > 14 ? 'text-xl' : amountLen > 10 ? 'text-2xl' : 'text-3xl';
-  // Si aun así no cabe, se muestra el final (lo último que se escribió)
-  useEffect(() => {
-    const el = document.getElementById('tx-amount') as HTMLInputElement | null;
-    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
-  }, [amount]);
   // Lleva a la vista la parte del formulario que toca (debajo queda el teclado o la lista)
   const reveal = (el: HTMLElement | null, block: ScrollLogicalPosition = 'start') => {
     // Dos veces: al tocar y cuando ya abrió el teclado del celular (que achica la pantalla)
@@ -477,38 +423,10 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
           <fieldset disabled={friendCopy} className={`contents ${friendCopy ? '[&_input]:opacity-60 [&_button]:opacity-60' : ''}`}>
           <DateTimeRow date={date} time={time} setDate={setDate} setTime={setTime} editing={!!transactionToEdit} />
 
-          {/* Amount */}
-          <div ref={amountRef}>
-            <div className="mb-1.5 flex items-baseline justify-between gap-2">
-              <label htmlFor="tx-amount" className={labelClass}>{shared ? (shared.paidByMe ? t('Total que pagaste') : t('Tu parte')) : t('Monto')}</label>
-              {amountHasOp && (
-                <span className="text-base font-bold text-accent normal-case tabular-nums">= {evalAmount(amount) !== null ? fmt(evalAmount(amount)!) : '…'}</span>
-              )}
-            </div>
-            <div className="relative">
-              <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold t-sub`}><CurrencySign /></span>
-              <input
-                id="tx-amount"
-                type="text"
-                // En el celular se usa el teclado de FLOWI (con + − × ÷); en el computador se escribe normal
-                inputMode={isTouch ? 'none' : 'decimal'}
-                readOnly={isTouch}
-                autoComplete="off"
-                placeholder="0"
-                value={isTouch ? displayExpr(amount) : amount}
-                onFocus={() => { if (isTouch) setStep('amount'); }}
-                onClick={() => { if (isTouch) goStep('amount'); }}
-                onChange={(e) => {
-                  if (isTouch) return;
-                  setAmount(cleanExpr(e.target.value));
-                  if (items?.length) setAutoSum(false); // escrito a mano: ya no se suma solo
-                }}
-                onBlur={() => { if (!isTouch && amountHasOp && evalAmount(amount) !== null) setAmount(String(evalAmount(amount))); }}
-                className={`w-full bg-glass border py-2.5 pl-10 pr-4 font-bold ${amountSize} text-text-primary placeholder-text-muted focus:outline-none ${step === 'amount' ? 'border-accent' : ''} focus:border-accent rounded-xl t-sq t-line-30 t-mono`}
-              />
-            </div>
-
-          </div>
+          <AmountField boxRef={amountRef} label={shared ? (shared.paidByMe ? t('Total que pagaste') : t('Tu parte')) : t('Monto')}
+                       amount={amount} setAmount={setAmount} isTouch={isTouch} active={step === 'amount'} fmt={fmt}
+                       onTyped={(v) => { setAmount(v); if (items?.length) setAutoSum(false); }}
+                       onActivate={() => setStep('amount')} onTap={() => goStep('amount')} />
 
           {/* Descripción: va debajo del monto para sugerir la categoría mientras se escribe */}
           <div>
@@ -532,55 +450,16 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                 💡 {t('¿Es «{cat}»? Toca para usarla', { cat: tr(suggestedCat) })}
               </button>
             )}
-            {type === 'gasto' && (items ? (
-              <div className="mt-2 space-y-2" data-tour="exp-items">
-                <ReceiptItemsList items={items} total={amountNum} defaultOpen={!items.length}
-                                  autoSum={autoSum}
-                                  categories={typedCategories} recent={recentCategories} fallbackCategory={category || 'Otros'}
-                                  suggest={(n) => suggestItemCategory(n, transactions, typedCategories)}
-                                  onChange={changeItems}
-                                  onDraftActive={(fn) => setDraftNext(() => fn)}
-                                  onUseSum={(s) => { setAmount(String(s)); setAutoSum(true); }}
-                                  onAutoSum={(on) => { setAutoSum(on); if (on) { const t = itemsSum(items); setAmount(t ? String(t) : ''); } }}
-                                  onAddToTotal={(v) => setAmount(String(amountNum + v))} />
-                {mixed && (
-                  <ItemsByCategory items={cleanItems(items)} total={amountNum} fallbackCategory={category || 'Otros'}
-                                   categories={typedCategories} split={split} onSplit={setSplit}
-                                   amounts={splitTotal(groupByCategory(cleanItems(items), category || 'Otros'), amountNum)} />
-                )}
-              </div>
-            ) : (
-              <button type="button" data-tour="exp-items" onClick={() => {
-                // En el mismo toque: se abre el cuadro y el cursor queda en el nombre del producto (abre el teclado)
-                flushSync(() => { setItems([]); setAutoSum(!amountNum); });
-                (document.getElementById('receipt-draft-name') as HTMLInputElement | null)?.focus();
-              }}
-                      className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent t-mono`}>
-                <ReceiptText className="w-4 h-4" /> {t('Agregar productos (opcional)')}
-              </button>
-            ))}
-            {type === 'gasto' && (shared ? (
-              <div className="mt-2">
-                <SharedExpenseEditor draft={shared} total={amountNum} knownNames={peopleNames}
-                                     friends={friends} linkStatus={(fu) => (transactionToEdit?.id ? linkFor(transactionToEdit.id, fu)?.status : undefined)}
-                                     fmt={fmt} cents={cents} onChange={setShared} onRemove={() => setShared(null)} />
-              </div>
-            ) : (
-              <>
-              <button type="button" onClick={() => setShared(emptySharedDraft())} data-tour="exp-shared"
-                      className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent t-mono`}>
-                <Users className="w-4 h-4" /> {t('Compartir este gasto (opcional)')}
-              </button>
-              {/* El gasto es 100 % de otra persona (p. ej. le escaneaste el recibo): se le envía sin guardarlo aquí */}
-              {!transactionToEdit && user && !user.isAnonymous && (
-                <button type="button" onClick={() => setSendOpen(true)} disabled={!(amountNum > 0)} data-tour="exp-send"
-                        title={amountNum > 0 ? undefined : t('Primero escribe el monto')}
-                        className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent disabled:opacity-40 t-mono`}>
-                  <Send className="w-4 h-4" /> {t('¿Es de otra persona? Enviar a un amigo')}
-                </button>
-              )}
-              </>
-            ))}
+            {type === 'gasto' && (
+              <ItemsSection items={items} setItems={setItems} autoSum={autoSum} setAutoSum={setAutoSum} amountNum={amountNum} setAmount={setAmount}
+                            changeItems={changeItems} setDraftNext={setDraftNext} mixed={mixed} split={split} setSplit={setSplit}
+                            category={category} typedCategories={typedCategories} recentCategories={recentCategories} transactions={transactions} />
+            )}
+            {type === 'gasto' && (
+              <ShareSection shared={shared} setShared={setShared} amountNum={amountNum} peopleNames={peopleNames} friends={friends}
+                            linkFor={linkFor} editId={transactionToEdit?.id} fmt={fmt} cents={cents}
+                            canSend={!transactionToEdit && !!user && !user.isAnonymous} onSend={() => setSendOpen(true)} />
+            )}
             {type === 'ingreso' && isBusiness && (
               <div className="mt-2">
                 <SaleCostsEditor costs={saleCosts} saleAmount={amountNum} fmt={fmt} onChange={setSaleCosts} />
