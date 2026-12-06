@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { triggerPowerAnimation, triggerConfettiWithSynth } from '@/components/dashboard/PowerAnimation';
 import { triggerDualBurst } from '@/components/dashboard/DualTrajectoryBurst';
 import { triggerPremiumCelebration } from '@/components/plans/PremiumCelebration';
+import { previewRankPromo } from '@/components/ranking/RankPromo';
 import { triggerFriendCelebration } from '@/components/friends/FriendCelebration';
 import { previewRankAward } from '@/components/ranking/RankAwardCelebration';
 import { speakText } from '@/lib/voiceParser';
@@ -68,6 +69,7 @@ export function AnimationTesters() {
         { emoji: '🥇', label: tr('Oro'), run: () => previewRankAward(1) },
         { emoji: '🥈', label: tr('Plata'), run: () => previewRankAward(2) },
         { emoji: '🥉', label: tr('Bronce'), run: () => previewRankAward(3) },
+        { emoji: '🏆', label: tr('Invitación'), sub: tr('7 días gratis'), run: () => previewRankPromo() },
       ]} />
     </div>
   );

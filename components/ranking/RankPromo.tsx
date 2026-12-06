@@ -13,6 +13,12 @@ import { getLocalDateString } from '@/lib/dateUtils';
 // mientras no participe (clase rank-invite, abajo). Con animaciones reducidas no se mueve nada.
 
 const KEY = 'flowi_rank_promo_';
+const PREVIEW = 'flowi:rank-promo-preview';
+
+/** Probador de animaciones (Configuración): muestra la tarjeta aunque ya esté en el ranking, sin gastar la vez del mes. */
+export function previewRankPromo() {
+  window.dispatchEvent(new Event(PREVIEW));
+}
 
 export function useRankInvite(): boolean {
   const { user, profile } = useAuth();
@@ -24,6 +30,7 @@ export function RankPromo() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
   const month = getLocalDateString().slice(0, 7);
 
   useEffect(() => {
@@ -34,7 +41,13 @@ export function RankPromo() {
     return () => clearTimeout(t);
   }, [invite, pathname, month]);
 
-  const close = () => { setOpen(false); try { localStorage.setItem(KEY + month, '1'); } catch { /* sin almacenamiento */ } };
+  useEffect(() => {
+    const on = () => { setPreview(true); setOpen(true); };
+    window.addEventListener(PREVIEW, on);
+    return () => window.removeEventListener(PREVIEW, on);
+  }, []);
+
+  const close = () => { setOpen(false); if (preview) { setPreview(false); return; } try { localStorage.setItem(KEY + month, '1'); } catch { /* sin almacenamiento */ } };
 
   return (
     <>
