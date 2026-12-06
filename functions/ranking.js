@@ -59,10 +59,10 @@ function setup({ admin, db, onDocumentCreated, onSchedule, logger, pushTo, msg }
   const contarDiaRanking = onDocumentCreated({ document: 'fl_expenses/{id}', region: 'us-central1' }, async (event) => {
     const t = event.data?.data();
     if (!t || !t.userId || t.deleted) return;
-    const when = t.date && t.date.toDate ? t.date.toDate() : new Date();
-    // Solo cuenta lo de este mes (un gasto viejo registrado hoy no suma días al pasado)
-    if (bogotaDay(when).slice(0, 7) !== bogotaDay(new Date()).slice(0, 7)) return countDay(t.userId, new Date());
-    await countDay(t.userId, when);
+    // Cuenta el día en que se REGISTRA, no la fecha que se le pone al gasto: antes se podía, el día 30,
+    // anotar gastos con fechas del 1 al 29 y llenar el mes de días (trampa). Anotar hoy el gasto de ayer
+    // cuenta hoy, que es el hábito que se premia.
+    await countDay(t.userId, event.time ? new Date(event.time) : new Date());
   });
 
   // 1 de cada mes, 12:10 a. m.: premio a los 3 primeros del mes anterior
