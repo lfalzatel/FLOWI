@@ -17,7 +17,10 @@ export const RECORD_COLLECTIONS: { id: string; label: string }[] = [
   { id: 'fl_reminders', label: 'recordatorios' },
   { id: 'fl_notes', label: 'notas' },
   { id: 'fl_customCategories', label: 'categorías propias' },
+  { id: 'fl_receipt_photos', label: 'fotos de facturas' },
 ];
+// Las fotos de facturas no van en el archivo descargado (son imágenes, no datos)
+const NOT_EXPORTED = ['fl_receipt_photos'];
 // Solo se exportan (los pagos los maneja el servidor)
 const READ_ONLY = ['fl_payments', 'fl_manual_payments'];
 
@@ -59,7 +62,7 @@ export async function exportJson(uid: string) {
   if (profile) delete profile.pushTokens; // identificadores técnicos del celular
   const out: Record<string, unknown> = { exportadoEl: new Date().toISOString(), app: 'FLOWI', perfil: profile };
   let total = 0;
-  for (const c of [...RECORD_COLLECTIONS.map(c => c.id), ...READ_ONLY]) {
+  for (const c of [...RECORD_COLLECTIONS.map(c => c.id).filter(id => !NOT_EXPORTED.includes(id)), ...READ_ONLY]) {
     const rows = await readAll(uid, c).catch(() => []);
     out[c.replace(/^fl_/, '')] = rows;
     total += rows.length;
@@ -90,7 +93,9 @@ export async function exportCsv(uid: string) {
 export async function deleteMyRecords(uid: string, onProgress?: (done: number) => void) {
   let done = 0;
   for (const { id } of RECORD_COLLECTIONS) {
-    const snap = await getDocs(query(collection(db, id), where('userId', '==', uid)));
+    const snap = await getDocs(query(collection(db, id), where('userId', '==', uid)))
+      .catch(e => { if (NOT_EXPORTED.includes(id)) return null; throw e; }); // sin fotos (o sin permiso aún) se sigue
+    if (!snap) continue;
     for (let i = 0; i < snap.docs.length; i += 400) {
       const batch = writeBatch(db);
       snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));

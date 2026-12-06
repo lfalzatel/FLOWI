@@ -620,7 +620,7 @@ exports.avisarComentario = onDocumentCreated({ document: 'fl_feedback/{id}', reg
 // Se conserva solo el registro de los pagos (valor, plan, fecha y estado), como dice la política;
 // a los comprobantes de transferencia se les quita la imagen y los datos personales.
 const USER_COLLECTIONS = ['fl_expenses', 'fl_debts', 'fl_customCategories', 'fl_notes', 'fl_reminders',
-  'fl_goals', 'fl_investments', 'fl_accounts', 'fl_transfers'];
+  'fl_goals', 'fl_investments', 'fl_accounts', 'fl_transfers', 'fl_receipt_photos'];
 
 async function deleteWhere(collection, uid) {
   let total = 0;

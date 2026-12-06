@@ -3851,6 +3851,14 @@ export const EN: Record<string, string> = {
   'Sin internet: es la última tasa guardada ({d}). Puedes cambiarla.': 'No internet: this is the last saved rate ({d}). You can change it.',
   'Tasa de hoy. Si tu banco cobró otra, cámbiala aquí.': "Today's rate. If your bank charged a different one, change it here.",
   'Tasas: ExchangeRate-API': 'Rates: ExchangeRate-API',
+
+  // ── Foto de la factura (components/forms/expense/ReceiptPhotoField.tsx) ──
+  'No se pudo leer la foto. Prueba con otra.': "Couldn't read the photo. Try another one.",
+  'Preparando la foto…': 'Preparing the photo…',
+  'Adjuntar foto de la factura (opcional)': 'Attach receipt photo (optional)',
+  'Ver la foto de la factura': 'View receipt photo',
+  'Foto de la factura': 'Receipt photo',
+  'Ya no está': 'No longer available',
   '¿A dónde fue tu plata en {m}?': 'Where did your money go in {m}?',
   'Tenías al empezar el mes': 'You had at the start of the month',
   'Te devolvieron de gastos compartidos': 'Paid back from shared expenses',

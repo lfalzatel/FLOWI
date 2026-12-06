@@ -77,6 +77,18 @@ service cloud.firestore {
       allow update: if ownsExisting() && request.resource.data.userId == resource.data.userId;
     }
 
+    // Foto de la factura de un gasto (lib/receiptPhoto.ts): imagen achicada en el celular, solo la ve su dueño
+    function validReceiptPhoto(d) {
+      return d.keys().hasOnly(['userId', 'image', 'createdAt'])
+        && d.image is string && d.image.size() <= 400000
+        && d.image.matches('^data:image/(jpeg|png|webp);base64,.*');
+    }
+    match /fl_receipt_photos/{id} {
+      allow read, delete: if ownsExisting();
+      allow create: if createsOwn() && validReceiptPhoto(request.resource.data);
+      allow update: if ownsExisting() && createsOwn() && validReceiptPhoto(request.resource.data);
+    }
+
     match /fl_debts/{id} {
       // El administrador puede LEER (no cambiar ni borrar) para ver los totales en Gestionar usuarios
       allow read: if ownsExisting() || isAdmin();

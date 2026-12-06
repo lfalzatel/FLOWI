@@ -8,6 +8,7 @@ import type { SharedDraft } from '@/components/forms/SharedExpenseEditor';
 import type { SaleCostDraft } from '@/components/forms/SaleCostsEditor';
 import type { ExpenseDraft } from '@/lib/drafts';
 import type { ForeignDraft } from './ForeignAmountBox';
+import type { PhotoDraft } from './ReceiptPhotoField';
 
 // Número para un campo que se lee con parseRate: coma decimal y siempre con `d` decimales ("4123,45")
 function fmtNum(n: number, d: number): string {
@@ -51,6 +52,7 @@ export function editValues(tx: Transaction, allTx: Transaction[], date: string, 
     isBusiness: tx.business ?? isBusinessCategory(tx.category, tx.type),
     date: d0, time: t0, base,
     // Pagado en otra moneda: la tasa guardada es la que se usó
+    photo: tx.photoId ? { id: tx.photoId, image: null, changed: false } as PhotoDraft : null,
     foreign: tx.original ? { currency: tx.original.currency, amount: fmtNum(tx.original.amount, 2), rate: fmtNum(tx.original.rate, tx.original.rate < 10 ? 4 : 2) } as ForeignDraft : null,
   };
 }

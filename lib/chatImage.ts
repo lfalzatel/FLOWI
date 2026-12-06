@@ -12,7 +12,7 @@ export function fitSize(w: number, h: number, max: number): { w: number; h: numb
 }
 
 /** Achica una foto hasta que quepa en un mensaje. Devuelve un data URL JPEG. */
-export async function compressImage(file: Blob): Promise<string> {
+export async function compressImage(file: Blob, maxChars = CHAT_IMAGE_MAX_CHARS, sizes = [1000, 800, 640, 480]): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => {
@@ -21,7 +21,7 @@ export async function compressImage(file: Blob): Promise<string> {
       i.onerror = () => rej(new Error('No se pudo leer la foto'));
       i.src = url;
     });
-    for (const max of [1000, 800, 640, 480]) {
+    for (const max of sizes) {
       const { w, h } = fitSize(img.naturalWidth || img.width, img.naturalHeight || img.height, max);
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
@@ -31,7 +31,7 @@ export async function compressImage(file: Blob): Promise<string> {
       ctx.drawImage(img, 0, 0, w, h);
       for (const q of [0.7, 0.55, 0.4]) {
         const data = canvas.toDataURL('image/jpeg', q);
-        if (data.length <= CHAT_IMAGE_MAX_CHARS) return data;
+        if (data.length <= maxChars) return data;
       }
     }
     throw new Error('La foto es muy grande');

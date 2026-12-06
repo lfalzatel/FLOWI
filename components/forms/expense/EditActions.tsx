@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { BellPlus } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { addDebt, deleteExpense, Transaction } from '@/lib/firestore';
+import { deletePhotoIfUnused } from '@/lib/receiptPhoto';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { ReminderFormModal } from '@/components/forms/ReminderFormModal';
 import { triggerPowerAnimation } from '@/components/dashboard/PowerAnimation';
@@ -43,6 +44,7 @@ export function EditActions({ tx, type, busy, amountNum, amount, category, descr
       onClose();
 
       await deleteExpense(tx.id);
+      await deletePhotoIfUnused(tx.photoId, tx.id, transactions);
       if (tx.type === 'ingreso' && tx.saleId) {
         for (const x of transactions) if (x.type === 'gasto' && x.saleId === tx.saleId && x.id) await deleteExpense(x.id);
       }
