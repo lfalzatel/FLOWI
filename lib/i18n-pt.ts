@@ -3763,4 +3763,16 @@ export const PT: Record<string, string> = {
   '(-) Compromisos por pagar': '(-) Compromissos a pagar',
   '(=) Disponible libre': '(=) Disponível livre',
   'Es la plata real de tus cuentas, como "Dinero disponible" en el inicio. Este mes te entraron {a} y registraste gastos por {b}; la diferencia con tus cuentas son pagos a tarjetas, plata a CDT y movimientos que no son gastos.': 'É o dinheiro real das suas contas, como "Dinheiro disponível" no início. Este mês entraram {a} e você registrou gastos de {b}; a diferença com suas contas são pagamentos de cartões, dinheiro para CDB e movimentos que não são gastos.',
+
+  // ── Gastos en otra moneda (components/forms/expense/ForeignAmountBox.tsx) ──
+  'Pagué en otra moneda': 'Paguei em outra moeda',
+  'Me pagaron en otra moneda': 'Recebi em outra moeda',
+  'Valor en {c}': 'Valor em {c}',
+  '1 {c} =': '1 {c} =',
+  'Buscando la tasa de hoy…': 'Buscando a cotação de hoje…',
+  'No se pudo traer la tasa (sin internet). Escríbela tú.': 'Não foi possível obter a cotação (sem internet). Escreva você.',
+  'Esta es la tasa que se usará.': 'Esta é a cotação que será usada.',
+  'Sin internet: es la última tasa guardada ({d}). Puedes cambiarla.': 'Sem internet: é a última cotação guardada ({d}). Você pode alterá-la.',
+  'Tasa de hoy. Si tu banco cobró otra, cámbiala aquí.': 'Cotação de hoje. Se o seu banco cobrou outra, altere aqui.',
+  'Tasas: ExchangeRate-API': 'Cotações: ExchangeRate-API',
 };

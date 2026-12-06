@@ -48,6 +48,8 @@ import { AmountField } from './expense/AmountField';
 import { ItemsSection } from './expense/ItemsSection';
 import { ShareSection } from './expense/ShareSection';
 import { editValues, toTimeString } from './expense/editValues';
+import { ForeignAmountBox, type ForeignDraft } from './expense/ForeignAmountBox';
+import { effectiveRate, parseRate } from '@/lib/fx';
 
 interface AddExpenseModalProps {
   onClose: () => void;
@@ -95,6 +97,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [draftNext, setDraftNext] = useState<(() => void) | null>(null);
   const [split, setSplit] = useState(false);     // un recibo es una sola compra: no se reparte en varios gastos
   const [paymentMethod, setPaymentMethod] = useState(restoreDraft?.paymentMethod || '');
+  // Pagado en otra moneda (100 USD): el monto se llena solo con la tasa
+  const [foreign, setForeign] = useState<ForeignDraft | null>(null);
   const [isFixed, setIsFixed] = useState(restoreDraft?.isFixed ?? (initialVoiceParsed?.isFixed || false));
   // Modo negocio: se marca solo con categorías de negocio (Venta, Inventario…) y se puede cambiar
   const [isBusiness, setIsBusiness] = useState(() => initialBusiness ||
@@ -245,7 +249,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     const v = editValues(transactionToEdit, allTx, date, time);
     setType(v.type); setAmount(v.amount); setDescription(v.description); setCategory(v.category); setMerchant(v.merchant);
     setItems(v.items); setSaleCosts(v.saleCosts); setShared(v.shared); setAutoSum(v.autoSum); setPaymentMethod(v.paymentMethod);
-    setIsFixed(v.isFixed); setIsBusiness(v.isBusiness); setDate(v.date); setTime(v.time);
+    setIsFixed(v.isFixed); setIsBusiness(v.isBusiness); setDate(v.date); setTime(v.time); setForeign(v.foreign);
     // Cómo estaba al abrirlo (para saber si se cambió algo y guardar borrador)
     editBase.current = JSON.stringify(v.base);
     // Cambios que se estaban haciendo antes de una recarga
@@ -260,6 +264,10 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const currency = profile?.currency || defaultCurrency();
   const cents = hasCents(currency);
   const amountNum = roundMoney(evalAmount(amount) ?? 0, currency);
+  // Valor en otra moneda que se guarda; la tasa es la efectiva (lo que quedó en el monto ÷ lo pagado)
+  const foreignAmount = foreign ? parseRate(foreign.amount) : null;
+  const foreignOriginal = foreign && foreignAmount && amountNum > 0
+    ? { amount: foreignAmount, currency: foreign.currency, rate: effectiveRate(amountNum, foreignAmount) } : null;
   // Lleva a la vista la parte del formulario que toca (debajo queda el teclado o la lista)
   const reveal = (el: HTMLElement | null, block: ScrollLogicalPosition = 'start') => {
     // Dos veces: al tocar y cuando ya abrió el teclado del celular (que achica la pantalla)
@@ -320,7 +328,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
 
   const resetForNext = () => {
     setAmount(''); setDescription(''); setCategory(''); setMerchant(''); setItems(undefined); setAutoSum(false);
-    setShared(null); setSuggestedCat(null); setIsFixed(false); setIsBusiness(initialBusiness);
+    setShared(null); setSuggestedCat(null); setIsFixed(false); setIsBusiness(initialBusiness); setForeign(null);
     autoCategory.current = '';
     noCategoryOk.current = false;
     setSaleCosts([]);
@@ -349,6 +357,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
         userId: user.uid, type, amount: sharedInfo ? sharedMine : amountNum, description, category, merchant, paymentMethod,
         date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo,
         countBeforeId: beforeBase && countBefore && targetAccount?.id ? targetAccount.id : undefined,
+        original: foreignOriginal,
       });
 
       recordUsage(usageBucket, finalCategory);
@@ -427,6 +436,9 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                        amount={amount} setAmount={setAmount} isTouch={isTouch} active={step === 'amount'} fmt={fmt}
                        onTyped={(v) => { setAmount(v); if (items?.length) setAutoSum(false); }}
                        onActivate={() => setStep('amount')} onTap={() => goStep('amount')} />
+
+          <ForeignAmountBox foreign={foreign} setForeign={setForeign} homeCurrency={currency} cents={cents} type={type}
+                            onConverted={(v) => { setAmount(String(v)); if (items?.length) setAutoSum(false); }} />
 
           {/* Descripción: va debajo del monto para sugerir la categoría mientras se escribe */}
           <div>
