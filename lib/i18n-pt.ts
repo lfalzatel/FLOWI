@@ -3799,4 +3799,8 @@ export const PT: Record<string, string> = {
   'El {d} pasaste {a} a una inversión.': 'Em {d} você passou {a} para um investimento.',
   'Leído del recibo con IA. Revisa el valor antes de guardar.': 'Lido do recibo com IA. Confira o valor antes de salvar.',
   'Guardar la foto con el gasto': 'Guardar a foto com o gasto',
+  'Gana {n} días de Premium gratis': 'Ganhe {n} dias de Premium grátis',
+  'Registra tus gastos o ingresos cada día. Los {p} que más días registren en el mes ganan una semana de Premium.': 'Registre seus gastos ou receitas todos os dias. Os {p} que registrarem em mais dias no mês ganham uma semana de Premium.',
+  'Cuenta un día por cada día en que registras algo, no la cantidad de registros. Tú decides si apareces en el ranking.': 'Conta um dia para cada dia em que você registra algo, não a quantidade de registros. Você decide se aparece no ranking.',
+  'Ver el ranking': 'Ver o ranking',
 };

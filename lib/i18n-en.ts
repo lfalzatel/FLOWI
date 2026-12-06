@@ -3875,4 +3875,8 @@ export const EN: Record<string, string> = {
   'El {d} pasaste {a} a una inversión.': 'On {d} you moved {a} to an investment.',
   'Leído del recibo con IA. Revisa el valor antes de guardar.': 'Read from the receipt with AI. Check the amount before saving.',
   'Guardar la foto con el gasto': 'Save the photo with the expense',
+  'Gana {n} días de Premium gratis': 'Win {n} days of Premium for free',
+  'Registra tus gastos o ingresos cada día. Los {p} que más días registren en el mes ganan una semana de Premium.': 'Record your expenses or income every day. The {p} people who record on the most days of the month win a week of Premium.',
+  'Cuenta un día por cada día en que registras algo, no la cantidad de registros. Tú decides si apareces en el ranking.': 'It counts one day for each day you record something, not how many records. You decide whether you appear in the ranking.',
+  'Ver el ranking': 'See the ranking',
 };
