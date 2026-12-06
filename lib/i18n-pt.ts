@@ -3797,4 +3797,6 @@ export const PT: Record<string, string> = {
   'Lo que pasas a un CDT o a una cuenta de ahorro no es un gasto: sigue siendo tuyo (lo ves en Patrimonio neto).': 'O que você passa para um CDB ou poupança não é gasto: continua sendo seu (veja em Patrimônio líquido).',
   'Empezaste el mes en rojo: gastaste o invertiste antes de que llegara tu ingreso.': 'Você começou o mês no vermelho: gastou ou investiu antes de a sua receita chegar.',
   'El {d} pasaste {a} a una inversión.': 'Em {d} você passou {a} para um investimento.',
+  'Leído del recibo con IA. Revisa el valor antes de guardar.': 'Lido do recibo com IA. Confira o valor antes de salvar.',
+  'Guardar la foto con el gasto': 'Guardar a foto com o gasto',
 };

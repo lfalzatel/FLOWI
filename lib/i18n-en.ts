@@ -3873,4 +3873,6 @@ export const EN: Record<string, string> = {
   'Lo que pasas a un CDT o a una cuenta de ahorro no es un gasto: sigue siendo tuyo (lo ves en Patrimonio neto).': 'What you move to a CD or savings account is not an expense: it is still yours (see Net worth).',
   'Empezaste el mes en rojo: gastaste o invertiste antes de que llegara tu ingreso.': 'You started the month in the red: you spent or invested before your income arrived.',
   'El {d} pasaste {a} a una inversión.': 'On {d} you moved {a} to an investment.',
+  'Leído del recibo con IA. Revisa el valor antes de guardar.': 'Read from the receipt with AI. Check the amount before saving.',
+  'Guardar la foto con el gasto': 'Save the photo with the expense',
 };

@@ -87,7 +87,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
   // Gasto por foto del recibo (voice/useReceiptReader)
   const { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, photoAsk, setPhotoAsk,
-          receiptInputRef, retakeNextRef, handleReceiptFile } = useReceiptReader({
+          receiptInputRef, retakeNextRef, handleReceiptFile, receiptPhoto, keepPhoto, setKeepPhoto } = useReceiptReader({
     user, profile, allCategories, payOptions, transactions, parsedResults, setParsedResults,
     beforeRead: () => {
       stopListening();
@@ -358,7 +358,8 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
     setSavingBulk(true);
     try {
       const spokenMsg = await saveVoiceItems({ userId: user.uid, items: parsedResults, currency: profile?.currency, pendingCommitments,
-                                               navigate: (url) => router.push(url) });
+                                               navigate: (url) => router.push(url),
+                                               photo: receiptStatus === 'done' && readKind === 'recibo' && keepPhoto ? receiptPhoto : null });
 
       const locale = detectUserLocaleAndCurrency(profile?.currency);
       
@@ -555,12 +556,19 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 <span>
                   {readKind === 'movimientos'
                     ? (parsedResults.length === 1 ? tr('Leí 1 movimiento de tu banco. Revisa y borra los que no quieras; la foto no se guarda.') : tr('Leí {n} movimientos de tu banco. Revisa y borra los que no quieras; la foto no se guarda.', { n: parsedResults.length }))
-                    : tr('Leído del recibo con IA. Revisa el valor antes de guardar; la foto no se guarda.')}
+                    : receiptPhoto ? tr('Leído del recibo con IA. Revisa el valor antes de guardar.') : tr('Leído del recibo con IA. Revisa el valor antes de guardar; la foto no se guarda.')}
                   {receiptsLeft !== null && (receiptsLeft === 0
                     ? tr(' Este era tu último recibo de hoy; mañana se renuevan.')
                     : (receiptsLeft === 1 ? tr(' Te queda 1 recibo hoy.') : tr(' Te quedan {n} recibos hoy.', { n: receiptsLeft })))}
                 </span>
               </p>
+            )}
+            {receiptStatus === 'done' && readKind === 'recibo' && receiptPhoto && (
+              <label className="text-xs px-1 flex items-center gap-2 normal-case text-text-primary cursor-pointer" data-tour="voice-keep-photo">
+                <input type="checkbox" checked={keepPhoto} onChange={(e) => setKeepPhoto(e.target.checked)} className="accent-current w-4 h-4" />
+                <img src={receiptPhoto} alt="" className="w-8 h-8 rounded object-cover border t-line-30" />
+                <span>📎 {tr('Guardar la foto con el gasto')}</span>
+              </label>
             )}
             {parsedResults.length > 1 && (
               <div className="flex items-center justify-between px-1">
