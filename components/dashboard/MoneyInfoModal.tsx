@@ -127,7 +127,7 @@ export function MoneyInfoModal({ real, pendingCommitments, currency = 'COP', onC
               {sub(tr('Tus gastos del mes'), brk.monthExpenses, '')}
               {brk.byCard >= 1 && sub(tr('Con tarjeta de crédito (salen con los abonos)'), brk.byCard, '−')}
               {brk.before >= 1 && sub(tr('Antes de crear o ajustar una cuenta (ya estaban en su saldo)'), brk.before, '−')}
-              {brk.forOthers >= 1 && sub(tr('Pagaste la parte de otros'), brk.forOthers, '+')}
+              {brk.forOthers >= 1 && sub(tr('Parte de otros que ya te devolvieron'), brk.forOthers, '+')}
             </div>
           )}
           {flow.cardPays > 0 && fl(tr('Abonos a tus tarjetas'), flow.cardPays, '−', MONEY_TEXT.debt)}

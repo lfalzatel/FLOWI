@@ -96,7 +96,7 @@ export function SharedPaymentModal({ tx, index, initialAmount, initialWhen, onCl
 
   const absorb = () => {
     const { shared: next, added } = withAbsorbed(shared, index);
-    write(next, { amount: r(tx.amount + added) });
+    write(next, { amount: r((tx.ownAmount ?? tx.amount) + added) });
   };
 
   if (!person) return null;

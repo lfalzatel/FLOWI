@@ -21,6 +21,9 @@ export interface Transaction {
   business?: boolean;        // "Es del negocio" (Modo negocio); si falta, se deduce de la categoría (lib/business.ts)
   items?: ReceiptItem[];     // productos del recibo escaneado (lib/receiptItems.ts)
   receiptId?: string;        // mismo valor en las partes de una compra repartida por categoría
+  /** Solo en la app, nunca se guarda: lo que se registró como "tu parte" de un gasto compartido que pagaste tú.
+   *  Mientras no te devuelven, `amount` cuenta también lo que te deben (lib/shared.ts → countUnpaidShares). */
+  ownAmount?: number;
   commitmentKey?: string | null; // compromiso del mes que paga este gasto ("r:<recordatorio>", "c:<categoría>"; lib/commitments.ts)
   shared?: SharedInfo | null; // gasto compartido: amount es TU parte (lib/shared.ts)
   photoId?: string | null;  // foto de la factura en fl_receipt_photos (lib/receiptPhoto.ts)

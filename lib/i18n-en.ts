@@ -3886,5 +3886,5 @@ export const EN: Record<string, string> = {
   'Tus gastos del mes': 'Your expenses this month',
   'Con tarjeta de crédito (salen con los abonos)': 'With credit card (paid when you pay the card)',
   'Antes de crear o ajustar una cuenta (ya estaban en su saldo)': 'Before creating or adjusting an account (already in its balance)',
-  'Pagaste la parte de otros': 'You paid other people’s share',
+  'Parte de otros que ya te devolvieron': 'Other people’s share already paid back',
 };
