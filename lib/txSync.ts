@@ -66,6 +66,7 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
   let stopped = false;
   let unsub: (() => void) | null = null;
   let maxSeen = 0;
+  let stopRetry: (() => void) | null = null;
 
   let counting = false; // solo se anota el total cuando ya se sabe que la lista está completa
   const publish = () => {
@@ -126,25 +127,45 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
     const state = readState(uid);
     const now = Date.now();
     if (needsFullSync(state, now, cachedCount, resetAt)) {
-      try {
-        const snap = await getDocsFromServer(base);
+      const fullSync = async (): Promise<boolean> => {
+        try {
+          const snap = await getDocsFromServer(base);
+          if (stopped) return true;
+          const t = Date.now();
+          map.clear(); maxSeen = 0;
+          const purge: string[] = [];
+          snap.docs.forEach(d => {
+            apply(d);
+            const data = d.data();
+            if (data.deleted && t - millis(data.updatedAt) > PURGE_AFTER_MS) purge.push(d.id);
+          });
+          saveState(uid, { last: maxSeen, full: Math.max(t, resetAt + 1), count: map.size }); // + resetAt: por si el reloj del celular va atrasado
+          counting = true;
+          publish();
+          purge.slice(0, 200).forEach(id => { deleteDoc(doc(db, 'fl_expenses', id)).catch(() => {}); });
+          unsub?.(); unsub = null;
+          listenFrom(maxSeen);
+          return true;
+        } catch { return false; }
+      };
+      if (!(await fullSync())) {
+        // Sin internet o señal débil: se muestra lo guardado (puede estar incompleto) y se escucha lo nuevo,
+        // pero se vuelve a intentar la lectura completa sola. Antes se quedaba incompleta hasta la próxima
+        // apertura y los saldos salían inflados (faltaban gastos viejos). Ver flowi-sync-y-plan-historial.
         if (stopped) return;
-        map.clear(); maxSeen = 0;
-        const purge: string[] = [];
-        snap.docs.forEach(d => {
-          apply(d);
-          const data = d.data();
-          if (data.deleted && now - millis(data.updatedAt) > PURGE_AFTER_MS) purge.push(d.id);
-        });
-        saveState(uid, { last: maxSeen, full: Math.max(now, resetAt + 1), count: map.size }); // + resetAt: por si el reloj del celular va atrasado
-        counting = true;
-        publish();
-        purge.slice(0, 200).forEach(id => { deleteDoc(doc(db, 'fl_expenses', id)).catch(() => {}); });
-        listenFrom(maxSeen);
-      } catch (e: any) {
-        // Sin internet: se queda con lo guardado y escucha lo nuevo desde la última vez conocida
         if (!cached.length) publish();
         listenFrom(state?.last || 0);
+        let tries = 0;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const retry = async () => {
+          if (timer) { clearTimeout(timer); timer = null; }
+          if (stopped) return;
+          if (await fullSync()) { window.removeEventListener('online', retry); return; }
+          if (++tries < 20) timer = setTimeout(retry, Math.min(15000 * tries, 120000));
+        };
+        window.addEventListener('online', retry);
+        timer = setTimeout(retry, 10000);
+        stopRetry = () => { if (timer) clearTimeout(timer); window.removeEventListener('online', retry); };
       }
     } else {
       counting = true;
@@ -157,5 +178,6 @@ export function startTxSync(uid: string, resetAt: number, h: TxSyncHandlers): ()
     stopped = true;
     window.removeEventListener(TX_LOCAL_EVENT, onLocal);
     unsub?.();
+    stopRetry?.();
   };
 }
