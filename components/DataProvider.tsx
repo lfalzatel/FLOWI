@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import { Transaction, Debt } from '@/lib/firestore';
 import { startTxSync } from '@/lib/txSync';
+import { countUnpaidShares } from '@/lib/shared';
 
 import { PowerAnimation, playUISound } from '@/components/dashboard/PowerAnimation';
 import { DualTrajectoryBurstGlobal } from '@/components/dashboard/DualTrajectoryBurst';
@@ -64,7 +65,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     // Gastos e ingresos: lo guardado en el celular + solo lo nuevo de Firebase (lib/txSync.ts)
     const unsubscribeExpenses = startTxSync(user.uid, resetAt.current, {
-      onData: (list) => { setTransactions(list); setLoadingTransactions(false); },
+      onData: (list) => { setTransactions(countUnpaidShares(list)); setLoadingTransactions(false); },
       onError: (err) => {
         console.error('Error fetching transactions:', err);
         setError(err.message);

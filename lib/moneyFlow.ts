@@ -59,7 +59,7 @@ export interface SpentBreakdown {
   monthExpenses: number; // todos los gastos del mes (la tarjeta Gastos)
   byCard: number;        // comprados con tarjeta de crédito: salen de las cuentas con los abonos
   before: number;        // de antes de crear o ajustar una cuenta: ya estaban en su saldo inicial
-  forOthers: number;     // pagaste por otros y aún no te devuelven (en Gastos solo va tu parte)
+  forOthers: number;     // parte de otros que ya te devolvieron (en Gastos ya no cuenta; salió y volvió)
 }
 
 /** Por qué "Gastos del mes" y "Gastos pagados desde tus cuentas" no son iguales.

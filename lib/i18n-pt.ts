@@ -3810,5 +3810,5 @@ export const PT: Record<string, string> = {
   'Tus gastos del mes': 'Seus gastos do mês',
   'Con tarjeta de crédito (salen con los abonos)': 'Com cartão de crédito (saem com os pagamentos)',
   'Antes de crear o ajustar una cuenta (ya estaban en su saldo)': 'Antes de criar ou ajustar uma conta (já estavam no saldo)',
-  'Pagaste la parte de otros': 'Você pagou a parte de outros',
+  'Parte de otros que ya te devolvieron': 'Parte de outros que já devolveram',
 };

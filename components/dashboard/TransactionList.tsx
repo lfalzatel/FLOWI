@@ -69,7 +69,7 @@ export function TransactionList({ transactions, limit, onEdit, animationKey, col
         const sh = t.type === 'gasto' ? t.shared : null;
         // Si lo pagaste tú, mientras no te devuelvan se ve lo que salió de tu bolsillo (tu parte + lo que te
         // deben); al pagarte baja hasta tu parte. Antes se veía solo tu parte ($0 si era todo de otro).
-        const shownAmount = sh?.paidByMe ? t.amount + pendingToMe(sh) : t.amount;
+        const shownAmount = t.amount; // ya incluye lo que te deben (lib/shared.ts → countUnpaidShares)
         const sharedNote = !sh ? '' : sh.paidByMe
           // Lo que pagaste de verdad, y lo que falta que te devuelvan
           ? `👥 ${tr('Pagaste {m}', { m: money(sh.total) })} · ${pendingToMe(sh) ? tr('te deben {m}', { m: money(pendingToMe(sh)) }) : tr('ya te pagaron')}`

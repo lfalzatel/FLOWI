@@ -84,6 +84,17 @@ export function myPart(info: SharedInfo): number {
 }
 
 /** Lo que te deben todavía en este gasto (si pagaste tú). */
+/** Gastos compartidos que pagaste tú: mientras no te devuelven, lo que pusiste por otros cuenta como gasto
+ *  (salió de tu bolsillo). Al abonarte baja; pagado todo, queda solo tu parte. Decisión de Luis (2026-12-06).
+ *  `ownAmount` guarda tu parte para cuando se guarda algo que parte del monto (nunca se escribe en Firebase). */
+export function countUnpaidShares<T extends TxLike & { amount: number; type?: string; ownAmount?: number }>(list: T[]): T[] {
+  return list.map(t => {
+    const s = t.type === 'gasto' ? t.shared : null;
+    const p = s?.paidByMe ? pendingToMe(s) : 0;
+    return p > 0 ? { ...t, amount: Math.round((t.amount + p) * 100) / 100, ownAmount: t.amount } : t;
+  });
+}
+
 export function pendingToMe(info: SharedInfo | null | undefined): number {
   if (!info?.paidByMe) return 0;
   return info.people.reduce((s, p) => s + remainingOf(p), 0);
