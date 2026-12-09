@@ -74,7 +74,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const { transactions } = useData();
   // Compromisos del mes que faltan por pagar: el recibo puede ser el pago de uno de ellos
   const { pending: pendingCommitments } = useCommitments(transactions);
-  const { allCategories } = useCategories();
+  const { allCategories, expenseCategories, incomeCategories } = useCategories();
 
   const [parsedResults, setParsedResults] = useState<ParsedVoiceItem[]>([]);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
@@ -665,10 +665,21 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
 
     {/* Selector de categoría de la tarjeta */}
     {showCategoryPickerIdx !== null && (
-      <VoiceCategoryPicker
-        current={(() => { const r = parsedResults[showCategoryPickerIdx]; return r && !('kind' in r && r.kind === 'command') ? (r as ParsedVoiceResult).category : ''; })()}
-        allCategories={allCategories} onFocusField={stopListening} onClose={() => setShowCategoryPickerIdx(null)}
-        onPick={(label) => { handleUpdateItem(showCategoryPickerIdx, 'category', label); setShowCategoryPickerIdx(null); }} />
+      (() => {
+        const r = parsedResults[showCategoryPickerIdx];
+        const tx = r && !('kind' in r && r.kind === 'command') ? (r as ParsedVoiceResult) : null;
+        return (
+          <VoiceCategoryPicker
+            current={tx?.category || ''} type={tx?.type === 'ingreso' ? 'ingreso' : 'gasto'}
+            expenseCategories={expenseCategories} incomeCategories={incomeCategories} transactions={transactions}
+            onClose={() => setShowCategoryPickerIdx(null)}
+            onPick={(label, merchant) => {
+              handleUpdateItem(showCategoryPickerIdx, 'category', label);
+              if (merchant) handleUpdateItem(showCategoryPickerIdx, 'merchant', merchant); // tocó un comercio (Jumbo, D1…)
+              setShowCategoryPickerIdx(null);
+            }} />
+        );
+      })()
     )}
     {sendIdx !== null && (() => {
       const r = parsedResults[sendIdx] as any;
