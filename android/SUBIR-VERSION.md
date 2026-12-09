@@ -1,6 +1,8 @@
 # Subir una versión nueva del paquete Android (prueba cerrada de Google Play)
 
-Versión actual preparada: **1.0.4 (código 5)** — compartir una foto desde otra app (banco, galería) vuelve a funcionar. En 1.0.3, con `documentLaunchMode="never"` lo compartido entraba a la ventana de FLOWI ya abierta y el launch handler `navigate-existing` la reutilizaba sin la foto (el envío POST a /compartir-recibo se perdía). Ahora es `navigate-new` (twa-manifest.json y app/build.gradle): abre lo compartido como página nueva dentro de la misma ventana.
+Versión actual preparada: **1.0.5 (código 6)** — compartir desde otra app vuelve a funcionar como en 1.0.1. Con 1.0.4 seguía fallando: al elegir FLOWI en Compartir solo aparecía una tarjeta negra en Recientes que se cerraba al tocarla. Se quitaron `android:documentLaunchMode="never"` (AndroidManifest.xml) y el launch handler (`LAUNCH_HANDLER_CLIENT_MODE`, `launchHandlerClientMode` en twa-manifest.json y app/build.gradle). Costo: al compartir puede abrirse FLOWI en una ventana aparte, como en 1.0.1. No volver a poner ninguno de los dos sin probar compartir en el celular.
+
+Anterior: 1.0.4 (código 5) — launch handler `navigate-new` (no arregló compartir).
 
 Anterior: 1.0.3 (código 4) — una sola ventana al compartir (`android:documentLaunchMode="never"` en LauncherActivity, puesto a mano en AndroidManifest.xml).
 
@@ -26,7 +28,7 @@ C:\Users\hp\.bubblewrap\cli\node_modules\.bin\bubblewrap.cmd build
 
 1. Play Console → FLOWI → **Pruebas → Prueba cerrada** → la pista que ya existe → **Crear versión nueva**.
 2. En "App bundles" → **Subir** → elegir `D:\Usuario\Downloads\Apps\FLOWI\android\app-release-bundle.aab`.
-3. Notas de la versión (es-419): `Se arregló compartir fotos de recibos desde otras apps.` (en-US: `Fixed sharing receipt photos from other apps.`)
+3. Notas de la versión (es-419): `Compartir recibos desde otras apps vuelve a funcionar.` (en-US: `Sharing receipts from other apps works again.`)
 4. **Siguiente → Guardar → Enviar a revisión**. Cuando Google la apruebe, en el celular: Play Store → FLOWI → **Actualizar**.
 
 ## Si cambias algo en twa-manifest.json
