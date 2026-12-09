@@ -18,8 +18,8 @@
   "maskableIconUrl": "https://flowi-9af82.web.app/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": { "path": "./flowi-release.keystore", "alias": "flowi" },
-  "appVersionName": "1.0.3",
-  "appVersionCode": 4,
+  "appVersionName": "1.0.4",
+  "appVersionCode": 5,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://flowi-9af82.web.app/manifest.json",
@@ -29,7 +29,7 @@
       "enabled": true
     }
   },
-  "launchHandlerClientMode": "navigate-existing",
+  "launchHandlerClientMode": "navigate-new",
   "alphaDependencies": { "enabled": false },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,

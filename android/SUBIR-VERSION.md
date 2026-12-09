@@ -1,6 +1,8 @@
 # Subir una versión nueva del paquete Android (prueba cerrada de Google Play)
 
-Versión actual preparada: **1.0.3 (código 4)** — al compartir una foto o un movimiento desde otra app (banco, galería) FLOWI ya no abre otra ventana en Recientes (`android:documentLaunchMode="never"` en LauncherActivity, puesto a mano en AndroidManifest.xml).
+Versión actual preparada: **1.0.4 (código 5)** — compartir una foto desde otra app (banco, galería) vuelve a funcionar. En 1.0.3, con `documentLaunchMode="never"` lo compartido entraba a la ventana de FLOWI ya abierta y el launch handler `navigate-existing` la reutilizaba sin la foto (el envío POST a /compartir-recibo se perdía). Ahora es `navigate-new` (twa-manifest.json y app/build.gradle): abre lo compartido como página nueva dentro de la misma ventana.
+
+Anterior: 1.0.3 (código 4) — una sola ventana al compartir (`android:documentLaunchMode="never"` en LauncherActivity, puesto a mano en AndroidManifest.xml).
 
 Anterior: 1.0.2 (código 3) — cobros de Google Play (Play Billing) y launch handler.
 
@@ -24,7 +26,7 @@ C:\Users\hp\.bubblewrap\cli\node_modules\.bin\bubblewrap.cmd build
 
 1. Play Console → FLOWI → **Pruebas → Prueba cerrada** → la pista que ya existe → **Crear versión nueva**.
 2. En "App bundles" → **Subir** → elegir `D:\Usuario\Downloads\Apps\FLOWI\android\app-release-bundle.aab`.
-3. Notas de la versión (es-419): `Al compartir desde otra app, FLOWI se abre en la misma ventana.` (en-US: `Sharing from another app now opens FLOWI in the same window.`)
+3. Notas de la versión (es-419): `Se arregló compartir fotos de recibos desde otras apps.` (en-US: `Fixed sharing receipt photos from other apps.`)
 4. **Siguiente → Guardar → Enviar a revisión**. Cuando Google la apruebe, en el celular: Play Store → FLOWI → **Actualizar**.
 
 ## Si cambias algo en twa-manifest.json
