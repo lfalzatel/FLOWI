@@ -43,6 +43,14 @@ export function methodsOf(a: Pick<Account, 'name' | 'methods'>): string[] {
   return list.length ? list : (a.name?.trim() ? [a.name.trim()] : []);
 }
 
+/** Cómo mostrar un medio de pago en los botones: con el nombre que le pusiste a la cuenta ("Visa Oro") si
+ *  es de una sola cuenta tuya; si no (o si ninguna cuenta lo usa), el medio tal cual ("Tarjeta crédito"). */
+export function paymentLabel(method: string, accounts: Pick<Account, 'name' | 'methods' | 'archived'>[]): string {
+  const k = normalizeText(method);
+  const own = accounts.filter(a => !a.archived && methodsOf(a).some(m => normalizeText(m) === k));
+  return own.length === 1 && own[0].name?.trim() ? own[0].name.trim() : method;
+}
+
 // ¿A qué cuenta va un movimiento? (id o null si no hay cuentas que lo reciban)
 export function accountFor(tx: Transaction, accounts: Account[]): string | null {
   const active = accounts.filter(a => !a.archived && a.id);

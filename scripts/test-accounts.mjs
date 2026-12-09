@@ -133,4 +133,14 @@ const bal = (states, id) => states.find(s => s.account.id === id)?.balance;
   eq('segundo ajuste a 0: queda en 0', bal(A.accountStates([bbva, card2], [marcada, nueva, tarde], []), 'Visa'), 0);
 }
 
+// ── Nombre que se muestra en los botones de "¿Con qué pagaste?" ──
+{
+  const oro = { ...acc('Visa Oro', 'credito'), methods: ['Tarjeta crédito'] };
+  eq('tarjeta con nombre propio se muestra con su nombre', A.paymentLabel('Tarjeta crédito', [bbva, oro]), 'Visa Oro');
+  eq('medio sin cuenta queda igual', A.paymentLabel('Efectivo', [bbva, oro]), 'Efectivo');
+  const otra = { ...acc('Master', 'credito'), methods: ['Tarjeta crédito'] };
+  eq('dos tarjetas con el mismo medio: queda el medio', A.paymentLabel('Tarjeta crédito', [oro, otra]), 'Tarjeta crédito');
+  eq('cuenta archivada no cuenta', A.paymentLabel('Tarjeta crédito', [{ ...oro, archived: true }]), 'Tarjeta crédito');
+}
+
 done();

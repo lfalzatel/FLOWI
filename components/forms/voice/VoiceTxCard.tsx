@@ -21,7 +21,7 @@ export type AbonoMatch = { person: PersonBalance<Transaction>; entry: SharedEntr
 // Tarjeta de un movimiento leído (dictado o recibo): tipo, monto, categoría, descripción, fecha,
 // productos, con qué pagaste, gasto fijo con su compromiso y "enviar a un amigo". Todo se edita aquí mismo.
 export function VoiceTxCard({ res, update, hl, onFocusField, onPickCategory, match, onAbono, onSend, fromReceipt, currency,
-                              payOptions, pendingCommitments, transactions, allCategories }: {
+                              payOptions, payLabel, pendingCommitments, transactions, allCategories }: {
   res: ParsedVoiceResult;
   update: (key: string, val: any) => void;
   hl: (key: string) => string;        // resalta el campo que la corrección por voz acaba de cambiar
@@ -33,6 +33,7 @@ export function VoiceTxCard({ res, update, hl, onFocusField, onPickCategory, mat
   fromReceipt: boolean;               // la fecha vino del recibo
   currency?: string;
   payOptions: string[];
+  payLabel?: (method: string) => string; // nombre de la cuenta para mostrar ("Visa Oro" en vez de "Tarjeta crédito")
   pendingCommitments: Commitment[];
   transactions: Transaction[];
   allCategories: ReturnType<typeof useCategories>['allCategories'];
@@ -202,7 +203,7 @@ export function VoiceTxCard({ res, update, hl, onFocusField, onPickCategory, mat
                 return (
                   <button key={m} type="button" onClick={() => update('paymentMethod', on ? undefined : m)}
                           className={`px-2.5 py-1 text-[11px] font-semibold border transition-colors normal-case rounded-full t-sq ${on ? 'border-accent bg-accent/15 text-accent' : 'border-white/15 text-text-secondary hover:bg-white/5'}`}>
-                    {m}
+                    {payLabel ? payLabel(m) : m}
                   </button>
                 );
               })}
