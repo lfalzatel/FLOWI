@@ -30,6 +30,7 @@ import { CustomersOwing } from '@/components/business/CustomersOwing';
 import type { CreditDebt } from '@/lib/bizCredit';
 import { SellSheet } from '@/components/business/SellSheet';
 import { Deliveries } from '@/components/business/Deliveries';
+import { BizExportButton } from '@/components/business/BizExportButton';
 import { productStats } from '@/lib/bizProducts';
 // Mi negocio: ventas − costos = ganancia del mes, aparte de la plata personal.
 // Gratis: el mes en curso. Premium: otros meses, comparación, desglose y movimientos.
@@ -186,6 +187,8 @@ export default function NegocioPage() {
             <CustomersOwing card={card} fmt={fmt} biz={biz.active} />
 
             <ProductCatalog key={biz.active.id} card={card} fmt={fmt} biz={biz.active} saveBiz={biz.saveActive} />
+
+            <BizExportButton card={card} biz={biz.active} txs={bizTx} />
 
             {/* Lo que dejó cada venta (producto, envío y demás costos que se le pusieron) */}
             {sales.length > 0 && (
