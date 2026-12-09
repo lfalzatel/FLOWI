@@ -286,7 +286,7 @@ export default function NegocioPage() {
       {adding && (
         <AddExpenseModal onClose={() => setAdding(null)} onSuccess={() => setAdding(null)} initialType={adding} initialBusiness bizId={biz.active.id} />
       )}
-      {selling && <SellSheet fmt={fmt} biz={biz.active} onClose={() => setSelling(false)} />}
+      {selling && <SellSheet fmt={fmt} biz={biz.active} saveBiz={biz.saveActive} onClose={() => setSelling(false)} />}
       {editing && (
         <AddExpenseModal onClose={() => setEditing(null)} onSuccess={() => setEditing(null)} transactionToEdit={editing} />
       )}

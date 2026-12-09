@@ -10,6 +10,10 @@ export interface BizProduct {
   cost: number;   // lo que le cuesta (por unidad)
   price: number;  // en cuánto lo vende (por unidad)
   biz?: string;   // tipo de negocio (lib/categories.ts BUSINESS_TYPES), para la categoría de la venta
+  wholesale?: number; // precio al por mayor (por unidad), opcional
+  stock?: number;     // unidades que hay (inventario); si falta, no se lleva inventario de este producto
+  minStock?: number;  // avisar cuando queden estas o menos
+  moves?: import('./bizStock').StockMove[]; // últimas entradas, ventas y ajustes (lib/bizStock.ts)
 }
 
 export interface SaleItem {
