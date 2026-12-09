@@ -13,6 +13,8 @@ const ts = createRequire(path.join(root, 'package.json'))('typescript');
 
 export async function loadTs(relPath) {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flowi-test-'));
+  // Al terminar la prueba se borra la carpeta temporal (si no, quedan miles y el PC se pone lento)
+  process.once('exit', () => { try { fs.rmSync(outDir, { recursive: true, force: true }); } catch { /* ya no está */ } });
   const done = new Map(); // ruta .ts → ruta .mjs
   let stubN = 0;
 
