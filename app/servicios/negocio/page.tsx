@@ -29,6 +29,7 @@ import { ProductCatalog } from '@/components/business/ProductCatalog';
 import { CustomersOwing } from '@/components/business/CustomersOwing';
 import type { CreditDebt } from '@/lib/bizCredit';
 import { SellSheet } from '@/components/business/SellSheet';
+import { Deliveries } from '@/components/business/Deliveries';
 import { productStats } from '@/lib/bizProducts';
 // Mi negocio: ventas − costos = ganancia del mes, aparte de la plata personal.
 // Gratis: el mes en curso. Premium: otros meses, comparación, desglose y movimientos.
@@ -179,6 +180,8 @@ export default function NegocioPage() {
                 </ul>
               </section>
             )}
+
+            <Deliveries card={card} fmt={fmt} biz={biz.active} sales={bizTx.filter(t => t.type === 'ingreso' && t.delivery)} />
 
             <CustomersOwing card={card} fmt={fmt} biz={biz.active} />
 

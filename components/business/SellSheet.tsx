@@ -12,6 +12,7 @@ import type { Business } from '@/lib/businesses';
 import { registerCreditSale, type CreditDebt } from '@/lib/bizCredit';
 import { useData } from '@/components/DataProvider';
 import { applySale, shortages, tracksStock } from '@/lib/bizStock';
+import { dayKey, type Delivery } from '@/lib/bizDelivery';
 
 // Vender productos del catálogo: se eligen los productos y cuántos, y se guarda UNA venta (ingreso del
 // negocio) con sus productos, precio y costo. La ganancia sale sola.
@@ -31,6 +32,12 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
   const [customer, setCustomer] = useState('');
   const [phone, setPhone] = useState('');
   const [first, setFirst] = useState('');
+  // Entrega al cliente (lib/bizDelivery.ts): el envío que se cobra va dentro de la venta; el mensajero se anota al entregar
+  const [ship, setShip] = useState(false);
+  const [address, setAddress] = useState('');
+  const [when, setWhen] = useState(() => dayKey(new Date()));
+  const [fee, setFee] = useState('');
+  const [shipCost, setShipCost] = useState('');
   const { debts } = useData();
   // Clientes de antes de este negocio (para elegirlos con un toque)
   const known = useMemo(() => {
@@ -49,7 +56,10 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
   const short = shortages(products, items);
   const total = saleItemsTotal(items);
   const cost = saleItemsCost(items);
-  const profit = total - cost;
+  const shipping = ship && !credit;
+  const feeN = shipping ? num(fee) : 0;
+  const shipCostN = shipping ? num(shipCost) : 0;
+  const profit = total + feeN - cost - shipCostN;
   const live = accounts.filter(a => !a.archived && a.id);
 
   const add = (id: string, d: number) => setQty(q => ({ ...q, [id]: Math.max(0, (q[id] || 0) + d) }));
@@ -75,9 +85,18 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
         onClose();
         return;
       }
+      const delivery: Delivery | undefined = shipping ? {
+        status: 'pendiente', when,
+        ...(customer.trim() ? { customer: customer.trim().slice(0, 60) } : {}),
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        ...(address.trim() ? { address: address.trim().slice(0, 160) } : {}),
+        ...(feeN > 0 ? { fee: feeN } : {}),
+        ...(shipCostN > 0 ? { cost: shipCostN } : {}),
+      } : undefined;
       await addExpense({
-        userId: user.uid, type: 'ingreso', amount: total, category, description: saleDescription(items),
+        userId: user.uid, type: 'ingreso', amount: total + feeN, category, description: saleDescription(items),
         date: new Date(), business: true, bizId: biz.id, saleItems: items,
+        ...(delivery ? { delivery, saleId: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` } : {}),
         ...(acc ? { accountId: acc.id, paymentMethod: acc.name } : { paymentMethod: 'Efectivo' }),
       } as any);
       await discount();
@@ -155,6 +174,38 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
             </label>
           </div>
         )}
+        {!credit && (
+          <div className="space-y-1.5">
+            <button type="button" onClick={() => setShip(v => !v)}
+                    className={`w-full py-1.5 text-xs font-semibold border ${chip} ${ship ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
+              {ship ? tr('🚚 Hay que entregarlo') : tr('🚚 ¿Hay que entregarlo? (mensajería)')}
+            </button>
+            {ship && (
+              <>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input value={customer} onChange={e => setCustomer(e.target.value)} placeholder={tr('Nombre del cliente')} aria-label={tr('Nombre del cliente')}
+                         className={`${input} !w-full !text-left text-sm py-2`} />
+                  <input value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9+ ]/g, ''))} inputMode="tel" placeholder={tr('Celular (opcional)')} aria-label={tr('Celular del cliente')}
+                         className={`${input} !w-full !text-left text-sm py-2`} />
+                </div>
+                <input value={address} onChange={e => setAddress(e.target.value)} placeholder={tr('Dirección de entrega')} aria-label={tr('Dirección de entrega')}
+                       className={`${input} !w-full !text-left text-sm py-2`} />
+                <label className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
+                  {tr('Día de entrega')}
+                  <input type="date" value={when} onChange={e => setWhen(e.target.value || dayKey(new Date()))} className={`${input} !w-36`} />
+                </label>
+                <label className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
+                  {tr('Le cobras el envío')}
+                  <input value={fee} onChange={e => setFee(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="numeric" placeholder="0" aria-label={tr('Le cobras el envío')} className={input} />
+                </label>
+                <label className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
+                  {tr('Te cobra el mensajero')}
+                  <input value={shipCost} onChange={e => setShipCost(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="numeric" placeholder="0" aria-label={tr('Te cobra el mensajero')} className={input} />
+                </label>
+              </>
+            )}
+          </div>
+        )}
         <p className="text-[11px] text-text-muted">{credit ? tr('Si te dio algo, ¿por dónde?') : tr('¿Cómo te pagaron?')}</p>
         <div className="flex flex-wrap gap-1.5">
           {[{ id: 'efectivo', name: tr('Efectivo') }, ...live.map(a => ({ id: a.id!, name: a.name }))].map(o => (
@@ -166,11 +217,13 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
 
       <div className={`mt-3 p-3 border rounded-xl t-sq t-line-30 space-y-1 text-sm`}>
         <div className="flex justify-between"><span className="text-text-muted">{tr('Vendes')}</span><b className="text-emerald-500 tabular-nums">{fmt(total)}</b></div>
+        {feeN > 0 && <div className="flex justify-between"><span className="text-text-muted">{tr('Envío que cobras')}</span><b className="text-emerald-500 tabular-nums">{fmt(feeN)}</b></div>}
         <div className="flex justify-between"><span className="text-text-muted">{tr('Te costó')}</span><span className="text-red-400 tabular-nums">{fmt(cost)}</span></div>
+        {shipCostN > 0 && <div className="flex justify-between"><span className="text-text-muted">{tr('Mensajero (se anota al entregar)')}</span><span className="text-red-400 tabular-nums">{fmt(shipCostN)}</span></div>}
         <div className="flex justify-between border-t border-glass-border pt-1">
           <span className="text-text-primary font-semibold">{tr('Ganas')}</span>
           <b className={`tabular-nums ${profit >= 0 ? 'text-accent' : 'text-red-400'}`}>
-            {profit < 0 ? '−' : ''}{fmt(Math.abs(profit))}{total > 0 ? ` (${Math.round((profit / total) * 100)} %)` : ''}
+            {profit < 0 ? '−' : ''}{fmt(Math.abs(profit))}{total + feeN > 0 ? ` (${Math.round((profit / (total + feeN)) * 100)} %)` : ''}
           </b>
         </div>
       </div>
@@ -179,7 +232,7 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
       )}
       {err && <p className="text-xs text-red-400 mt-2">{err}</p>}
       <Button onClick={save} disabled={!items.length || saving} className="w-full mt-3">
-        <ShoppingBag className="w-4 h-4" /> {!items.length ? tr('Elige al menos un producto') : credit ? tr('Guardar fiado de {a}', { a: fmt(total) }) : tr('Guardar venta de {a}', { a: fmt(total) })}
+        <ShoppingBag className="w-4 h-4" /> {!items.length ? tr('Elige al menos un producto') : credit ? tr('Guardar fiado de {a}', { a: fmt(total) }) : tr('Guardar venta de {a}', { a: fmt(total + feeN) })}
       </Button>
     </Sheet>
   );
