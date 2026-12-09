@@ -4,6 +4,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { AccountFormModal } from '@/components/accounts/AccountModals';
 import { BankPickerSheet, BankLogo } from '@/components/accounts/BankPickerSheet';
 import { findCatalogEntry, PAYMENT_METHODS } from '@/lib/categories';
+import { paymentLabel } from '@/lib/accounts';
 import { useT, tr } from '@/lib/i18n';
 import { chipClass, labelClass, VISIBLE_PAYMENTS } from './styles';
 import type { ExpenseAccount } from './useExpenseAccount';
@@ -47,7 +48,7 @@ export function PaymentSection({ boxRef, step, type, paymentMethod, acct }: {
             <button key={label} type="button" onClick={() => choosePayment(paymentMethod === label ? '' : label)} className={`${chipClass(paymentMethod === label)} normal-case`}>
               {meta ? <CategoryIcon icon={meta.icon} label={label} className="w-4 h-4 text-sm flex items-center justify-center" />
                     : <BankLogo label={label} className="w-4 h-4 text-sm flex items-center justify-center" />}
-              {tr(label)}
+              {paymentLabel(label, activeAccounts) === label ? tr(label) : paymentLabel(label, activeAccounts)}
             </button>
           );
         })}

@@ -30,7 +30,7 @@ import { SendToFriendSheet } from '@/components/shared/SendToFriendSheet';
 import { useInAppNotifications } from '@/hooks/useInAppNotifications';
 import { cleanItems as cleanReceiptItems } from '@/lib/receiptItems';
 import { VoiceDraft } from '@/lib/drafts';
-import { methodsOf } from '@/lib/accounts';
+import { methodsOf, paymentLabel } from '@/lib/accounts';
 import { detectInvestDeposit } from '@/lib/voiceInvest';
 import { VoiceCommandCard } from './voice/VoiceCommandCard';
 import { VoiceTxCard } from './voice/VoiceTxCard';
@@ -619,7 +619,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                                  }}
                                  onSend={user && !user.isAnonymous ? () => setSendIdx(idx) : undefined}
                                  fromReceipt={receiptStatus === 'done' && readKind === 'recibo'} currency={profile?.currency}
-                                 payOptions={payOptions} pendingCommitments={pendingCommitments} transactions={transactions} allCategories={allCategories} />
+                                 payOptions={payOptions} payLabel={(m) => paymentLabel(m, activeAccounts)} pendingCommitments={pendingCommitments} transactions={transactions} allCategories={allCategories} />
                   ) : null}
                 </div>
               );
