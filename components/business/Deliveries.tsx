@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { MessageCircle, Truck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccounts } from '@/hooks/useAccounts';
-import { addExpense, updateExpense, type Transaction } from '@/lib/firestore';
+import { addExpense, updateDebt, updateExpense, type Transaction } from '@/lib/firestore';
+import type { CreditDebt } from '@/lib/bizCredit';
 import { DELIVERY_STATUS, dayKey, needsCostTx, openDeliveries, waLink, type Delivery, type DeliveryStatus } from '@/lib/bizDelivery';
 import type { Business } from '@/lib/businesses';
 import { Button, Sheet } from '@/components/ui';
@@ -14,7 +15,15 @@ const shortDay = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString
 
 // Mi negocio › Entregas: lo que hay que llevar a los clientes, con su estado. Al marcar Entregado se anota
 // lo que cobró el mensajero como gasto del negocio de esa venta.
-export function Deliveries({ card, fmt, biz, sales }: { card: string; fmt: (n: number) => string; biz: Business; sales: Transaction[] }) {
+/** Una venta fiada con entrega, vista como venta para la lista (fromDebt: se guarda en la deuda). */
+type DeliveryItem = Transaction & { fromDebt?: boolean };
+const fromCredit = (d: CreditDebt): DeliveryItem => ({
+  id: d.id, type: 'ingreso', amount: d.totalAmount, category: '', description: d.description || d.title,
+  date: d.createdAt as any, bizId: d.bizId, delivery: d.delivery, fromDebt: true,
+} as DeliveryItem);
+
+export function Deliveries({ card, fmt, biz, sales: paid, credits = [] }: { card: string; fmt: (n: number) => string; biz: Business; sales: Transaction[]; credits?: CreditDebt[] }) {
+  const sales: DeliveryItem[] = useMemo(() => [...paid, ...credits.filter(d => d.delivery).map(fromCredit)], [paid, credits]);
   const today = new Date();
   const { items, late } = useMemo(() => openDeliveries(sales, today), [sales]); // eslint-disable-line react-hooks/exhaustive-deps
   const thisMonth = useMemo(() => {
@@ -48,7 +57,7 @@ export function Deliveries({ card, fmt, biz, sales }: { card: string; fmt: (n: n
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-text-primary truncate">{d.customer || s.description}</p>
                     <p className={`text-[11px] truncate ${d.when < t ? 'text-red-400' : d.when === t ? 'text-amber-400' : 'text-text-muted'}`}>
-                      {d.when === t ? tr('Hoy') : shortDay(d.when)}{d.address ? ` · ${d.address}` : ''}
+                      {d.when === t ? tr('Hoy') : shortDay(d.when)}{d.address ? ` · ${d.address}` : ''}{s.fromDebt ? ` · ${tr('Fiado')}` : ''}
                     </p>
                   </div>
                   <span className="text-sm font-bold tabular-nums text-text-primary">{fmt(s.amount)}</span>
@@ -63,7 +72,7 @@ export function Deliveries({ card, fmt, biz, sales }: { card: string; fmt: (n: n
   );
 }
 
-function DeliverySheet({ sale, biz, fmt, onClose }: { sale: Transaction; biz: Business; fmt: (n: number) => string; onClose: () => void }) {
+function DeliverySheet({ sale, biz, fmt, onClose }: { sale: DeliveryItem; biz: Business; fmt: (n: number) => string; onClose: () => void }) {
   const { user } = useAuth();
   const { accounts } = useAccounts();
   const live = accounts.filter(a => !a.archived && a.id);
@@ -95,17 +104,19 @@ function DeliverySheet({ sale, biz, fmt, onClose }: { sale: Transaction; biz: Bu
       let costTxId = d0.costTxId;
       if (willAddCost) {
         const acc = live.find(a => a.id === pay);
-        const saleId = sale.saleId || `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        const saleId = sale.fromDebt ? undefined : sale.saleId || `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         const ref = await addExpense({
           userId: user.uid, type: 'gasto', amount: next.cost!, category: 'Envíos a clientes',
           description: `${tr('Envío')} · ${d0.customer || sale.description || ''}`.slice(0, 120),
-          date: new Date(), business: true, bizId: sale.bizId || biz.id, saleId,
+          date: new Date(), business: true, bizId: sale.bizId || biz.id, ...(saleId ? { saleId } : {}),
           ...(acc ? { accountId: acc.id, paymentMethod: acc.name } : { paymentMethod: 'Efectivo' }),
         } as any);
         costTxId = ref.id;
-        if (!sale.saleId) await updateExpense(sale.id, { saleId });
+        if (saleId && !sale.saleId) await updateExpense(sale.id, { saleId });
       }
-      await updateExpense(sale.id, { delivery: { ...next, ...(costTxId ? { costTxId } : {}) } });
+      const delivery = { ...next, ...(costTxId ? { costTxId } : {}) };
+      if (sale.fromDebt) await updateDebt(sale.id, { delivery } as any);
+      else await updateExpense(sale.id, { delivery });
       onClose();
     } catch { setErr(tr('No se pudo guardar. Revisa tu conexión.')); setSaving(false); }
   };

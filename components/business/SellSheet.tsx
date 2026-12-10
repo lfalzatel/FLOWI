@@ -56,7 +56,7 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
   const short = shortages(products, items);
   const total = saleItemsTotal(items);
   const cost = saleItemsCost(items);
-  const shipping = ship && !credit;
+  const shipping = ship;
   const feeN = shipping ? num(fee) : 0;
   const shipCostN = shipping ? num(shipCost) : 0;
   const profit = total + feeN - cost - shipCostN;
@@ -76,15 +76,6 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
     // Inventario: la venta resta lo vendido (si falla, la venta ya quedó; no se bloquea)
     const discount = () => saveBiz?.({ products: applySale(products, items, new Date(), customer.trim() || undefined) }).catch(() => {});
     try {
-      if (credit) {
-        await registerCreditSale({
-          userId: user.uid, bizId: biz.id, customer, phone, total, first: num(first), items,
-          description: saleDescription(items), accountId: acc?.id || null, accountName: acc?.name || null,
-        });
-        await discount();
-        onClose();
-        return;
-      }
       const delivery: Delivery | undefined = shipping ? {
         status: 'pendiente', when,
         ...(customer.trim() ? { customer: customer.trim().slice(0, 60) } : {}),
@@ -93,6 +84,17 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
         ...(feeN > 0 ? { fee: feeN } : {}),
         ...(shipCostN > 0 ? { cost: shipCostN } : {}),
       } : undefined;
+      if (credit) {
+        // Fiado con entrega: el envío que se cobra también queda en lo que debe
+        await registerCreditSale({
+          userId: user.uid, bizId: biz.id, customer, phone, total: total + feeN, first: num(first), items,
+          description: saleDescription(items), accountId: acc?.id || null, accountName: acc?.name || null,
+          ...(delivery ? { delivery } : {}),
+        });
+        await discount();
+        onClose();
+        return;
+      }
       await addExpense({
         userId: user.uid, type: 'ingreso', amount: total + feeN, category, description: saleDescription(items),
         date: new Date(), business: true, bizId: biz.id, saleItems: items,
@@ -174,7 +176,7 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
             </label>
           </div>
         )}
-        {!credit && (
+        {(
           <div className="space-y-1.5">
             <button type="button" onClick={() => setShip(v => !v)}
                     className={`w-full py-1.5 text-xs font-semibold border ${chip} ${ship ? 'border-accent bg-accent/15 text-accent' : 'border-glass-border text-text-secondary'}`}>
@@ -182,12 +184,12 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
             </button>
             {ship && (
               <>
-                <div className="grid grid-cols-2 gap-1.5">
+                {!credit && <div className="grid grid-cols-2 gap-1.5">
                   <input value={customer} onChange={e => setCustomer(e.target.value)} placeholder={tr('Nombre del cliente')} aria-label={tr('Nombre del cliente')}
                          className={`${input} !w-full !text-left text-sm py-2`} />
                   <input value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9+ ]/g, ''))} inputMode="tel" placeholder={tr('Celular (opcional)')} aria-label={tr('Celular del cliente')}
                          className={`${input} !w-full !text-left text-sm py-2`} />
-                </div>
+                </div>}
                 <input value={address} onChange={e => setAddress(e.target.value)} placeholder={tr('Dirección de entrega')} aria-label={tr('Dirección de entrega')}
                        className={`${input} !w-full !text-left text-sm py-2`} />
                 <label className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
@@ -232,7 +234,7 @@ export function SellSheet({ fmt, onClose, biz, saveBiz }: { /** @deprecated El t
       )}
       {err && <p className="text-xs text-red-400 mt-2">{err}</p>}
       <Button onClick={save} disabled={!items.length || saving} className="w-full mt-3">
-        <ShoppingBag className="w-4 h-4" /> {!items.length ? tr('Elige al menos un producto') : credit ? tr('Guardar fiado de {a}', { a: fmt(total) }) : tr('Guardar venta de {a}', { a: fmt(total + feeN) })}
+        <ShoppingBag className="w-4 h-4" /> {!items.length ? tr('Elige al menos un producto') : credit ? tr('Guardar fiado de {a}', { a: fmt(total + feeN) }) : tr('Guardar venta de {a}', { a: fmt(total + feeN) })}
       </Button>
     </Sheet>
   );

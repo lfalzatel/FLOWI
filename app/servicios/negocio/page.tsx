@@ -182,7 +182,8 @@ export default function NegocioPage() {
               </section>
             )}
 
-            <Deliveries card={card} fmt={fmt} biz={biz.active} sales={bizTx.filter(t => t.type === 'ingreso' && t.delivery)} />
+            <Deliveries card={card} fmt={fmt} biz={biz.active} sales={bizTx.filter(t => t.type === 'ingreso' && t.delivery)}
+              credits={(debts as CreditDebt[]).filter(d => d.delivery && (d.bizId || biz.firstId) === biz.active.id)} />
 
             <CustomersOwing card={card} fmt={fmt} biz={biz.active} />
 

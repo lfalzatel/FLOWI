@@ -3967,4 +3967,5 @@ export const EN: Record<string, string> = {
   'Ya tienes 10 productos': 'You have 10 products',
   'El plan gratis incluye 10 productos por negocio, con inventario, entregas y Excel. Con Premium agregas todos los que vendas.': 'The free plan includes 10 products per business, with inventory, deliveries and Excel. With Premium you add everything you sell.',
   'Venta borrada': 'Sale deleted',
+  'Fiado': "On credit",
 };
