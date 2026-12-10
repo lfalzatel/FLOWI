@@ -16,6 +16,7 @@ import { TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 import { accountantCsv, patrimony, TAX_DOCS, type TaxPrepData } from '@/lib/taxPrep';
 import { estimateTax } from '@/lib/taxCalc';
 import { CalcValue, MoneyCalc } from '@/components/tax/TaxAmount';
+import { ExogenaCard } from '@/components/tax/ExogenaCard';
 
 // Prepara tu declaración: lista de documentos (gratis); patrimonio, retenciones, aportes y el reporte para
 // el contador (Premium). Lo escrito se guarda en el perfil por año (users.taxPrep[año]).
@@ -40,6 +41,7 @@ export function TaxPrepSection({ y, premium, card, overrides, setOverride }: {
     if (user) updateUserProfile(user.uid, { taxPrep: { [y.year]: patch } }).catch(e => console.error('Declaración:', e));
   };
   const docs = data.docs || [];
+  const baseDone = TAX_DOCS.filter(d => docs.includes(d.id)).length; // los de la lista general (sin los de la exógena)
   const toggleDoc = (id: string) => save({ docs: docs.includes(id) ? docs.filter(d => d !== id) : [...docs, id] });
 
   // Patrimonio con lo que ya está en FLOWI (saldos de hoy) + lo que escribe la persona
@@ -80,9 +82,14 @@ export function TaxPrepSection({ y, premium, card, overrides, setOverride }: {
         <div className="flex items-center gap-2">
           <FileCheck2 className="w-5 h-5 text-accent" />
           <p className="text-sm font-bold text-text-primary flex-1">{tr('Prepara tu declaración: documentos')}</p>
-          <span className="text-xs text-text-muted">{docs.length}/{TAX_DOCS.length}</span>
+          <span className="text-xs text-text-muted">{baseDone}/{TAX_DOCS.length}</span>
         </div>
-        <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-accent rounded-full transition-all" style={{ width: `${Math.round((docs.length / TAX_DOCS.length) * 100)}%` }} /></div>
+        <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-accent rounded-full transition-all" style={{ width: `${Math.round((baseDone / TAX_DOCS.length) * 100)}%` }} /></div>
+        <ExogenaCard year={y.year} items={data.exogena || undefined} docs={docs} toggleDoc={toggleDoc}
+                     onItems={items => save(items
+                       ? { exogena: items, docs: docs.includes('exogena') ? docs : [...docs, 'exogena'] } // ya tiene el reporte
+                       : { exogena: null, docs: docs.filter(d => !d.startsWith('exo:')) })} />
+        {!!data.exogena?.length && <p className="text-[11px] text-text-muted pt-1">{tr('Además, revisa estos documentos generales:')}</p>}
         <ul className="space-y-1.5">
           {TAX_DOCS.map(d => {
             const on = docs.includes(d.id);
