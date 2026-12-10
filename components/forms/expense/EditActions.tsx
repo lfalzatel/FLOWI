@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { BellPlus } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { addDebt, deleteExpense, Transaction } from '@/lib/firestore';
+import { addDebt, deleteExpense, Transaction, updateUserProfile } from '@/lib/firestore';
+import { businessesPatch, getBusinesses, txBizId } from '@/lib/businesses';
+import { restoreSale } from '@/lib/bizStock';
 import { deletePhotoIfUnused } from '@/lib/receiptPhoto';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { ReminderFormModal } from '@/components/forms/ReminderFormModal';
@@ -25,7 +27,7 @@ export function EditActions({ tx, type, busy, amountNum, amount, category, descr
   onSuccess?: () => void;
 }) {
   const { t } = useT();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { transactions } = useData();
   const [loading, setLoading] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
@@ -47,6 +49,13 @@ export function EditActions({ tx, type, busy, amountNum, amount, category, descr
       await deletePhotoIfUnused(tx.photoId, tx.id, transactions);
       if (tx.type === 'ingreso' && tx.saleId) {
         for (const x of transactions) if (x.type === 'gasto' && x.saleId === tx.saleId && x.id) await deleteExpense(x.id);
+      }
+      // Venta con productos: lo vendido vuelve al inventario (lib/bizStock.ts)
+      if (tx.type === 'ingreso' && tx.saleItems?.length && user) {
+        const list = getBusinesses(profile as any);
+        const id = txBizId(tx, list[0].id);
+        const next = list.map(b => (b.id === id ? { ...b, products: restoreSale(b.products, tx.saleItems!, new Date(), tr('Venta borrada')) } : b));
+        if (JSON.stringify(next) !== JSON.stringify(list)) await updateUserProfile(user.uid, businessesPatch(next)).catch(() => {});
       }
       onSuccess?.();
     } catch (error) {

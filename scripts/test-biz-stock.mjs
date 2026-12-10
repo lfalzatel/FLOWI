@@ -33,5 +33,9 @@ eq('ajuste empieza inventario', S.setCount(blusa, 0, at).stock, 0);
 
 let many = e1; for (let i = 0; i < 40; i++) many = S.addEntry(many, 1, null, at);
 eq('guarda solo los últimos', many.moves.length, S.MAX_MOVES);
+const back = S.restoreSale(sold, [{ productId: 't', qty: 3 }, { productId: 'b', qty: 1 }], at);
+eq('venta borrada devuelve', back[0].stock, 5);
+eq('venta borrada anota', [back[0].moves[0].kind, back[0].moves[0].qty, back[0].moves[0].note], ['ajuste', 3, 'Venta borrada']);
+eq('venta borrada sin inventario no cambia', back[1], blusa);
 eq('valor del inventario', S.stockValue([adj, blusa]), 6 * 75000);
 done();
