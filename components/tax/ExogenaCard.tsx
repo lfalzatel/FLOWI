@@ -9,12 +9,13 @@ import { EXO_DOC_TITLES, exoDocId, exogenaDocs, type ExoItem } from '@/lib/taxEx
 // "Tus documentos según la DIAN": la persona sube su reporte de información exógena (PDF o Excel que
 // descarga en MUISCA) y FLOWI arma la lista de certificados que debe pedir a cada entidad.
 // El archivo se lee en el celular y no se guarda; solo se guarda la lista (entidad, documento y valor).
-export function ExogenaCard({ year, items, docs, onItems, toggleDoc }: {
+export function ExogenaCard({ year, items, docs, onItems, toggleDoc, fileButton }: {
   year: number;
   items: ExoItem[] | undefined;
   docs: string[];
   onItems: (items: ExoItem[] | null) => void;
   toggleDoc: (id: string) => void;
+  fileButton: (id: string, title: string) => React.ReactNode; // 📎 cargar el certificado
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
@@ -107,8 +108,8 @@ export function ExogenaCard({ year, items, docs, onItems, toggleDoc }: {
             const on = docs.includes(id);
             const t = EXO_DOC_TITLES[it.doc];
             return (
-              <li key={id}>
-                <button type="button" onClick={() => toggleDoc(id)} className="w-full flex items-start gap-2.5 text-left py-1">
+              <li key={id} className="flex items-start gap-2">
+                <button type="button" onClick={() => toggleDoc(id)} className="flex-1 min-w-0 flex items-start gap-2.5 text-left py-1">
                   <span className={`mt-0.5 w-5 h-5 shrink-0 flex items-center justify-center border rounded-md t-sq ${on ? 'bg-accent border-accent text-black' : 'border-glass-border'}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-xs ${on ? 'text-text-muted line-through' : 'text-text-primary'}`}>{tr(t.title)}</span>
@@ -116,6 +117,7 @@ export function ExogenaCard({ year, items, docs, onItems, toggleDoc }: {
                     <span className="block text-[10px] text-text-muted">{tr(t.ask)} · {tr('Reportó {a}', { a: fmt(it.value) })}</span>
                   </span>
                 </button>
+                {fileButton(id, `${tr(t.title)} – ${it.entity}`)}
               </li>
             );
           })}

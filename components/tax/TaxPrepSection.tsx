@@ -17,6 +17,7 @@ import { accountantCsv, patrimony, TAX_DOCS, type TaxPrepData } from '@/lib/taxP
 import { estimateTax } from '@/lib/taxCalc';
 import { CalcValue, MoneyCalc } from '@/components/tax/TaxAmount';
 import { ExogenaCard } from '@/components/tax/ExogenaCard';
+import { TaxDocFiles } from '@/components/tax/TaxDocFiles';
 
 // Prepara tu declaración: lista de documentos (gratis); patrimonio, retenciones, aportes y el reporte para
 // el contador (Premium). Lo escrito se guarda en el perfil por año (users.taxPrep[año]).
@@ -41,7 +42,16 @@ export function TaxPrepSection({ y, premium, card, overrides, setOverride }: {
     if (user) updateUserProfile(user.uid, { taxPrep: { [y.year]: patch } }).catch(e => console.error('Declaración:', e));
   };
   const docs = data.docs || [];
-  const baseDone = TAX_DOCS.filter(d => docs.includes(d.id)).length; // los de la lista general (sin los de la exógena)
+  // 📎 Archivos de cada documento; al cargar uno, el documento queda marcado como listo
+  const files = data.files || {};
+  const setFiles = (id: string, ids: string[]) => save({
+    files: { ...files, [id]: ids },
+    ...(ids.length && !docs.includes(id) ? { docs: [...docs, id] } : {}),
+  });
+  const fileButton = (id: string, title: string) => (
+    <TaxDocFiles userId={user?.uid} title={title} ids={files[id] || []} onChange={ids => setFiles(id, ids)} />
+  );
+  const baseDone =TAX_DOCS.filter(d => docs.includes(d.id)).length; // los de la lista general (sin los de la exógena)
   const toggleDoc = (id: string) => save({ docs: docs.includes(id) ? docs.filter(d => d !== id) : [...docs, id] });
 
   // Patrimonio con lo que ya está en FLOWI (saldos de hoy) + lo que escribe la persona
@@ -85,7 +95,7 @@ export function TaxPrepSection({ y, premium, card, overrides, setOverride }: {
           <span className="text-xs text-text-muted">{baseDone}/{TAX_DOCS.length}</span>
         </div>
         <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-accent rounded-full transition-all" style={{ width: `${Math.round((baseDone / TAX_DOCS.length) * 100)}%` }} /></div>
-        <ExogenaCard year={y.year} items={data.exogena || undefined} docs={docs} toggleDoc={toggleDoc}
+        <ExogenaCard year={y.year} items={data.exogena || undefined} docs={docs} toggleDoc={toggleDoc} fileButton={fileButton}
                      onItems={items => save(items
                        ? { exogena: items, docs: docs.includes('exogena') ? docs : [...docs, 'exogena'] } // ya tiene el reporte
                        : { exogena: null, docs: docs.filter(d => !d.startsWith('exo:')) })} />
@@ -94,14 +104,15 @@ export function TaxPrepSection({ y, premium, card, overrides, setOverride }: {
           {TAX_DOCS.map(d => {
             const on = docs.includes(d.id);
             return (
-              <li key={d.id}>
-                <button type="button" onClick={() => toggleDoc(d.id)} className="w-full flex items-start gap-2.5 text-left py-1">
+              <li key={d.id} className="flex items-start gap-2">
+                <button type="button" onClick={() => toggleDoc(d.id)} className="flex-1 min-w-0 flex items-start gap-2.5 text-left py-1">
                   <span className={`mt-0.5 w-5 h-5 shrink-0 flex items-center justify-center border rounded-md t-sq ${on ? 'bg-accent border-accent text-black' : 'border-glass-border'}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
                   <span className="min-w-0">
                     <span className={`block text-xs ${on ? 'text-text-muted line-through' : 'text-text-primary'}`}>{tr(d.title)}</span>
                     <span className="block text-[10px] text-text-muted">{tr(d.from)}</span>
                   </span>
                 </button>
+                {d.id !== 'borrador' && fileButton(d.id, tr(d.title))}
               </li>
             );
           })}

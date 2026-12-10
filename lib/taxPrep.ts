@@ -19,6 +19,8 @@ export interface TaxPrepData {
   interesesVivienda?: number; // intereses del crédito de vivienda del año (certificado del banco)
   // Lista de certificados sacada del reporte de información exógena de la DIAN (lib/taxExogena.ts)
   exogena?: ExoItem[] | null;
+  // Archivos cargados por documento: id del documento → fotos (fl_receipt_photos; un PDF se guarda página por página)
+  files?: Record<string, string[]>;
   // Valores que calcula FLOWI y la persona corrigió a mano (p. ej. con lo que dice el certificado).
   // Claves: 'tax:<cédula>', 'help:<gasto>', 'biz:costs', 'pat:assets', 'pat:debts'
   overrides?: Record<string, number>;
