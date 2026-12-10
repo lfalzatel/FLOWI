@@ -13,6 +13,7 @@ export interface CreditDebt extends Debt {
   bizId?: string;
   customerPhone?: string | null;
   saleItems?: SaleItem[];
+  delivery?: import('./bizDelivery').Delivery | null; // venta fiada que hay que entregar
 }
 
 export const debtLeft = (d: Pick<Debt, 'totalAmount' | 'paidAmount'>) => Math.max(0, (d.totalAmount || 0) - (d.paidAmount || 0));
@@ -23,6 +24,7 @@ const payId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto
 export async function registerCreditSale(p: {
   userId: string; bizId: string; customer: string; phone?: string; total: number; first?: number;
   items: SaleItem[]; description: string; accountId?: string | null; accountName?: string | null;
+  delivery?: import('./bizDelivery').Delivery;
 }) {
   const first = Math.min(Math.max(0, p.first || 0), p.total);
   const now = new Date();
@@ -32,6 +34,7 @@ export async function registerCreditSale(p: {
     status: first >= p.total ? 'paid' : 'pending', direction: 'me_deben', debtKind: 'persona',
     description: p.description, createdAt: now, payments,
     bizId: p.bizId, customerPhone: p.phone?.trim() || null, saleItems: p.items,
+    ...(p.delivery ? { delivery: p.delivery } : {}),
   } as CreditDebt);
   if (first > 0) await addAbonoIncome({ ...p, amount: first, customer: p.customer });
   return debt;
