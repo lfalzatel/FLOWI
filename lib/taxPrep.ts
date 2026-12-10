@@ -3,6 +3,7 @@
 // users/{uid}.taxPrep[año] = { docs, retenciones, salud, pension, casa, vehiculo, otrosBienes, otrasDeudas }.
 import type { TaxYear } from '@/lib/taxSummary';
 import type { TaxCalc } from '@/lib/taxCalc';
+import type { ExoItem } from '@/lib/taxExogena';
 import { TAX_LABELS, TAX_ORDER, TOPE_PATRIMONIO_UVT } from '@/lib/taxSummary';
 
 export interface TaxPrepData {
@@ -16,6 +17,8 @@ export interface TaxPrepData {
   otrasDeudas?: number;  // deudas que no están registradas en FLOWI
   dependientes?: number; // hijos u otros dependientes (para el cálculo del impuesto)
   interesesVivienda?: number; // intereses del crédito de vivienda del año (certificado del banco)
+  // Lista de certificados sacada del reporte de información exógena de la DIAN (lib/taxExogena.ts)
+  exogena?: ExoItem[] | null;
   // Valores que calcula FLOWI y la persona corrigió a mano (p. ej. con lo que dice el certificado).
   // Claves: 'tax:<cédula>', 'help:<gasto>', 'biz:costs', 'pat:assets', 'pat:debts'
   overrides?: Record<string, number>;
