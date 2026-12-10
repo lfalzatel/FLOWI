@@ -119,3 +119,33 @@ export async function readPdfTable(file: File, password?: string): Promise<PdfRe
   const table = linesToTable(lines);
   return table.length > 1 ? { ok: true, table } : { ok: false, reason: 'empty' };
 }
+
+export type PdfImagesResult = { ok: true; images: Blob[]; pages: number } | { ok: false; reason: 'password' | 'wrong-password' | 'failed' };
+
+/** Páginas del PDF como imágenes (JPEG), para guardarlas como foto (certificados de la renta). */
+export async function pdfToImages(file: File, password?: string, maxPages = 6): Promise<PdfImagesResult> {
+  let pdfjs: any;
+  try { pdfjs = await loadPdfJs(); } catch { return { ok: false, reason: 'failed' }; }
+  let doc: any;
+  try {
+    doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), password: password || undefined }).promise;
+  } catch (e: any) {
+    if (e?.name === 'PasswordException') return { ok: false, reason: password ? 'wrong-password' : 'password' };
+    return { ok: false, reason: 'failed' };
+  }
+  const images: Blob[] = [];
+  for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
+    const page = await doc.getPage(p);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(2.5, 1600 / Math.max(base.width, base.height)) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { ok: false, reason: 'failed' };
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, 'image/jpeg', 0.9));
+    if (blob) images.push(blob);
+  }
+  return images.length ? { ok: true, images, pages: doc.numPages } : { ok: false, reason: 'failed' };
+}
