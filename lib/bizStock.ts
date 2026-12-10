@@ -68,3 +68,14 @@ export function shortages(products: BizProduct[], items: { productId: string; qt
 /** Lo que vale la mercancía que hay (a costo). */
 export const stockValue = (products: BizProduct[]) =>
   products.reduce((s, p) => s + (tracksStock(p) ? Math.max(0, p.stock as number) * (p.cost || 0) : 0), 0);
+
+/** Se borró una venta: lo vendido vuelve al inventario (queda como ajuste, con nota). */
+export function restoreSale(products: BizProduct[], items: { productId: string; qty: number }[], at: Date, note = 'Venta borrada'): BizProduct[] {
+  const back = new Map<string, number>();
+  for (const i of items) back.set(i.productId, (back.get(i.productId) || 0) + i.qty);
+  return products.map(p => {
+    const q = back.get(p.id);
+    if (!q || !tracksStock(p)) return p;
+    return withMove({ ...p, stock: (p.stock as number) + q }, { at: at.toISOString(), kind: 'ajuste', qty: q, note });
+  });
+}

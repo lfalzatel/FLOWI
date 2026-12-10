@@ -3888,4 +3888,7 @@ export const PT: Record<string, string> = {
   'Creando el archivo…': 'Criando o arquivo…',
   'Descargar en Excel': 'Baixar em Excel',
   'Entregado el': 'Entregue em',
+  'Ya tienes 10 productos': 'Você já tem 10 produtos',
+  'El plan gratis incluye 10 productos por negocio, con inventario, entregas y Excel. Con Premium agregas todos los que vendas.': 'O plano grátis inclui 10 produtos por negócio, com estoque, entregas e Excel. Com o Premium você adiciona tudo o que vende.',
+  'Venta borrada': 'Venda apagada',
 };

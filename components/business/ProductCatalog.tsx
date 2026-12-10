@@ -8,12 +8,14 @@ import type { Business } from '@/lib/businesses';
 import { BUSINESS_TYPES } from '@/lib/categories';
 import { BizProduct, markupPct, newProductId, productMargin } from '@/lib/bizProducts';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
+import { showLimit, usePlan } from '@/lib/plans';
 
 // Mi negocio › Mis productos: nombre, cuánto cuesta y en cuánto se vende; FLOWI muestra lo que deja cada uno.
 export function ProductCatalog({ card, fmt, biz, saveBiz }: { /** @deprecated El tema lo pone CSS (app/ui-kit.css, clases t-*); ya no se usa. */ isTech?: boolean; card: string; fmt: (n: number) => string; biz: Business; saveBiz: (p: Partial<Business>) => Promise<void> }) {
   const products: BizProduct[] = biz.products;
   const types = BUSINESS_TYPES.filter(b => biz.types.includes(b.id));
   const sym = useCurrencySymbol();
+  const { canAdd } = usePlan();
   const [draft, setDraft] = useState<{ id?: string; name: string; cost: string; price: string; wholesale: string; stock: string; minStock: string; biz: string } | null>(null);
   const [entryFor, setEntryFor] = useState<string | null>(null);
   const entryProduct = entryFor ? products.find(p => p.id === entryFor) : undefined;
@@ -54,7 +56,7 @@ export function ProductCatalog({ card, fmt, biz, saveBiz }: { /** @deprecated El
         <Package className="w-4 h-4 text-accent" />
         <h2 className={`text-sm font-bold flex-1 t-title`}>{tr('Mis productos')}</h2>
         {!draft && (
-          <button type="button" onClick={() => setDraft({ name: '', cost: '', price: '', wholesale: '', stock: '', minStock: '', biz: types[0]?.id || '' })}
+          <button type="button" onClick={() => canAdd('products', products.length) ? setDraft({ name: '', cost: '', price: '', wholesale: '', stock: '', minStock: '', biz: types[0]?.id || '' }) : showLimit('products')}
                   className="flex items-center gap-1 text-xs font-semibold text-accent"><Plus className="w-3.5 h-3.5" /> {tr('Agregar')}</button>
         )}
       </div>

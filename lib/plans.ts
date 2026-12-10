@@ -12,10 +12,11 @@ export const FREE_LIMITS = {
   goals: 2,
   receiptsPerDay: 3,    // recibos leídos con foto, por día (se renuevan a medianoche)
   businesses: 1,        // Mi negocio: Premium hasta 3 (lib/businesses.ts)
+  products: 10,         // Mi negocio › Mis productos por negocio (inventario, entregas y Excel: gratis)
 };
 // Premium: ilimitado en la práctica; el tope solo frena abusos o errores
 export const PREMIUM_RECEIPTS_PER_DAY = 30;
-export type LimitKind = 'accounts' | 'investments' | 'goals' | 'receipts' | 'businesses';
+export type LimitKind = 'accounts' | 'investments' | 'goals' | 'receipts' | 'businesses' | 'products';
 
 export interface PlanOption {
   id: 'mensual' | 'trimestral' | 'anual';
@@ -136,5 +137,6 @@ export const LIMIT_TEXT: Record<LimitKind, { title: string; text: string }> = {
   investments: { title: 'Ya tienes 2 inversiones', text: `El plan gratis incluye ${FREE_LIMITS.investments} inversiones o ahorros. Con Premium agregas todos tus CDT, cajitas y fondos.` },
   goals: { title: 'Ya tienes 2 metas', text: `El plan gratis incluye ${FREE_LIMITS.goals} metas de ahorro activas. Con Premium tienes todas las que quieras.` },
   businesses: { title: 'Con Premium manejas hasta 3 negocios', text: 'Cada uno con su nombre, sus productos, sus ventas y su ganancia, sin mezclarse. En el plan gratis tienes 1 negocio.' },
+  products: { title: 'Ya tienes 10 productos', text: 'El plan gratis incluye 10 productos por negocio, con inventario, entregas y Excel. Con Premium agregas todos los que vendas.' },
   receipts: { title: `Ya leíste tus ${FREE_LIMITS.receiptsPerDay} recibos de hoy 📸`, text: 'Mañana se renuevan. Mientras tanto, puedes registrar este gasto dictándolo o escribiéndolo; eso no tiene límite.' },
 };
