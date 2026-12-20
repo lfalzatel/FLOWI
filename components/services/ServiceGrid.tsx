@@ -3,7 +3,10 @@ import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { Hand, RotateCcw, Sparkles } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Hand, Info, RotateCcw, Sparkles } from 'lucide-react';
+import { SERVICE_INFO, serviceHex, infoSeen, markInfoSeen } from '@/lib/serviceInfo';
+import { ServiceDossier } from './ServiceDossier';
 import { doc, increment } from 'firebase/firestore';
 import { updateDoc } from '@/lib/db';
 import { db } from '@/lib/firebase';
@@ -43,6 +46,9 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
   useEffect(() => { setOrder(baseOrder); }, [baseOrder]);
 
   const custom = !!saved?.length;
+  const router = useRouter();
+  // Expediente abierto (botón «i» de la tarjeta, o solo la primera vez que se toca un servicio nuevo)
+  const [info, setInfo] = useState<ServiceItem | null>(null);
   const byId = useMemo(() => new Map(services.map(s => [s.id, s])), [services]);
 
   // ── Arrastrar ──
@@ -171,44 +177,66 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
       <>
         {/* "Nuevo" invita a probarla: se quita cuando la persona ya la abrió 15 veces */}
         {service.isNew && (usage[service.id] || 0) < 15 && (
-          <span className={`absolute top-2 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-accent t-on-accent rounded-full t-sq`}>{tr('Nuevo')}</span>
+          <span className={`svc-badge absolute top-2 ${SERVICE_INFO[service.id] ? 'right-11' : 'right-2'} px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-accent t-on-accent rounded-full t-sq`}>{tr('Nuevo')}</span>
         )}
         {service.soon && (
           <span className={`absolute top-2 right-2 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-text-muted/20 text-text-secondary rounded-full t-sq`}>{tr('Pronto')}</span>
         )}
-        <div className={`w-10 h-10 flex items-center justify-center mb-3 ${service.bgColor} rounded-xl t-sq t-clear t-frame`}>
-          <service.icon className={`w-5 h-5 ${service.color} t-acc`} />
+        <div className={`svc-ibox w-10 h-10 flex items-center justify-center mb-3 ${service.bgColor} rounded-xl t-sq t-clear`}>
+          <service.icon className={`svc-icon w-5 h-5 ${service.color}`} />
         </div>
-        <span className={`text-sm font-medium text-text-primary t-hi2 leading-tight`}>{tr(service.title)}</span>
-        <span className="mt-1 text-[11px] leading-snug text-text-muted">{tr(service.description)}</span>
+        <span className={`svc-title text-sm font-medium text-text-primary leading-tight`}>{tr(service.title)}</span>
+        <span className="svc-desc mt-1 text-xs leading-snug text-text-muted">{tr(service.description)}</span>
       </>
   );
 
   const renderCard = (service: ServiceItem) => {
     const dragging = dragId === service.id;
     const content = cardContent(service);
-    const cls = `relative flex flex-col justify-start p-4 glass-card select-none [-webkit-touch-callout:none] ${
+    const cls = `svc-card relative h-full flex flex-col justify-start p-4 glass-card select-none [-webkit-touch-callout:none] ${
       dragging ? 'opacity-25 border-dashed border-accent' : 'transition-all'} hover:border-glass-border/80 t-sq t-flat ${
       service.soon ? 'opacity-60' : ''} ${dragId && !dragging ? 'animate-[pulse_1.2s_ease-in-out_infinite]' : ''}`;
     const common = {
-      'data-svc': service.id,
       onPointerDown: (e: React.PointerEvent) => onPointerDown(e, service.id),
       onPointerMove,
       onPointerUp: endPress,
       onPointerCancel: () => { if (!press.current?.started) endPress(); },
       onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
       onClickCapture: (e: React.MouseEvent) => { if (justDragged.current) { e.preventDefault(); e.stopPropagation(); } },
-      style: dragging ? { touchAction: 'none' as const } : undefined,
+      style: { '--k': serviceHex(service.color), ...(dragging ? { touchAction: 'none' as const } : {}) } as React.CSSProperties,
       className: cls,
     };
+    // Cada tarjeta va en una caja con data-svc (el arrastre la busca ahí) y, a un lado, el botón «i»
+    const hasInfo = !!SERVICE_INFO[service.id] && !service.soon;
+    let card;
     if (service.id === 'perfil') {
-      return <button key={service.id} type="button" onClick={onProfile} {...common} className={`${cls} text-left`}>{content}</button>;
+      card = <button type="button" onClick={onProfile} {...common} className={`${cls} w-full text-left`}>{content}</button>;
+    } else {
+      card = (
+        <Link href={service.soon ? '#' : service.href} draggable={false}
+              onClick={(e) => {
+                if (service.soon) { e.preventDefault(); return; }
+                // Servicio nuevo que nunca ha abierto: primero se muestra qué es (una sola vez)
+                if (hasInfo && service.isNew && !usage[service.id] && !infoSeen(service.id)) {
+                  e.preventDefault(); markInfoSeen(service.id); setInfo(service); return;
+                }
+                countUse(service.id);
+              }} {...common}>
+          {content}
+        </Link>
+      );
     }
     return (
-      <Link key={service.id} href={service.soon ? '#' : service.href} draggable={false}
-            onClick={(e) => { if (service.soon) e.preventDefault(); else countUse(service.id); }} {...common}>
-        {content}
-      </Link>
+      <div key={service.id} data-svc={service.id} className="relative">
+        {card}
+        {hasInfo && !dragId && (
+          <button type="button" aria-label={`${tr('Qué es')}: ${tr(service.title)}`}
+                  onClick={() => { markInfoSeen(service.id); setInfo(service); }}
+                  className="svc-info absolute top-1 right-1 w-10 h-10 grid place-items-center">
+            <span className="w-7 h-7 grid place-items-center rounded-full t-sq"><Info className="w-4 h-4" /></span>
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -275,11 +303,17 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
 
       {dragId && ghost && byId.get(dragId) && typeof document !== 'undefined' && createPortal(
         <div aria-hidden="true" data-ghost
-             className={`fixed z-[200] pointer-events-none flex flex-col justify-start p-4 glass-card border-accent shadow-2xl shadow-accent/40 rounded-3xl t-sq`}
-             style={{ left: pos.x - ghost.grabX, top: pos.y - ghost.grabY, width: ghost.w, height: ghost.h, transform: 'scale(1.05) rotate(-1.5deg)', transformOrigin: `${ghost.grabX}px ${ghost.grabY}px` }}>
+             className={`svc-card fixed z-[200] pointer-events-none flex flex-col justify-start p-4 glass-card border-accent shadow-2xl shadow-accent/40 rounded-3xl t-sq`}
+             style={{ '--k': serviceHex(byId.get(dragId)!.color), left: pos.x - ghost.grabX, top: pos.y - ghost.grabY, width: ghost.w, height: ghost.h, transform: 'scale(1.05) rotate(-1.5deg)', transformOrigin: `${ghost.grabX}px ${ghost.grabY}px` } as React.CSSProperties}>
           {cardContent(byId.get(dragId)!)}
         </div>,
         document.body,
+      )}
+
+      {info && (
+        <ServiceDossier service={info} list={visible.filter(s => SERVICE_INFO[s.id] && !s.soon)}
+                        onNavigate={setInfo} onClose={() => setInfo(null)}
+                        onOpen={(s) => { markInfoSeen(s.id); countUse(s.id); setInfo(null); router.push(s.href); }} />
       )}
     </>
   );
