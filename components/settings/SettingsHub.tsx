@@ -10,6 +10,7 @@ import { useTheme } from '@/components/ThemeProvider';
 import { getLock, LOCK_EVENT } from '@/lib/appLock';
 import { getAiKey } from '@/lib/aiAssist';
 import { defaultCurrency } from '@/lib/format';
+import { serviceHex } from '@/lib/serviceInfo';
 import { usePlayStore } from '@/hooks/usePlayStore';
 
 // Inicio de Configuración: estado de seguridad, buscador y un mosaico por sección. Cada mosaico abre su
@@ -75,12 +76,13 @@ export function SettingsHub({ onOpen }: { onOpen: (k: CfgKey) => void; /** @depr
     <div className="space-y-4">
       {/* Estado de seguridad: lo más importante en una app de plata */}
       <button type="button" onClick={() => onOpen('seguridad')} data-tour="cfg-security-status"
-              className={`w-full flex items-center gap-3 p-4 text-left ${box} ${lockOn ? '' : 'border-amber-500/40'}`}>
-        <span className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-2xl t-sq ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
+              style={{ '--k': lockOn ? '#10b981' : '#f59e0b' } as React.CSSProperties}
+              className={`svc-card relative w-full flex items-center gap-3 p-4 text-left ${box} ${lockOn ? '' : 'border-amber-500/40'}`}>
+        <span className={`svc-ibox svc-icon w-11 h-11 shrink-0 flex items-center justify-center rounded-2xl t-sq ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
           {lockOn ? <ShieldCheck className="w-6 h-6" /> : <ShieldAlert className="w-6 h-6" />}
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-bold text-text-primary">{lockOn ? tr('Tu FLOWI está protegida') : tr('Protege tu plata con tu huella')}</span>
+          <span className="svc-title block text-sm font-bold text-text-primary">{lockOn ? tr('Tu FLOWI está protegida') : tr('Protege tu plata con tu huella')}</span>
           <span className="block text-xs text-text-secondary">{lockOn ? tr('Se pide tu PIN o tu huella al abrir la app.') : tr('Si alguien toma tu celular, no podrá ver tu plata. Actívalo en un minuto.')}</span>
         </span>
         <span className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full t-sq ${lockOn ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
@@ -103,12 +105,13 @@ export function SettingsHub({ onOpen }: { onOpen: (k: CfgKey) => void; /** @depr
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" data-tour="cfg-tiles">
         {tiles.map(t => (
           <button key={t.key} type="button" onClick={() => onOpen(t.key)} data-tour={`cfg-tile-${t.key}`}
-                  className={`relative text-left p-3.5 flex flex-col gap-2 transition-all active:scale-[0.97] ${box}`}>
+                  style={{ '--k': serviceHex(t.color) } as React.CSSProperties}
+                  className={`svc-card relative text-left p-3.5 flex flex-col gap-2 transition-all active:scale-[0.97] ${box}`}>
             <span className="flex items-center justify-between">
-              <span className={`w-9 h-9 flex items-center justify-center rounded-xl t-sq ${t.color}`}><t.icon className="w-5 h-5" /></span>
+              <span className={`svc-ibox w-9 h-9 flex items-center justify-center rounded-xl t-sq t-clear ${t.color}`}><t.icon className="svc-icon w-5 h-5" /></span>
               <ChevronRight className="w-4 h-4 text-text-muted" />
             </span>
-            <span className="text-sm font-semibold text-text-primary leading-tight">{t.title}</span>
+            <span className="svc-title text-sm font-semibold text-text-primary leading-tight">{t.title}</span>
             <span className={`text-[11px] leading-snug ${t.warn ? 'text-amber-400' : t.ok ? 'text-emerald-400' : 'text-text-muted'}`}>
               {t.warn ? '⚠ ' : t.ok ? '✓ ' : ''}{t.status}
             </span>
