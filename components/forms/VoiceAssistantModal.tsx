@@ -86,7 +86,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 
   // Gasto por foto del recibo (voice/useReceiptReader)
-  const { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, photoAsk, setPhotoAsk,
+  const { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, readOffline, photoAsk, setPhotoAsk,
           receiptInputRef, retakeNextRef, handleReceiptFile, receiptPhoto, keepPhoto, setKeepPhoto } = useReceiptReader({
     user, profile, allCategories, payOptions, transactions, parsedResults, setParsedResults,
     beforeRead: () => {
@@ -492,7 +492,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
         {/* Gasto por foto del recibo */}
         {!investFlow && <button
           type="button"
-          onClick={() => getAiKey() ? setPhotoAsk(true) : setReceiptStatus('no-key')}
+          onClick={() => setPhotoAsk(true)}
           className={`mb-1 px-4 py-2 text-xs font-semibold flex items-center gap-2 border transition-colors rounded-xl border-glass-border text-text-primary hover:bg-white/10 t-sq t-line-40 t-acc t-mono t-up`}
         >
           <Camera className="w-4 h-4 text-accent" />
@@ -511,7 +511,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 {isListening ? tr('Escuchando…') : correcting === 'ai' ? tr('Corrigiendo…') : canCorrect ? tr('Corregir con la voz') : tr('Dictar de nuevo')}
               </button>
               <button type="button"
-                      onClick={() => { if (!getAiKey()) { setReceiptStatus('no-key'); return; } retakeNextRef.current = receiptStatus === 'done'; setPhotoAsk(true); }}
+                      onClick={() => { retakeNextRef.current = receiptStatus === 'done'; setPhotoAsk(true); }}
                       className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors rounded-xl border-glass-border text-text-primary hover:bg-white/10 t-sq t-line-40 t-acc t-mono t-up`}>
                 <Camera className="w-4 h-4 text-accent" />
                 {receiptStatus === 'done' ? tr('Otra foto') : tr('Usar foto')}
@@ -556,6 +556,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 <span>
                   {readKind === 'movimientos'
                     ? (parsedResults.length === 1 ? tr('Leí 1 movimiento de tu banco. Revisa y borra los que no quieras; la foto no se guarda.') : tr('Leí {n} movimientos de tu banco. Revisa y borra los que no quieras; la foto no se guarda.', { n: parsedResults.length }))
+                    : readOffline ? tr('Leído con el lector del celular, sin IA: revisa el valor y la fecha antes de guardar. Con Gemini u OpenRouter conectados en Configuración se lee mejor, con los productos.')
                     : receiptPhoto ? tr('Leído del recibo con IA. Revisa el valor antes de guardar.') : tr('Leído del recibo con IA. Revisa el valor antes de guardar; la foto no se guarda.')}
                   {receiptsLeft !== null && (receiptsLeft === 0
                     ? tr(' Este era tu último recibo de hoy; mañana se renuevan.')

@@ -36,6 +36,8 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
   const [receiptError, setReceiptError] = useState('');
   // Recibos que le quedan hoy (plan gratis); null = no mostrar
   const [receiptsLeft, setReceiptsLeft] = useState<number | null>(null);
+  // Leído con el lector del celular (sin IA): solo total, fecha y comercio
+  const [readOffline, setReadOffline] = useState(false);
   // Foto del recibo achicada para guardarla con el gasto (solo recibos, no pantallazos del banco)
   const [receiptPhoto, setReceiptPhoto] = useState<string | null>(null);
   const [keepPhoto, setKeepPhoto] = useState(true);
@@ -91,6 +93,7 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
       });
       const kind = read.results.length > 1 || read.result.rawText === 'Movimientos del banco' ? 'movimientos' : 'recibo';
       setReadKind(kind);
+      setReadOffline(!!read.offline);
       if (kind === 'recibo') setReceiptPhoto(await photoP);
       setParsedResults(items);
       setReceiptStatus('done');
@@ -112,6 +115,6 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
     );
   };
 
-  return { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, photoAsk, setPhotoAsk,
+  return { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, readOffline, photoAsk, setPhotoAsk,
            receiptInputRef, retakeNextRef, handleReceiptFile, receiptPhoto, keepPhoto, setKeepPhoto };
 }

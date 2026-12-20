@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Mic, X, TrendingDown, TrendingUp, Camera, FileSpreadsheet, CreditCard, Bell, StickyNote, Landmark, Wallet, Share2, Compass, MessageCircle, ArrowLeftRight } from 'lucide-react';
 import { useChats } from '@/components/ChatsProvider';
-import { getAiKey } from '@/lib/aiAssist';
 import { PhotoSourceSheet, openPhotoPicker } from '@/components/forms/PhotoSourceSheet';
 
 export type QuickAction = 'voz' | 'gasto' | 'ingreso' | 'deuda' | 'recordatorio' | 'nota' | 'inversion' | 'extracto' | 'cuenta' | 'mover' | 'chat';
@@ -116,7 +115,7 @@ export function QuickActionsSheet({ context = null, onClose, onAction, onReceipt
                       if (a.id === 'foto') {
                         if (!canAdd('receipts', receiptsUsed(profile))) { onClose(); showLimit('receipts'); return; }
                         // El selector se abre aquí mismo, dentro del toque, para que el celular lo permita
-                        if (getAiKey()) setPhotoAsk(true); else onReceipt('no-key');
+                        setPhotoAsk(true);
                         return;
                       }
                       onAction(a.id);

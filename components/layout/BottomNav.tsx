@@ -13,7 +13,6 @@ import { ReminderFormModal } from '@/components/forms/ReminderFormModal';
 import { VoiceAssistantModal } from '@/components/forms/VoiceAssistantModal';
 import { ParsedVoiceResult, parseVoiceTransaction } from '@/lib/voiceParser';
 import { takeSharedInbox, amountFromBankText, descriptionFromBankText } from '@/lib/shareInbox';
-import { getAiKey } from '@/lib/aiAssist';
 import { useAuth } from '@/hooks/useAuth';
 import { NoteModal } from '@/components/notes/NoteModal';
 import { InvestmentFormModal } from '@/components/investments/InvestmentFormModal';
@@ -98,7 +97,7 @@ export function BottomNav({ onSuccess }: { onSuccess?: () => void }) {
     takeSharedInbox().then(inbox => {
       if (!alive || !inbox) return;
       if (window.location.search.includes('compartido=1')) window.history.replaceState(null, '', window.location.pathname);
-      if (inbox.file) { openVoice(getAiKey() ? inbox.file : 'no-key'); return; }
+      if (inbox.file) { openVoice(inbox.file); return; }
       if (inbox.text) {
         const clean = descriptionFromBankText(inbox.text);
         const parsed = parseVoiceTransaction(clean || inbox.text);
