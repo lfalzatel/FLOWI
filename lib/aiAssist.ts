@@ -1,10 +1,14 @@
-// IA opcional para el asistente de voz usando la cuenta GRATUITA de OpenRouter de cada usuario.
-// El usuario conecta su cuenta con un botón (OAuth PKCE); la clave que entrega OpenRouter se guarda
-// solo en este dispositivo y nunca pasa por nuestro servidor. Solo se usan modelos gratuitos.
+// IA opcional con las cuentas GRATUITAS de cada persona (FLOWI no paga ni guarda nada en su servidor):
+//  1) Gemini de Google: la persona pega su llave gratuita de Google AI Studio.
+//  2) OpenRouter: la persona conecta su cuenta con un botón (OAuth PKCE).
+// Las llaves quedan solo en este dispositivo. Cada consulta prueba Gemini y luego los modelos gratuitos de
+// OpenRouter uno por uno, hasta que alguno responda (askAi). Para recibos, si todo falla, queda el lector
+// del celular (lib/receiptOcr.ts).
 import { sanitizeReceiptItems } from '@/lib/receiptItems';
 import { BASE_CATEGORY_DEFS, normalizeText } from './categories';
+import { readReceiptOffline } from './receiptOcr';
 import { isFixedExpenseCategory } from './firestore';
-import type { ParsedVoiceItem, ParsedVoiceResult } from './voiceParser';
+import { categorizeText, type ParsedVoiceItem, type ParsedVoiceResult } from './voiceParser';
 
 const KEY_STORAGE = 'flowi_openrouter_key';
 const VERIFIER_STORAGE = 'flowi_openrouter_verifier';
@@ -28,14 +32,71 @@ function storageRemove(key: string) {
   try { localStorage.removeItem(key); } catch {}
 }
 
-export function getAiKey(): string | null {
+const GEMINI_KEY = 'flowi_gemini_key';
+const GEMINI_MODELS_CACHE = 'flowi_gemini_models';
+
+export function getOpenRouterKey(): string | null {
   return storageGet(KEY_STORAGE);
 }
+export function getGeminiKey(): string | null {
+  return storageGet(GEMINI_KEY);
+}
+/** ¿Hay alguna IA conectada en este dispositivo? (Gemini u OpenRouter) */
+export function getAiKey(): string | null {
+  return getGeminiKey() || getOpenRouterKey();
+}
 
+/** Desconecta OpenRouter */
 export function disconnectAi() {
   storageRemove(KEY_STORAGE);
   storageRemove(MODELS_CACHE);
   storageRemove(VISION_MODELS_CACHE);
+}
+export function disconnectGemini() {
+  storageRemove(GEMINI_KEY);
+  storageRemove(GEMINI_MODELS_CACHE);
+}
+
+// ── Gemini (Google AI Studio) con la llave gratuita de la persona ─────────
+const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta';
+
+// Los modelos de Google cambian: se consultan y se eligen los "flash" (rápidos y con cupo gratis amplio):
+// primero los completos y estables más nuevos; los "lite" y los de prueba quedan de respaldo.
+async function listGeminiModels(key: string): Promise<string[] | null> {
+  const res = await fetch(`${GEMINI_API}/models?pageSize=1000`, { headers: { 'x-goog-api-key': key } });
+  if (!res.ok) return null;
+  const { models } = await res.json();
+  const ids: string[] = (models || [])
+    .filter((m: any) => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map((m: any) => String(m.name).replace(/^models\//, ''))
+    .filter((id: string) => /^gemini-/.test(id) && /flash/.test(id) && !/image|tts|audio|live|embedding|native|computer|robotics/.test(id));
+  const version = (id: string) => (/flash-latest$/.test(id) ? 99 : Number(id.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1] || 0));
+  const score = (id: string) => (/lite/.test(id) ? 2000 : 0) + (/preview|exp/.test(id) ? 1000 : 0) - version(id);
+  return ids.sort((a, b) => score(a) - score(b)).slice(0, 3);
+}
+
+async function getGeminiModels(key: string): Promise<string[]> {
+  const cached = storageGet(GEMINI_MODELS_CACHE);
+  if (cached) {
+    try {
+      const { at, models } = JSON.parse(cached);
+      if (Date.now() - at < MODELS_CACHE_MS && models?.length) return models;
+    } catch {}
+  }
+  const models = (await listGeminiModels(key)) || [];
+  if (models.length) storageSet(GEMINI_MODELS_CACHE, JSON.stringify({ at: Date.now(), models }));
+  return models;
+}
+
+/** Guarda la llave de Gemini si funciona (la prueba consultando los modelos) */
+export async function connectGemini(raw: string): Promise<boolean> {
+  const key = raw.trim();
+  if (!/^[\w-]{20,}$/.test(key)) return false;
+  const models = await listGeminiModels(key).catch(() => null);
+  if (!models?.length) return false;
+  storageSet(GEMINI_KEY, key);
+  storageSet(GEMINI_MODELS_CACHE, JSON.stringify({ at: Date.now(), models }));
+  return true;
 }
 
 function base64Url(bytes: Uint8Array): string {
@@ -135,38 +196,12 @@ function matchCategory(label: string, type: 'gasto' | 'ingreso', customLabels: s
 
 // Pide a la IA gratuita que interprete la frase; devuelve null si no hay conexión o algo falla
 export async function improveWithAi(text: string, categories: { label: string; isCustom?: boolean }[]): Promise<ParsedVoiceResult[] | null> {
-  const key = getAiKey();
-  if (!key) return null;
-
-  const models = await getFreeModels(key);
-  if (!models.length) return null;
+  if (!getAiKey()) return null;
   const customLabels = categories.filter(c => c.isCustom).map(c => c.label);
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'FLOWI',
-      },
-      body: JSON.stringify({
-        model: models[0],
-        models,
-        temperature: 0,
-        messages: [
-          { role: 'system', content: buildPrompt(customLabels) },
-          { role: 'user', content: text },
-        ],
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const parsed = extractJson(data?.choices?.[0]?.message?.content || '');
+    const ans = await askAi({ system: buildPrompt(customLabels), text, timeoutMs: REQUEST_TIMEOUT_MS * 2 });
+    if (!ans.ok) return null;
+    const parsed = extractJson(ans.content);
     const items: any[] = parsed?.movimientos;
     if (!Array.isArray(items) || !items.length) return null;
 
@@ -196,8 +231,6 @@ export async function improveWithAi(text: string, categories: { label: string; i
     return results.length ? results : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -205,10 +238,7 @@ export async function improveWithAi(text: string, categories: { label: string; i
 export async function correctWithAi(
   current: ParsedVoiceResult, instruction: string, categories: { label: string; isCustom?: boolean }[], payOptions: string[],
 ): Promise<ParsedVoiceResult | null> {
-  const key = getAiKey();
-  if (!key) return null;
-  const models = await getFreeModels(key);
-  if (!models.length) return null;
+  if (!getAiKey()) return null;
   const customLabels = categories.filter(c => c.isCustom).map(c => c.label);
   const type = current.type === 'ingreso' ? 'ingreso' : 'gasto';
   const options = type === 'ingreso' ? INCOME_LABELS : [...EXPENSE_LABELS, ...customLabels];
@@ -218,20 +248,10 @@ Cambia solo lo que la persona pide; lo demás queda igual. Hoy es ${new Date().t
 category debe ser exactamente una de: ${options.join(', ')}.
 paymentMethod debe ser una de: ${payOptions.join(', ')} (o null).`;
   const now = { type: current.type, amount: current.amount, category: current.category, description: current.description, date: current.date || new Date().toLocaleDateString('en-CA'), paymentMethod: current.paymentMethod || null };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST', signal: controller.signal,
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': window.location.origin, 'X-Title': 'FLOWI' },
-      body: JSON.stringify({
-        model: models[0], models, temperature: 0,
-        messages: [{ role: 'system', content: system }, { role: 'user', content: `Movimiento: ${JSON.stringify(now)}\nLa persona dice: "${instruction}"` }],
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const j = extractJson(data?.choices?.[0]?.message?.content || '');
+    const ans = await askAi({ system, text: `Movimiento: ${JSON.stringify(now)}\nLa persona dice: "${instruction}"`, timeoutMs: REQUEST_TIMEOUT_MS * 2 });
+    if (!ans.ok) return null;
+    const j = extractJson(ans.content);
     if (!j) return null;
     const newType: 'gasto' | 'ingreso' = j.type === 'ingreso' ? 'ingreso' : j.type === 'gasto' ? 'gasto' : type;
     const amount = Number(j.amount);
@@ -244,8 +264,6 @@ paymentMethod debe ser una de: ${payOptions.join(', ')} (o null).`;
     return out;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -279,6 +297,101 @@ async function getFreeVisionModels(key: string): Promise<string[]> {
   const models = free.sort((a, b) => rank(a) - rank(b)).slice(0, 3);
   storageSet(VISION_MODELS_CACHE, JSON.stringify({ at: Date.now(), models }));
   return models;
+}
+
+// ── Una sola puerta para consultar la IA ─────────────────────────────────
+// Prueba en orden: los modelos de Gemini de la persona y luego los gratuitos de OpenRouter, UNO POR UNO,
+// hasta que alguno responda algo que sirva. Así un modelo ocupado, lento o retirado no deja a la persona
+// sin respuesta. Devuelve el texto de la respuesta o la razón por la que nadie respondió.
+export type AiFail = 'no-key' | 'no-model' | 'unreadable' | 'failed' | 'timeout' | 'busy';
+interface AskArgs {
+  system: string;
+  text: string;
+  images?: string[];     // fotos como data URL JPEG
+  timeoutMs: number;     // tiempo máximo en total
+  accept?: (content: string) => boolean; // ¿la respuesta sirve? (por defecto: trae un JSON)
+}
+
+async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: false; reason: AiFail }> {
+  const gKey = getGeminiKey();
+  const oKey = getOpenRouterKey();
+  if (!gKey && !oKey) return { ok: false, reason: 'no-key' };
+  const vision = !!a.images?.length;
+  const accept = a.accept || ((c: string) => !!extractJson(c));
+  const deadline = Date.now() + a.timeoutMs;
+  const tries: { name: string; run: (signal: AbortSignal) => Promise<Response>; read: (data: any) => string; onGone?: () => void }[] = [];
+
+  if (gKey) {
+    for (const model of await getGeminiModels(gKey).catch(() => [] as string[])) {
+      tries.push({
+        name: model,
+        run: signal => fetch(`${GEMINI_API}/models/${model}:generateContent`, {
+          method: 'POST', signal,
+          headers: { 'x-goog-api-key': gKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: a.system }] },
+            contents: [{ role: 'user', parts: [
+              { text: a.text },
+              ...(a.images || []).map(url => ({ inline_data: { mime_type: 'image/jpeg', data: url.slice(url.indexOf(',') + 1) } })),
+            ] }],
+            generationConfig: { temperature: 0, responseMimeType: 'application/json' },
+          }),
+        }),
+        read: data => (data?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join(''),
+        onGone: () => storageRemove(GEMINI_MODELS_CACHE),
+      });
+    }
+  }
+  if (oKey) {
+    const models = await (vision ? getFreeVisionModels(oKey) : getFreeModels(oKey)).catch(() => [] as string[]);
+    for (const model of models) {
+      tries.push({
+        name: model,
+        run: signal => fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST', signal,
+          headers: { Authorization: `Bearer ${oKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': window.location.origin, 'X-Title': 'FLOWI' },
+          body: JSON.stringify({
+            model, temperature: 0,
+            messages: [
+              { role: 'system', content: a.system },
+              { role: 'user', content: vision
+                ? [{ type: 'text', text: a.text }, ...a.images!.map(url => ({ type: 'image_url', image_url: { url } }))]
+                : a.text },
+            ],
+          }),
+        }),
+        read: data => data?.choices?.[0]?.message?.content || '',
+        onGone: () => storageRemove(vision ? VISION_MODELS_CACHE : MODELS_CACHE),
+      });
+    }
+  }
+  if (!tries.length) return { ok: false, reason: 'no-model' };
+
+  let busy = false, slow = false, unreadable = false;
+  for (let i = 0; i < tries.length; i++) {
+    const left = deadline - Date.now();
+    if (left < 3000) { slow = true; break; }
+    // Cada modelo tiene su parte del tiempo, para que uno lento no se lo gaste todo
+    const share = Math.max(Math.min(left, 20_000), Math.floor(left / (tries.length - i)));
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), share);
+    try {
+      const res = await tries[i].run(ctl.signal);
+      if (!res.ok) {
+        if (res.status === 429 || res.status >= 500) busy = true;
+        if (res.status === 404 || res.status === 400) tries[i].onGone?.(); // modelo retirado: se vuelve a consultar la lista
+        continue;
+      }
+      const content = tries[i].read(await res.json());
+      if (content && accept(content)) return { ok: true, content };
+      unreadable = true;
+    } catch {
+      if (ctl.signal.aborted) slow = true;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, reason: unreadable ? 'unreadable' : busy ? 'busy' : slow ? 'timeout' : 'failed' };
 }
 
 // Prepara la foto del recibo para la IA. Antes se reducía a 1280 px por el lado largo y un recibo largo y
@@ -396,51 +509,49 @@ function recentDate(v: unknown): string | undefined {
 }
 
 export type ReceiptReadResult =
-  | { ok: true; result: ParsedVoiceResult; results: ParsedVoiceResult[]; bank?: string }
-  | { ok: false; reason: 'no-key' | 'no-model' | 'unreadable' | 'failed' | 'timeout' | 'busy' };
+  | { ok: true; result: ParsedVoiceResult; results: ParsedVoiceResult[]; bank?: string; offline?: boolean }
+  | { ok: false; reason: AiFail };
 
-// Una o varias fotos del MISMO recibo (un recibo largo puede venir en 2 o más fotos, de arriba hacia abajo)
+// Una o varias fotos del MISMO recibo (un recibo largo puede venir en 2 o más fotos, de arriba hacia abajo).
+// Primero con la IA de la persona (Gemini y luego OpenRouter, modelo por modelo); si ninguna responde o no
+// tiene IA conectada, con el lector del celular (solo total, fecha y comercio, para que la persona revise).
 export async function readReceiptWithAi(file: File | File[], categories: { label: string; isCustom?: boolean }[]): Promise<ReceiptReadResult> {
-  const key = getAiKey();
-  if (!key) return { ok: false, reason: 'no-key' };
-  const models = await getFreeVisionModels(key).catch(() => []);
-  if (!models.length) return { ok: false, reason: 'no-model' };
+  const files = Array.isArray(file) ? file.slice(0, 4) : [file];
   const customLabels = categories.filter(c => c.isCustom).map(c => c.label);
+  const ai = getAiKey() ? await readReceiptAi(files, customLabels) : ({ ok: false, reason: 'no-key' } as const);
+  if (ai.ok) return ai;
+  const offline = await readReceiptOffline(files).catch(() => null);
+  if (!offline?.total) return ai;
+  const date = recentDate(offline.date);
+  const guess = categorizeText(offline.merchant || '', 'gasto', customLabels.map(label => ({ label, isCustom: true })));
+  const category = matchCategory(guess.category, 'gasto', customLabels);
+  const merchant = guess.merchant || offline.merchant;
+  const result: ParsedVoiceResult = {
+    kind: 'transaction', type: 'gasto', amount: Math.round(offline.total), category,
+    description: String(merchant || category).slice(0, 80),
+    isFixed: isFixedExpenseCategory(category), rawText: 'Recibo',
+    ...(merchant ? { merchant } : {}),
+    ...(date ? { date } : {}),
+    ...(printedTime(offline.time, date) ? { time: printedTime(offline.time, date) } : {}),
+  };
+  return { ok: true, result, results: [result], offline: true };
+}
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RECEIPT_ITEMS_TIMEOUT_MS);
+async function readReceiptAi(files: File[], customLabels: string[]): Promise<ReceiptReadResult> {
   try {
-    const files = Array.isArray(file) ? file.slice(0, 4) : [file];
     const images = (await Promise.all(files.map(receiptImages))).flat();
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'FLOWI',
-      },
-      body: JSON.stringify({
-        model: models[0],
-        models,
-        temperature: 0,
-        messages: [
-          { role: 'system', content: receiptPrompt(customLabels) },
-          { role: 'user', content: [
-            { type: 'text', text: files.length > 1
-              ? `Lee este recibo. Son ${files.length} fotos del MISMO recibo largo, en orden de arriba hacia abajo (${images.length} imágenes en total), y pueden superponerse: no repitas los renglones que aparecen en dos fotos (guíate por el número de renglón si lo tiene). Da UN solo total: el que aparece al final del recibo.`
-              : images.length > 1
-              ? `Lee este recibo. Son ${images.length} partes de la MISMA foto, en orden de arriba hacia abajo, y se superponen un poco: no repitas los renglones que aparecen en dos partes (guíate por el número de renglón si lo tiene).`
-              : 'Lee esta foto (recibo o movimientos del banco).' },
-            ...images.map(url => ({ type: 'image_url', image_url: { url } })),
-          ] },
-        ],
-      }),
+    const ans = await askAi({
+      system: receiptPrompt(customLabels),
+      text: files.length > 1
+        ? `Lee este recibo. Son ${files.length} fotos del MISMO recibo largo, en orden de arriba hacia abajo (${images.length} imágenes en total), y pueden superponerse: no repitas los renglones que aparecen en dos fotos (guíate por el número de renglón si lo tiene). Da UN solo total: el que aparece al final del recibo.`
+        : images.length > 1
+        ? `Lee este recibo. Son ${images.length} partes de la MISMA foto, en orden de arriba hacia abajo, y se superponen un poco: no repitas los renglones que aparecen en dos partes (guíate por el número de renglón si lo tiene).`
+        : 'Lee esta foto (recibo o movimientos del banco).',
+      images,
+      timeoutMs: RECEIPT_ITEMS_TIMEOUT_MS,
     });
-    if (!res.ok) return { ok: false, reason: res.status === 429 || res.status >= 500 ? 'busy' : 'failed' };
-    const data = await res.json();
-    const parsed = extractJson(data?.choices?.[0]?.message?.content || '');
+    if (!ans.ok) return ans;
+    const parsed = extractJson(ans.content);
     if (!parsed) return { ok: false, reason: 'unreadable' };
 
     // (B) Captura de movimientos del banco: un movimiento por fila
@@ -492,10 +603,8 @@ export async function readReceiptWithAi(file: File | File[], categories: { label
       ...(items.length ? { items } : {}),
     };
     return { ok: true, result, results: [result] };
-  } catch (e) {
-    return { ok: false, reason: controller.signal.aborted ? 'timeout' : 'failed' };
-  } finally {
-    clearTimeout(timer);
+  } catch {
+    return { ok: false, reason: 'failed' };
   }
 }
 
@@ -531,39 +640,12 @@ Las fechas pueden venir como "29 ene 2027" o "29/01/2027" (día/mes/año).
 No incluyas números de CDT, de cuenta, de documento ni nombres de personas. Los montos colombianos usan punto de miles y coma decimal.`;
 
 export async function readCdtWithAi(files: File[]): Promise<CdtReadResult> {
-  const key = getAiKey();
-  if (!key) return { ok: false, reason: 'no-key' };
-  const models = await getFreeVisionModels(key).catch(() => []);
-  if (!models.length) return { ok: false, reason: 'no-model' };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RECEIPT_TIMEOUT_MS * 2);
+  if (!getAiKey()) return { ok: false, reason: 'no-key' };
   try {
     const images = await Promise.all(files.slice(0, 4).map(shrinkImage));
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'FLOWI',
-      },
-      body: JSON.stringify({
-        model: models[0],
-        models,
-        temperature: 0,
-        messages: [
-          { role: 'system', content: CDT_PROMPT },
-          { role: 'user', content: [
-            { type: 'text', text: `Estas son ${images.length} captura(s) de un CDT.` },
-            ...images.map(url => ({ type: 'image_url', image_url: { url } })),
-          ] },
-        ],
-      }),
-    });
-    if (!res.ok) return { ok: false, reason: 'failed' };
-    const json = await res.json();
-    const p = extractJson(json?.choices?.[0]?.message?.content || '');
+    const ans = await askAi({ system: CDT_PROMPT, text: `Estas son ${images.length} captura(s) de un CDT.`, images, timeoutMs: RECEIPT_TIMEOUT_MS * 2 });
+    if (!ans.ok) return { ok: false, reason: ans.reason === 'unreadable' || ans.reason === 'no-key' || ans.reason === 'no-model' ? ans.reason : 'failed' };
+    const p = extractJson(ans.content);
     if (!p) return { ok: false, reason: 'unreadable' };
 
     const num = (v: any) => {
@@ -598,8 +680,6 @@ export async function readCdtWithAi(files: File[]): Promise<CdtReadResult> {
     return { ok: true, data, found };
   } catch {
     return { ok: false, reason: 'failed' };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -636,32 +716,12 @@ Las fechas pueden venir como "5 Nov 2026" o "05/11/2026" (día/mes/año).
 No incluyas números de crédito, de cuenta, de documento ni nombres de personas. Los montos colombianos usan punto de miles y coma decimal ("$ 700.000,00" = 700000).`;
 
 export async function readDebtWithAi(files: File[]): Promise<DebtReadResult> {
-  const key = getAiKey();
-  if (!key) return { ok: false, reason: 'no-key' };
-  const models = await getFreeVisionModels(key).catch(() => []);
-  if (!models.length) return { ok: false, reason: 'no-model' };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RECEIPT_TIMEOUT_MS * 2);
+  if (!getAiKey()) return { ok: false, reason: 'no-key' };
   try {
     const images = await Promise.all(files.slice(0, 4).map(shrinkImage));
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': window.location.origin, 'X-Title': 'FLOWI' },
-      body: JSON.stringify({
-        model: models[0], models, temperature: 0,
-        messages: [
-          { role: 'system', content: DEBT_PROMPT },
-          { role: 'user', content: [
-            { type: 'text', text: `Estas son ${images.length} captura(s) de un crédito.` },
-            ...images.map(url => ({ type: 'image_url', image_url: { url } })),
-          ] },
-        ],
-      }),
-    });
-    if (!res.ok) return { ok: false, reason: 'failed' };
-    const json = await res.json();
-    const p = extractJson(json?.choices?.[0]?.message?.content || '');
+    const ans = await askAi({ system: DEBT_PROMPT, text: `Estas son ${images.length} captura(s) de un crédito.`, images, timeoutMs: RECEIPT_TIMEOUT_MS * 2 });
+    if (!ans.ok) return { ok: false, reason: ans.reason === 'unreadable' || ans.reason === 'no-key' || ans.reason === 'no-model' ? ans.reason : 'failed' };
+    const p = extractJson(ans.content);
     if (!p) return { ok: false, reason: 'unreadable' };
     const num = (v: any) => {
       if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : undefined;
@@ -697,8 +757,6 @@ export async function readDebtWithAi(files: File[]): Promise<DebtReadResult> {
     return { ok: true, data, found };
   } catch {
     return { ok: false, reason: 'failed' };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -753,12 +811,7 @@ export type FundsReadResult =
   | { ok: false; reason: 'no-key' | 'no-model' | 'unreadable' | 'failed' };
 
 export async function readFundsWithAi(files: File[]): Promise<FundsReadResult> {
-  const key = getAiKey();
-  if (!key) return { ok: false, reason: 'no-key' };
-  const models = await getFreeVisionModels(key).catch(() => []);
-  if (!models.length) return { ok: false, reason: 'no-model' };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RECEIPT_TIMEOUT_MS * 2);
+  if (!getAiKey()) return { ok: false, reason: 'no-key' };
   const prompt = `Lees capturas de apps de inversión colombianas (Trii, tyba, fiduciarias, bancos) con fondos de inversión, acciones o ETF.
 Una captura puede mostrar VARIAS inversiones (un portafolio): devuelve una por cada fondo o acción que aparezca.
 Responde SOLO un JSON: {"items": [{"name": nombre del fondo o de la acción, "bank": app o entidad, "assetType": "fondo" o "acciones",
@@ -768,21 +821,9 @@ Usa null si un dato no aparece. Si solo se ve la ganancia y el valor, invested =
 No incluyas números de cuenta, de documento ni nombres de personas. Los montos colombianos usan punto de miles y coma decimal.`;
   try {
     const images = await Promise.all(files.slice(0, 4).map(shrinkImage));
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': window.location.origin, 'X-Title': 'FLOWI' },
-      body: JSON.stringify({
-        model: models[0], models, temperature: 0,
-        messages: [
-          { role: 'system', content: prompt },
-          { role: 'user', content: [{ type: 'text', text: `Estas son ${images.length} captura(s).` }, ...images.map(url => ({ type: 'image_url', image_url: { url } }))] },
-        ],
-      }),
-    });
-    if (!res.ok) return { ok: false, reason: 'failed' };
-    const json = await res.json();
-    const p = extractJson(json?.choices?.[0]?.message?.content || '');
+    const ans = await askAi({ system: prompt, text: `Estas son ${images.length} captura(s).`, images, timeoutMs: RECEIPT_TIMEOUT_MS * 2 });
+    if (!ans.ok) return { ok: false, reason: ans.reason === 'unreadable' || ans.reason === 'no-key' || ans.reason === 'no-model' ? ans.reason : 'failed' };
+    const p = extractJson(ans.content);
     const list: any[] = Array.isArray(p?.items) ? p.items : Array.isArray(p) ? p : p ? [p] : [];
     const num = (v: any) => {
       if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : undefined;
@@ -806,18 +847,11 @@ No incluyas números de cuenta, de documento ni nombres de personas. Los montos 
     return { ok: true, items };
   } catch {
     return { ok: false, reason: 'failed' };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
 export async function readSavingsWithAi(files: File[], kind: string): Promise<SavingsReadResult> {
-  const key = getAiKey();
-  if (!key) return { ok: false, reason: 'no-key' };
-  const models = await getFreeVisionModels(key).catch(() => []);
-  if (!models.length) return { ok: false, reason: 'no-model' };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RECEIPT_TIMEOUT_MS * 2);
+  if (!getAiKey()) return { ok: false, reason: 'no-key' };
   const prompt = `Eres un asistente que lee capturas de pantalla de la app de una entidad financiera colombiana sobre ${SAVINGS_KIND_TEXT[kind] || 'un ahorro o inversión'}.
 Pueden ser varias capturas del mismo producto. Responde SOLO un JSON con estas claves (null si no aparece):
 {"bank": nombre de la entidad o app, "balance": saldo total o valor actual en pesos (número sin puntos),
@@ -825,31 +859,9 @@ Pueden ser varias capturas del mismo producto. Responde SOLO un JSON con estas c
 No incluyas números de cuenta, de documento ni nombres de personas. Los montos colombianos usan punto de miles y coma decimal.`;
   try {
     const images = await Promise.all(files.slice(0, 4).map(shrinkImage));
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'FLOWI',
-      },
-      body: JSON.stringify({
-        model: models[0],
-        models,
-        temperature: 0,
-        messages: [
-          { role: 'system', content: prompt },
-          { role: 'user', content: [
-            { type: 'text', text: `Estas son ${images.length} captura(s).` },
-            ...images.map(url => ({ type: 'image_url', image_url: { url } })),
-          ] },
-        ],
-      }),
-    });
-    if (!res.ok) return { ok: false, reason: 'failed' };
-    const json = await res.json();
-    const p = extractJson(json?.choices?.[0]?.message?.content || '');
+    const ans = await askAi({ system: prompt, text: `Estas son ${images.length} captura(s).`, images, timeoutMs: RECEIPT_TIMEOUT_MS * 2 });
+    if (!ans.ok) return { ok: false, reason: ans.reason === 'unreadable' || ans.reason === 'no-key' || ans.reason === 'no-model' ? ans.reason : 'failed' };
+    const p = extractJson(ans.content);
     if (!p) return { ok: false, reason: 'unreadable' };
     const num = (v: any) => {
       if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : undefined;
@@ -869,7 +881,5 @@ No incluyas números de cuenta, de documento ni nombres de personas. Los montos 
     return { ok: true, data, found };
   } catch {
     return { ok: false, reason: 'failed' };
-  } finally {
-    clearTimeout(timer);
   }
 }

@@ -1,7 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
 import { Mic, Camera } from 'lucide-react';
-import { getAiKey } from '@/lib/aiAssist';
 import { receiptsUsed, showLimit, usePlan } from '@/lib/plans';
 import { useAuth } from '@/hooks/useAuth';
 import { PhotoSourceSheet, openPhotoPicker } from '@/components/forms/PhotoSourceSheet';
@@ -47,9 +46,9 @@ export function TypeAndShortcuts({ type, editing, shortcuts, onSwitch, onClose }
           <button type="button" aria-label={t('Foto o pantallazo')} title={t('Foto o pantallazo')} data-tour="exp-photo"
                   onClick={() => {
                     if (!canAdd('receipts', receiptsUsed(profile))) { onClose(); showLimit('receipts'); return; }
-                    // El selector se abre dentro del mismo toque, para que el celular lo permita
-                    if (getAiKey()) setPhotoAsk(true);
-                    else { onClose(); window.dispatchEvent(new CustomEvent('flowi-open-voice', { detail: { file: 'no-key' } })); }
+                    // El selector se abre dentro del mismo toque, para que el celular lo permita. Sin IA conectada
+                    // también se puede: el celular lee el total y la fecha (lib/receiptOcr.ts)
+                    setPhotoAsk(true);
                   }}
                   className={`w-12 shrink-0 flex flex-col items-center justify-center gap-0.5 border transition-colors rounded-xl border-accent/30 text-accent bg-accent/5 hover:bg-accent/10 t-sq t-line-40`}>
             <Camera className="w-4 h-4" /><span className="text-[9px] font-semibold normal-case leading-none">{t('Foto')}</span>

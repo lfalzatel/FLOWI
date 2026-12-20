@@ -1,0 +1,81 @@
+// Saca el total, la fecha, la hora y el comercio del TEXTO de un recibo leído en el celular (sin IA).
+// Es el último recurso cuando ninguna IA responde: menos preciso que la IA (no separa productos),
+// pero nunca depende de internet ni de cuentas. Sin dependencias, para poder probarlo solo.
+
+export interface ReceiptText {
+  total?: number;
+  date?: string;   // AAAA-MM-DD tal como está impresa (quien la usa revisa que sea reciente)
+  time?: string;   // como está impresa ("10:37 p.m.")
+  merchant?: string;
+}
+
+// "45.900" → 45900 · "10,450.00" → 10450 · "$ 382.939,00" → 382939 · "4,450" → 4450 · "1.250.000" → 1250000
+export function parseAmountText(raw: string): number | undefined {
+  let s = raw.replace(/[^\d.,]/g, '');
+  if (!/\d/.test(s)) return undefined;
+  s = s.replace(/[.,]\d{2}$/, '');          // centavos al final
+  const n = Number(s.replace(/[.,]/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+// Números con forma de valor: con separador de miles (45.900, 1,250,000) o de 4 a 7 cifras seguidas
+const AMOUNT = /\$?\s?(?:\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:[.,]\d{2})?(?!\d)/g;
+const amountsIn = (line: string) =>
+  (line.match(AMOUNT) || []).map(parseAmountText).filter((n): n is number => !!n && n < 100_000_000);
+
+// Renglones que no son el valor de la compra
+const NOT_PRICE = /\bnit\b|tel[eé]?f?|\bcel\b|factura|resoluci|autoriz|cufe|\bcaja\b|cajero|\bc\.?c\b|documento|tarjeta|aprobaci|\bref\b|consecutivo|terminal/i;
+const NOT_TOTAL = /sub\s*-?\s*total|total\s*(?:de\s*)?(?:items?|art[ií]culos?|unidades|unid|iva|impuestos?|descuentos?|ahorro|productos)|efectivo|cambio|vueltas|recibido|propina\s*sugerida/i;
+const TOTAL = /total|a\s*pagar|neto/i;
+
+export function parseReceiptText(text: string): ReceiptText {
+  const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out: ReceiptText = {};
+
+  // Total: el valor mayor de los renglones que dicen TOTAL o A PAGAR (sin subtotal, IVA, efectivo ni cambio).
+  // Si el renglón no trae el número, suele venir en el renglón siguiente.
+  const fromTotals: number[] = [];
+  lines.forEach((l, i) => {
+    if (!TOTAL.test(l) || NOT_TOTAL.test(l) || NOT_PRICE.test(l)) return;
+    const here = amountsIn(l);
+    fromTotals.push(...(here.length ? here : amountsIn(lines[i + 1] || '')));
+  });
+  if (fromTotals.length) out.total = Math.max(...fromTotals);
+  else {
+    // Sin la palabra TOTAL: el valor más alto de los renglones con precios (sin efectivo ni cambio)
+    const all = lines.filter(l => !NOT_PRICE.test(l) && !NOT_TOTAL.test(l)).flatMap(amountsIn);
+    if (all.length) out.total = Math.max(...all);
+  }
+
+  // Fecha: 15/12/2026, 15-12-26, 2026-12-15 (en Colombia el día va primero)
+  for (const l of lines) {
+    const iso = l.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+    const dmy = l.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
+    let y = 0, m = 0, d = 0;
+    if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+    else if (dmy) {
+      [d, m, y] = [Number(dmy[1]), Number(dmy[2]), Number(dmy[3])];
+      if (y < 100) y += 2000;
+    }
+    if (y >= 2000 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      out.date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      break;
+    }
+  }
+
+  // Hora: 14:35, 2:35 p.m., 02:35:10 PM
+  for (const l of lines) {
+    const t = l.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?\.?/i);
+    if (t && Number(t[1]) <= 23) { out.time = `${t[1]}:${t[2]}${t[3] ? ` ${t[3].toLowerCase()}.m.` : ''}`; break; }
+  }
+
+  // Comercio: el primer renglón de arriba con letras (no NIT, dirección ni teléfono)
+  for (const l of lines.slice(0, 5)) {
+    const letters = (l.match(/[a-záéíóúñ]/gi) || []).length;
+    if (letters >= 4 && letters / l.length > 0.6 && !NOT_PRICE.test(l) && !/\b(calle|cra|carrera|av|avenida|dir|kr|cl)\b/i.test(l)) {
+      out.merchant = l.replace(/[^a-záéíóúüñ\d &.'-]/gi, '').trim().slice(0, 40);
+      break;
+    }
+  }
+  return out;
+}
