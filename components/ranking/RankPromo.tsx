@@ -63,7 +63,7 @@ export function RankPromo() {
         .rank-halo { animation: rank-halo 2.4s ease-in-out infinite; }
         .rank-spark { animation: rank-spark 1.6s ease-out infinite; }
         @media (prefers-reduced-motion: reduce) { .rank-invite, .rank-invite svg, .rank-rise, .rank-halo, .rank-spark { animation: none !important; } }
-        html[data-motion="off"] .rank-invite, html[data-motion="off"] .rank-invite svg { animation: none !important; }
+        html[data-motion=off] .rank-invite, html[data-motion=off] .rank-invite svg { animation: none !important; }
       `}</style>
       {open && (
         <Sheet variant="dialog" backdrop="theme" showClose onClose={close} z={120} className="max-w-sm text-center">
