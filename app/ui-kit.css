@@ -316,3 +316,87 @@
 /* t-tagline → lema bajo el logo grande: gris claro; en Día y Nova, gris pizarra */
 .t-tagline { color: #A1A1AA; }
 :is([data-theme='light'], [data-theme='nova']) .t-tagline { color: #475569; }
+
+/* ── Servicios: cada tarjeta con el color de su servicio (--k) y su expediente ─────────────
+   components/services/ServiceGrid.tsx y ServiceDossier.tsx. En todos los temas: el borde toma el
+   color del servicio al tocar y el botón «i» abre el expediente. En Cyber y Kilo, además, estilo
+   neón: esquinas cortadas, líneas de escaneo, brillo del color y efecto glitch en el título. */
+.svc-card { --k: rgb(var(--accent)); }
+.glass-card.svc-card:active { border-color: color-mix(in srgb, var(--k) 55%, transparent); }
+@media (hover: hover) { .glass-card.svc-card:hover { border-color: color-mix(in srgb, var(--k) 45%, transparent); } }
+.svc-card:focus-visible, .svc-info:focus-visible { outline: 2px solid var(--k, rgb(var(--accent))); outline-offset: 2px; }
+.svc-info { color: var(--text-muted); }
+.svc-info > span { border: 1px solid var(--glass-border); background: var(--glass); transition: color .2s, border-color .2s; }
+.svc-info:active > span { color: var(--text-primary); }
+@media (hover: hover) { .svc-info:hover > span { color: var(--text-primary); border-color: var(--glass-strong); } }
+
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .glass-card.svc-card {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--k) 12%, var(--bg-deep)), var(--bg-deep) 75%);
+  border: 1px solid color-mix(in srgb, var(--k) 45%, transparent);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  transition: transform .25s, box-shadow .25s, background .25s;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .glass-card.svc-card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / .04) 0 1px, transparent 1px 3px);
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .glass-card.svc-card::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 20px; height: 20px; pointer-events: none;
+  background: linear-gradient(135deg, var(--k) 0 50%, transparent 50%); opacity: .8;
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .glass-card.svc-card:active {
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--k) 30%, transparent);
+}
+@media (hover: hover) {
+  :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .glass-card.svc-card:hover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 0 24px color-mix(in srgb, var(--k) 30%, transparent);
+    background: linear-gradient(165deg, color-mix(in srgb, var(--k) 22%, var(--bg-deep)), var(--bg-deep) 80%);
+  }
+  :is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-card:hover .svc-title { text-shadow: 1.5px 0 #ff4fd8, -1.5px 0 #4ae8ff; }
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-card:active .svc-title { animation: svc-glitch .35s steps(2, end) 1; }
+@keyframes svc-glitch {
+  0% { text-shadow: 2px 0 #ff4fd8, -2px 0 #4ae8ff; transform: translateX(1px); }
+  50% { text-shadow: -2px 0 #ff4fd8, 2px 0 #4ae8ff; transform: translateX(-1px); }
+  100% { text-shadow: none; transform: none; }
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-card .svc-title { color: var(--k); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-card .svc-icon { color: var(--k); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--k) 70%, transparent)); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-card .svc-ibox { border: 1px solid color-mix(in srgb, var(--k) 40%, transparent); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-card .svc-badge { background: var(--k); color: #000; }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-info > span { background: transparent; border-color: rgb(var(--accent) / .3); }
+
+/* Expediente: se despliega con escala y desenfoque; la ilustración flota con un anillo que respira */
+.svc-dossier.animate-fade-in-up { animation: svc-pop .35s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes svc-pop { from { transform: scale(.94); opacity: 0; filter: blur(4px); } }
+.svc-art { color: var(--k); background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--k) 28%, transparent), transparent 70%); }
+.svc-art-icon { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--k) 80%, transparent)); animation: svc-float 4s ease-in-out infinite; }
+.svc-art-ring { position: absolute; width: 7.5rem; height: 7.5rem; border-radius: 9999px; border: 1px solid color-mix(in srgb, var(--k) 50%, transparent); animation: svc-ring 3s ease-in-out infinite; }
+@keyframes svc-float { 50% { transform: translateY(-5px); } }
+@keyframes svc-ring { 50% { transform: scale(1.08); opacity: .5; } }
+.svc-tag, .svc-h { color: var(--k); }
+.svc-h { display: flex; align-items: center; gap: .6rem; }
+.svc-h::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--k) 35%, transparent); }
+.svc-num { color: var(--k); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); background: color-mix(in srgb, var(--k) 12%, transparent); }
+.svc-plan { background: color-mix(in srgb, var(--k) 10%, transparent); border: 1px solid color-mix(in srgb, var(--k) 25%, transparent); }
+.svc-nav { color: var(--k); border: 1px solid color-mix(in srgb, var(--k) 40%, transparent); }
+.svc-nav:active { background: color-mix(in srgb, var(--k) 15%, transparent); }
+@media (hover: hover) { .svc-nav:hover { background: color-mix(in srgb, var(--k) 15%, transparent); } }
+.svc-open { background: var(--k); color: #000; }
+.svc-open:active { filter: brightness(.9); }
+/* En los temas claros, el color del servicio se oscurece en los textos para que se lea */
+:is([data-theme='light'], [data-theme='nova']) :is(.svc-tag, .svc-h, .svc-num, .svc-nav) { color: color-mix(in srgb, var(--k) 65%, #000); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-dossier {
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-dossier-in { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 55%, transparent); }
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-art::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 3px);
+}
+:is([data-theme='cyberpunk'], [data-theme='kiloCode']) .svc-dtitle { color: #fff; text-shadow: 0 0 18px color-mix(in srgb, var(--k) 60%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .svc-dossier.animate-fade-in-up, .svc-art-icon, .svc-art-ring, .svc-card .svc-title { animation: none !important; }
+  .glass-card.svc-card:hover { transform: none !important; }
+}
