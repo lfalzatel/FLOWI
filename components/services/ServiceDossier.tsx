@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Sheet } from '@/components/ui';
 import { SERVICE_INFO, serviceHex } from '@/lib/serviceInfo';
 import type { ServiceItem } from './ServiceGrid';
+import { ServiceArt, hasServiceArt } from './ServiceArt';
 
 // Expediente de un servicio: ilustración con brillo de su color, qué hace, cómo se usa y qué trae
 // el plan gratis. «Abrir» entra al servicio; ‹ › pasan al servicio de al lado. Estilo en app/ui-kit.css (.svc-*).
@@ -24,7 +25,9 @@ export function ServiceDossier({ service, list, onNavigate, onOpen, onClose }: {
       <div key={service.id} className="svc-dossier-in flex flex-col min-h-0 max-h-[min(85svh,44rem)]" style={{ '--k': serviceHex(service.color) } as React.CSSProperties}>
         <div className="svc-art relative grid place-items-center h-36 sm:h-44 shrink-0 overflow-hidden">
           <div className="svc-art-ring" aria-hidden="true" />
-          <Icon className="svc-art-icon relative w-16 h-16 sm:w-20 sm:h-20" strokeWidth={1.5} aria-hidden="true" />
+          {hasServiceArt(service.id)
+            ? <ServiceArt id={service.id} className="svc-art-glow relative w-24 h-24 sm:w-28 sm:h-28" />
+            : <Icon className="svc-art-icon relative w-16 h-16 sm:w-20 sm:h-20" strokeWidth={1.5} aria-hidden="true" />}
           <button type="button" onClick={onClose} aria-label={tr('Cerrar')}
                   className="absolute top-2 right-2 w-11 h-11 grid place-items-center rounded-full bg-black/40 text-white/90 hover:bg-black/60 t-sq">
             <X className="w-5 h-5" />

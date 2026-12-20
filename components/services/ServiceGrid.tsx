@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Hand, Info, RotateCcw, Sparkles } from 'lucide-react';
 import { SERVICE_INFO, serviceHex, infoSeen, markInfoSeen } from '@/lib/serviceInfo';
 import { ServiceDossier } from './ServiceDossier';
+import { ServiceArt, hasServiceArt } from './ServiceArt';
 import { doc, increment } from 'firebase/firestore';
 import { updateDoc } from '@/lib/db';
 import { db } from '@/lib/firebase';
@@ -183,7 +184,9 @@ export function ServiceGrid({ services, groups, query, onProfile }: {
           <span className={`absolute top-2 right-2 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-text-muted/20 text-text-secondary rounded-full t-sq`}>{tr('Pronto')}</span>
         )}
         <div className={`svc-ibox w-10 h-10 flex items-center justify-center mb-3 ${service.bgColor} rounded-xl t-sq t-clear`}>
-          <service.icon className={`svc-icon w-5 h-5 ${service.color}`} />
+          {hasServiceArt(service.id)
+            ? <ServiceArt id={service.id} className={`svc-icon w-8 h-8 ${service.color}`} />
+            : <service.icon className={`svc-icon w-5 h-5 ${service.color}`} />}
         </div>
         <span className={`svc-title text-sm font-medium text-text-primary leading-tight`}>{tr(service.title)}</span>
         <span className="svc-desc mt-1 text-xs leading-snug text-text-muted">{tr(service.description)}</span>
