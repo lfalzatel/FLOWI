@@ -11,6 +11,7 @@ import { getLock, LOCK_EVENT } from '@/lib/appLock';
 import { getAiKey } from '@/lib/aiAssist';
 import { defaultCurrency } from '@/lib/format';
 import { serviceHex } from '@/lib/serviceInfo';
+import { ServiceArt, hasServiceArt } from '@/components/services/ServiceArt';
 import { usePlayStore } from '@/hooks/usePlayStore';
 
 // Inicio de Configuración: estado de seguridad, buscador y un mosaico por sección. Cada mosaico abre su
@@ -108,7 +109,7 @@ export function SettingsHub({ onOpen }: { onOpen: (k: CfgKey) => void; /** @depr
                   style={{ '--k': serviceHex(t.color) } as React.CSSProperties}
                   className={`svc-card relative text-left p-3.5 flex flex-col gap-2 transition-all active:scale-[0.97] ${box}`}>
             <span className="flex items-center justify-between">
-              <span className={`svc-ibox w-9 h-9 flex items-center justify-center rounded-xl t-sq t-clear ${t.color}`}><t.icon className="svc-icon w-5 h-5" /></span>
+              <span className={`svc-ibox w-9 h-9 flex items-center justify-center rounded-xl t-sq t-clear ${t.color}`}>{hasServiceArt(`cfg-${t.key}`) ? <ServiceArt id={`cfg-${t.key}`} className="svc-icon w-7 h-7" /> : <t.icon className="svc-icon w-5 h-5" />}</span>
               <ChevronRight className="w-4 h-4 text-text-muted" />
             </span>
             <span className="svc-title text-sm font-semibold text-text-primary leading-tight">{t.title}</span>
