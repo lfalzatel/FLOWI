@@ -85,7 +85,7 @@ export const SERVICE_INFO: Record<string, ServiceInfo> = {
 // Color de cada tarjeta (el mismo de su ícono) en hexadecimal, para el brillo neón y el expediente
 const HEX: Record<string, string> = {
   lime: '#84cc16', rose: '#f43f5e', cyan: '#06b6d4', pink: '#ec4899', sky: '#0ea5e9', amber: '#f59e0b',
-  purple: '#a855f7', emerald: '#10b981', teal: '#14b8a6', orange: '#f97316', blue: '#3b82f6', gray: '#9ca3af',
+  purple: '#a855f7', violet: '#8b5cf6', slate: '#94a3b8', emerald: '#10b981', teal: '#14b8a6', orange: '#f97316', blue: '#3b82f6', gray: '#9ca3af',
 };
 export function serviceHex(color: string): string {
   const m = color.match(/text-([a-z]+)-\d+/);
