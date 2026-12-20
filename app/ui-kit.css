@@ -405,3 +405,39 @@
   .svc-dossier.animate-fade-in-up, .svc-art-icon, .svc-art-ring, .svc-card .svc-title { animation: none !important; }
   .glass-card.svc-card:hover { transform: none !important; }
 }
+
+/* ── Ilustraciones animadas de los servicios (components/services/ServiceArt.tsx) ──────────
+   Cada una con su propia animación. Solo corren mientras se ven (data-run) y con Animaciones
+   completas; con suaves o apagadas, o «reducir movimiento», quedan quietas. */
+.sart * { vector-effect: non-scaling-stroke; }
+.sart-glow, .svc-art-glow { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--k) 80%, transparent)); }
+.sart:not([data-run]) * { animation-play-state: paused !important; }
+
+/* Gastos hormiga: camina de izquierda a derecha moviendo las patas; las monedas aparecen a su paso */
+.sart-walk { animation: sart-walk 4s linear infinite; }
+.sart-legs { transform-origin: 14px 32px; animation: sart-legs .3s steps(2, end) infinite; }
+.sart-coin { opacity: 0; animation: sart-coin 4s ease-out infinite; }
+.sart-coin:nth-of-type(2) { animation-delay: .6s; }
+.sart-coin:nth-of-type(3) { animation-delay: 1.2s; }
+@keyframes sart-walk { 0% { transform: translateX(-10px); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(26px); opacity: 0; } }
+@keyframes sart-legs { 50% { transform: scaleX(-1); } }
+@keyframes sart-coin { 0%, 25% { opacity: 0; transform: translateY(3px); } 35% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Declaración de renta: la balanza se inclina a un lado y al otro hasta quedar en equilibrio */
+.sart-beam { transform-origin: 24px 13px; animation: sart-beam 5s ease-in-out infinite; }
+.sart-pan-l { animation: sart-pan-l 5s ease-in-out infinite; }
+.sart-pan-r { animation: sart-pan-r 5s ease-in-out infinite; }
+@keyframes sart-beam { 0% { transform: rotate(-10deg); } 22% { transform: rotate(8deg); } 42% { transform: rotate(-5deg); } 58% { transform: rotate(2deg); } 70%, 88% { transform: rotate(0); } 100% { transform: rotate(-10deg); } }
+@keyframes sart-pan-l { 0% { transform: translateY(3px); } 22% { transform: translateY(-2.4px); } 42% { transform: translateY(1.5px); } 58% { transform: translateY(-.6px); } 70%, 88% { transform: none; } 100% { transform: translateY(3px); } }
+@keyframes sart-pan-r { 0% { transform: translateY(-3px); } 22% { transform: translateY(2.4px); } 42% { transform: translateY(-1.5px); } 58% { transform: translateY(.6px); } 70%, 88% { transform: none; } 100% { transform: translateY(-3px); } }
+
+/* Mis recibos: el recibo sale de la impresora, una línea lo recorre leyéndolo y la luz parpadea */
+.sart-paper { animation: sart-paper 4.5s ease-in-out infinite; }
+.sart-scan { opacity: 0; animation: sart-scan 4.5s linear infinite; }
+.sart-led { animation: sart-led 4.5s steps(1, end) infinite; }
+@keyframes sart-paper { 0% { transform: translateY(26px); } 35%, 88% { transform: none; } 100% { transform: translateY(26px); } }
+@keyframes sart-scan { 0%, 38% { opacity: 0; transform: translateY(6px); } 42% { opacity: 1; } 72% { opacity: 1; transform: translateY(27px); } 76%, 100% { opacity: 0; transform: translateY(27px); } }
+@keyframes sart-led { 0%, 30% { opacity: 1; } 35%, 40%, 50%, 60%, 70% { opacity: .2; } 38%, 45%, 55%, 65%, 75%, 100% { opacity: 1; } }
+
+:is([data-motion='soft'], [data-motion='off']) .sart * { animation: none !important; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sart * { animation: none !important; opacity: 1; } }
