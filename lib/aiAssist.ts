@@ -523,12 +523,12 @@ export async function readReceiptWithAi(file: File | File[], categories: { label
   const offline = await readReceiptOffline(files).catch(() => null);
   if (!offline?.total) return ai;
   const date = recentDate(offline.date);
-  const guess = categorizeText(offline.merchant || '', 'gasto', customLabels.map(label => ({ label, isCustom: true })));
+  const guess = categorizeText(`${offline.description || ''} ${offline.merchant || ''}`.trim(), 'gasto', customLabels.map(label => ({ label, isCustom: true })));
   const category = matchCategory(guess.category, 'gasto', customLabels);
   const merchant = guess.merchant || offline.merchant;
   const result: ParsedVoiceResult = {
     kind: 'transaction', type: 'gasto', amount: Math.round(offline.total), category,
-    description: String(merchant || category).slice(0, 80),
+    description: String(offline.description || merchant || category).slice(0, 80),
     isFixed: isFixedExpenseCategory(category), rawText: 'Recibo',
     ...(merchant ? { merchant } : {}),
     ...(date ? { date } : {}),
