@@ -9,6 +9,7 @@
 //   description, category, date (ISO), share (lo que le toca al amigo)
 //   status: pending | accepted | rejected | deleted
 //   payments: [{ id, amount, at, by }]   removed: [ids de abonos borrados]   absorbed: lo que asumió quien pagó
+//   household: hogar del gasto (lib/households.ts): al amigo le entra solo, sin aceptarlo; total: lo que costó todo
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { setDoc, updateDoc } from './db';
 import { db } from '@/lib/firebase';
@@ -27,6 +28,8 @@ export interface SharedLink {
   payments?: LinkPayment[];
   removed?: string[];
   absorbed?: number;
+  household?: string | null;
+  total?: number;
 }
 
 export const linkId = (txId: string, friendUid: string) => `${txId}_${friendUid}`;

@@ -1,6 +1,6 @@
 'use client';
 import { tr } from '@/lib/i18n';
-import { Bug, Store, Bell, StickyNote, Target, PieChart, Users, Receipt, ChevronRight, Settings, User, FileSpreadsheet, Landmark, Wallet, ShoppingBasket, UserPlus, MessageSquareHeart, CalendarDays, Scale } from 'lucide-react';
+import { Bug, Store, Bell, StickyNote, Target, PieChart, Users, Receipt, ChevronRight, Settings, User, FileSpreadsheet, Landmark, Wallet, ShoppingBasket, UserPlus, MessageSquareHeart, CalendarDays, Scale, Home } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { comingFrom } from '@/components/layout/NavTracker';
@@ -46,6 +46,8 @@ const SERVICES: ServiceItem[] = [
     icon: StickyNote, href: '/servicios/notas', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
   { id: 'compartidos', group: 'Tu plata', title: 'Gastos compartidos', description: 'Quién te debe y a quién le debes, y cobra por WhatsApp',
     icon: Users, href: '/servicios/compartidos', color: 'text-orange-500', bgColor: 'bg-orange-500/10', isNew: true },
+  { id: 'hogar', group: 'Tu plata', title: 'Hogar', description: 'Los gastos de la casa con tu pareja o tu familia',
+    icon: Home, href: '/servicios/hogar', color: 'text-cyan-500', bgColor: 'bg-cyan-500/10', isNew: true },
   { id: 'opiniones', group: 'Tu cuenta', title: 'Comentarios y sugerencias', description: 'Cuéntanos qué te gusta, qué no y tus ideas',
     icon: MessageSquareHeart, href: '/servicios/opiniones', color: 'text-pink-500', bgColor: 'bg-pink-500/10', isNew: true },
   { id: 'configuracion', group: 'Tu cuenta', title: 'Configuración', description: 'Moneda, temas, sonidos y avisos',

@@ -59,6 +59,7 @@ import { ThemedBackground } from '@/components/effects/ThemedBackground';
 import { BootSplash } from '@/components/layout/BootSplash';
 import { LangSync } from '@/components/layout/LangSync';
 import { SharedLinksProvider } from '@/components/SharedLinksProvider';
+import { HouseholdProvider } from '@/components/HouseholdProvider';
 import { BizLinksProvider } from '@/components/BizLinksProvider';
 import { InAppNotificationProvider } from '@/hooks/useInAppNotifications';
 import { ReminderWatcher } from '@/components/reminders/ReminderWatcher';
@@ -100,6 +101,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <DataProvider>
             <FriendsProvider>
             <ChatsProvider>
+            <HouseholdProvider>
             <SharedLinksProvider>
             <BizLinksProvider>
               {children}
@@ -126,6 +128,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <OfflineBanner />
             </BizLinksProvider>
             </SharedLinksProvider>
+            </HouseholdProvider>
             </ChatsProvider>
             </FriendsProvider>
             </DataProvider>
