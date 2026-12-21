@@ -1,9 +1,9 @@
 'use client';
 import { tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { Sparkles, Check, Unplug, ChevronDown, ChevronUp, PlayCircle, ExternalLink, ClipboardPaste, Volume2 } from 'lucide-react';
-import { appSpeechLocale, speakText } from '@/lib/voiceParser';
+import { Sparkles, Check, Unplug, ChevronDown, ChevronUp, PlayCircle, ExternalLink, ClipboardPaste } from 'lucide-react';
 import { AiConnectGuide } from './AiConnectGuide';
+import { GeminiConnectGuide } from './GeminiConnectGuide';
 import { AI_CALLBACK_PATH, completeOpenRouterConnect, connectGemini, disconnectAi, disconnectGemini, getGeminiKey, getOpenRouterKey, startOpenRouterConnect } from '@/lib/aiAssist';
 
 // Llave de Gemini copiada en el portapapeles: las de antes empiezan por "AIza", las nuevas por "AQ."
@@ -26,6 +26,7 @@ export function AiAssistantSettings({ open = true, onToggle }: { /** @deprecated
   // celular ya dio permiso para leer lo copiado)
   const [waitingPaste, setWaitingPaste] = useState(false);
   const [showManual, setShowManual] = useState(false);
+  const [showGeminiGuide, setShowGeminiGuide] = useState(false);
   const saveGemini = async (raw = geminiKey) => {
     if (!raw.trim()) return false;
     setGeminiStatus('checking');
@@ -210,11 +211,11 @@ export function AiAssistantSettings({ open = true, onToggle }: { /** @deprecated
                       className={`w-full py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-xl t-sq t-mono t-up ${waitingPaste ? 'border border-glass-border text-text-primary hover:bg-white/5' : 'bg-accent/15 border border-accent text-accent hover:bg-accent/25'}`}>
                 <ExternalLink className="w-4 h-4" /> {waitingPaste ? tr('Abrir Google otra vez') : tr('Conectar Gemini gratis')}
               </button>
-              <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => speakText(STEPS.map((x, i) => `${i + 1}. ${x}`).join(' '), appSpeechLocale(), undefined, true)}
-                        className="flex items-center gap-1.5 text-[11px] font-semibold text-accent">
-                  <Volume2 className="w-3.5 h-3.5" /> {tr('Escuchar los pasos')}
-                </button>
+              <button type="button" onClick={() => setShowGeminiGuide(true)}
+                      className="w-full py-2.5 text-sm font-semibold flex items-center justify-center gap-2 border border-glass-border text-text-primary hover:bg-white/5 transition-colors rounded-xl t-sq t-mono t-up t-wide t-xs">
+                <PlayCircle className="w-4 h-4 text-accent" /> {tr('Ver el paso a paso con fotos')}
+              </button>
+              <div className="flex items-center justify-end gap-2">
                 <button type="button" onClick={() => setShowManual(v => !v)} className="text-[11px] text-text-muted underline">
                   {tr('Pegarla yo mismo')}
                 </button>
@@ -232,6 +233,7 @@ export function AiAssistantSettings({ open = true, onToggle }: { /** @deprecated
               )}
             </>
           )}
+          {showGeminiGuide && <GeminiConnectGuide onClose={() => setShowGeminiGuide(false)} onStart={goCreateKey} />}
           {geminiStatus === 'success' && <p className="text-[11px] text-emerald-400">{tr('Listo: Gemini quedó conectado.')}</p>}
           {geminiStatus === 'error' && <p className="text-[11px] text-red-400">{tr('No encontré una llave que funcione. En Google toca «Copiar clave» y vuelve a intentarlo.')}</p>}
           <p className="text-[10px] text-text-muted normal-case leading-relaxed">
