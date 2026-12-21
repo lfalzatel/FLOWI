@@ -564,6 +564,13 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 </span>
               </p>
             )}
+            {/* Leído sin IA: invitar a conectar Gemini (gratis, 3 toques) para leer los productos */}
+            {receiptStatus === 'done' && readOffline && aiStatus === 'idle' && (
+              <button type="button" onClick={() => { onClose(); router.push('/configuracion#ia'); }}
+                      className="w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5 border border-accent/50 text-accent bg-accent/10 hover:bg-accent/20 rounded-xl t-sq t-mono t-up">
+                ✨ {tr('Leer mejor: conectar Gemini gratis (3 toques)')}
+              </button>
+            )}
             {receiptStatus === 'done' && readKind === 'recibo' && receiptPhoto && (
               <label className="text-xs px-1 flex items-center gap-2 normal-case text-text-primary cursor-pointer" data-tour="voice-keep-photo">
                 <input type="checkbox" checked={keepPhoto} onChange={(e) => setKeepPhoto(e.target.checked)} className="accent-current w-4 h-4" />
