@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
 import { useData } from '@/components/DataProvider';
 import { useFriends } from '@/components/FriendsProvider';
+import { useHousehold } from '@/components/HouseholdProvider';
 import { addExpense, updateExpense, type Transaction } from '@/lib/firestore';
 import { paymentsToConfirm, remainingOf, withPaymentAccount, withoutPayment, type SharedInfo, type SharedPerson } from '@/lib/shared';
 import { SharedLink, createLink, linkId, mergePayments, payKey, updateLink } from '@/lib/sharedLinks';
@@ -59,6 +60,7 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
   const { user, profile } = useAuth();
   const { transactions, loadingTransactions } = useData();
   const { friends } = useFriends();
+  const { households } = useHousehold();
   const [links, setLinks] = useState<SharedLink[]>([]);
   // Gastos que te enviaron (lib/sentExpenses.ts): solo los pendientes dirigidos a ti
   const [received, setReceived] = useState<SentExpense[]>([]);
@@ -90,6 +92,24 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
     }, () => setLoaded(false));
   }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Aceptar: queda como gasto tuyo ("Pagó Luis"), debiéndole tu parte
+  const acceptLink = async (l: SharedLink) => {
+    if (!user) return;
+    const me = user.uid;
+    const person: SharedPerson = {
+      name: l.ownerName, amount: l.share, friendUid: l.owner, absorbed: l.absorbed || 0,
+      payments: (l.payments || []).filter(p => !(l.removed || []).includes(payKey(p)))
+        .map(p => ({ id: p.id, amount: p.amount, at: p.at, accountId: null, ...(p.by && p.by !== me ? { toConfirm: true } : {}) })),
+    };
+    person.settledAt = remainingOf(person) <= 0 ? new Date().toISOString() : null;
+    const res = await addExpense({
+      userId: user.uid, type: 'gasto', amount: l.share, category: l.category, description: l.description,
+      date: new Date(l.date), shared: { total: l.share, paidByMe: false, people: [person] }, sharedLinkId: l.id,
+      ...(l.household ? { householdId: l.household } : {}),
+    } as any);
+    await updateLink(l.id, { status: 'accepted', friendTxId: res.id });
+  };
+
   // ── Sincronización ──
   useEffect(() => {
     if (!user || !loaded || loadingTransactions) return;
@@ -114,12 +134,13 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
         mine.add(id);
         const l = byId.get(id);
         const desc = (t.description?.trim() || t.category).slice(0, 80);
+        const hh = t.householdId ? { household: t.householdId, total: s.total } : {};
         if (!l) {
           if (!friendIds.has(p.friendUid)) return; // ya no son amigos
           once(`c-${id}`, () => createLink({
             owner: me, friend: p.friendUid!, users: [me, p.friendUid!],
             ownerName: profile?.name || user.displayName || 'Tu amigo', friendName: p.name,
-            txId: t.id!, description: desc, category: t.category, date: iso(t.date), share: p.amount,
+            txId: t.id!, description: desc, category: t.category, date: iso(t.date), share: p.amount, ...hh,
           }));
           return;
         }
@@ -133,7 +154,7 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
             await createLink({
               owner: me, friend: p.friendUid!, users: [me, p.friendUid!],
               ownerName: profile?.name || user.displayName || 'Tu amigo', friendName: p.name,
-              txId: t.id!, description: desc, category: t.category, date: iso(t.date), share: p.amount,
+              txId: t.id!, description: desc, category: t.category, date: iso(t.date), share: p.amount, ...hh,
             });
           });
           return;
@@ -144,6 +165,8 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
         if (l.category !== t.category) patch.category = t.category;
         if (l.date !== iso(t.date)) patch.date = iso(t.date);
         if (l.share !== p.amount) patch.share = p.amount;
+        if ((l.household || null) !== (t.householdId || null)) patch.household = t.householdId || null;
+        if (t.householdId && l.total !== s.total) patch.total = s.total;
         if ((l.absorbed || 0) !== (p.absorbed || 0)) patch.absorbed = p.absorbed || 0;
         const m = mergePayments(p.payments, l.payments, l.removed, me);
         if (m.toLink.length) patch.payments = [...(l.payments || []), ...m.toLink];
@@ -179,38 +202,36 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
       np.settledAt = remainingOf(np) <= 0 ? (p.settledAt || new Date().toISOString()) : null;
       const changed = m.changedLocal || p.amount !== l.share || (p.absorbed || 0) !== (l.absorbed || 0)
         || !!p.settledAt !== !!np.settledAt || t.amount !== l.share || t.category !== l.category
-        || (t.description || '') !== l.description || iso(t.date) !== l.date;
+        || (t.description || '') !== l.description || iso(t.date) !== l.date
+        || (t.householdId || null) !== (l.household || null);
       if (changed) {
         const shared: SharedInfo = { total: l.share, paidByMe: false, people: [np] };
-        once(`fl-${t.id}-${JSON.stringify(np).length}-${l.share}`, () => updateExpense(t.id!, {
+        once(`fl-${t.id}-${JSON.stringify(np).length}-${l.share}-${l.household || ''}`, () => updateExpense(t.id!, {
           amount: l.share, category: l.category, description: l.description, date: new Date(l.date), shared,
+          householdId: l.household || null,
         }));
       }
     }
-  }, [links, transactions, loaded, loadingTransactions, friends, user, profile?.name]);
+
+    // 3) Gastos del hogar: le entran solos a cada miembro, sin aceptarlos (si quien pagó también es del hogar)
+    for (const l of links) {
+      if (l.friend !== me || l.status !== 'pending' || !l.household) continue;
+      const h = households.find(x => x.id === l.household);
+      if (!h || !h.members.includes(me) || !h.members.includes(l.owner)) continue;
+      once(`hh-${l.id}`, () => acceptLink(l));
+    }
+  }, [links, transactions, loaded, loadingTransactions, friends, households, user, profile?.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<Ctx>(() => {
     const me = user?.uid || '';
     return {
       links,
-      incoming: links.filter(l => l.friend === me && l.status === 'pending'),
+      // Los del hogar entran solos: no se piden aceptar
+      incoming: links.filter(l => l.friend === me && l.status === 'pending' && !(l.household && households.some(h => h.id === l.household))),
       deletedForMe: links.filter(l => l.friend === me && l.status === 'deleted' && !!l.friendTxId
         && transactions.some(t => t.id === l.friendTxId)),
       linkFor: (txId, friendUid) => links.find(l => l.id === linkId(txId, friendUid)),
-      accept: async (l) => {
-        if (!user) return;
-        const person: SharedPerson = {
-          name: l.ownerName, amount: l.share, friendUid: l.owner, absorbed: l.absorbed || 0,
-          payments: (l.payments || []).filter(p => !(l.removed || []).includes(payKey(p)))
-            .map(p => ({ id: p.id, amount: p.amount, at: p.at, accountId: null, ...(p.by && p.by !== me ? { toConfirm: true } : {}) })),
-        };
-        person.settledAt = remainingOf(person) <= 0 ? new Date().toISOString() : null;
-        const res = await addExpense({
-          userId: user.uid, type: 'gasto', amount: l.share, category: l.category, description: l.description,
-          date: new Date(l.date), shared: { total: l.share, paidByMe: false, people: [person] }, sharedLinkId: l.id,
-        } as any);
-        await updateLink(l.id, { status: 'accepted', friendTxId: res.id });
-      },
+      accept: acceptLink,
       reject: (l) => updateLink(l.id, { status: 'rejected' }),
       received,
       // Queda como gasto tuyo, con los productos y en tu cuenta principal (lo puedes editar después)
@@ -236,7 +257,7 @@ export function SharedLinksProvider({ children }: { children: ReactNode }) {
         await updateExpense(c.tx.id!, { shared: withoutPayment(s, c.index, c.paymentIdx) });
       },
     };
-  }, [links, transactions, user, received]);
+  }, [links, transactions, user, received, households]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <SharedLinksCtx.Provider value={value}>{children}</SharedLinksCtx.Provider>;
 }

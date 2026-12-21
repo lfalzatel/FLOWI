@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -47,6 +47,10 @@ import { buildTxData, saveTransaction } from './expense/saveTransaction';
 import { AmountField } from './expense/AmountField';
 import { ItemsSection } from './expense/ItemsSection';
 import { ShareSection } from './expense/ShareSection';
+import { HouseholdSection } from './expense/HouseholdSection';
+import { useHousehold } from '@/components/HouseholdProvider';
+import { householdShares } from '@/lib/households';
+import { remainingOf, type SharedInfo } from '@/lib/shared';
 import { editValues, toTimeString } from './expense/editValues';
 import { ForeignAmountBox, type ForeignDraft } from './expense/ForeignAmountBox';
 import { ReceiptPhotoField, type PhotoDraft } from './expense/ReceiptPhotoField';
@@ -64,11 +68,12 @@ interface AddExpenseModalProps {
   initialBusiness?: boolean; // abrir ya marcado como del negocio (desde Mi negocio)
   bizId?: string;            // de cuál negocio (si la persona tiene varios; lib/businesses.ts)
   initialShared?: boolean;   // abrir ya con "Gasto compartido" (desde Cuentas compartidas)
+  initialHousehold?: boolean; // abrir ya marcado "Del hogar" (desde la página Hogar)
   initialValues?: { amount?: number; description?: string; category?: string; date?: string }; // p. ej. desde un enlace compartido
 }
 
 
-export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTarget, initialType = 'gasto', initialVoiceParsed, initialBusiness = false, bizId, initialShared = false, initialValues, restoreDraft = null }: AddExpenseModalProps) {
+export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTarget, initialType = 'gasto', initialVoiceParsed, initialBusiness = false, bizId, initialShared = false, initialHousehold = false, initialValues, restoreDraft = null }: AddExpenseModalProps) {
   // Desde un informe puede llegar una parte de un recibo (expandByItems): se edita el gasto completo
   const { transactions: allTx } = useData();
   const transactionToEdit = editTarget?._partOf ? allTx.find(t => t.id === editTarget._partOf) || editTarget : editTarget;
@@ -90,6 +95,8 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
   const [saleCosts, setSaleCosts] = useState<SaleCostDraft[]>([]);
   // Gasto compartido (null = no se compartió)
   const [shared, setShared] = useState<SharedDraft | null>(initialShared ? emptySharedDraft() : null);
+  // Gasto del hogar: se reparte solo entre los miembros (en lugar del compartido a mano)
+  const [inHousehold, setInHousehold] = useState(initialHousehold);
   const [merchant, setMerchant] = useState(restoreDraft?.merchant || '');
   const [sendOpen, setSendOpen] = useState(false); // "Enviar a un amigo": el gasto es de otra persona
   const { push: pushInApp } = useInAppNotifications();
@@ -254,6 +261,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     setType(v.type); setAmount(v.amount); setDescription(v.description); setCategory(v.category); setMerchant(v.merchant);
     setItems(v.items); setSaleCosts(v.saleCosts); setShared(v.shared); setAutoSum(v.autoSum); setPaymentMethod(v.paymentMethod);
     setIsFixed(v.isFixed); setIsBusiness(v.isBusiness); setDate(v.date); setTime(v.time); setForeign(v.foreign); setPhoto(v.photo);
+    setInHousehold(!!transactionToEdit.householdId);
     // Cómo estaba al abrirlo (para saber si se cambió algo y guardar borrador)
     editBase.current = JSON.stringify(v.base);
     // Cambios que se estaban haciendo antes de una recarga
@@ -328,11 +336,30 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
     : null;
   // Tus amigos de FLOWI primero; luego las personas con las que ya compartiste
   const { friends } = useFriends();
-  const { peopleNames, sharedInfo, sharedMine } = useSharedSplit({ type, shared, amountNum, cents, currency, transactions, friends });
+  const manualSplit = useSharedSplit({ type, shared, amountNum, cents, currency, transactions, friends });
+  const { peopleNames } = manualSplit;
+  // Hogar: lo de cada miembro según el reparto del hogar (conserva los abonos que ya tenía al editar)
+  const { household } = useHousehold();
+  const canHousehold = !!household && household.members.length > 1 && type === 'gasto' && !friendCopy && !!user && !user.isAnonymous;
+  const hhOn = canHousehold && inHousehold;
+  const hhInfo = useMemo((): SharedInfo | null => {
+    if (!hhOn || !household || !user || !(amountNum > 0)) return null;
+    const prev = transactionToEdit?.shared?.paidByMe ? transactionToEdit.shared.people : [];
+    const people = householdShares(household, user.uid, amountNum, cents).map(s => {
+      const old = prev.find(p => p.friendUid === s.uid);
+      const p = { ...(old || {}), name: household.names[s.uid] || tr('Miembro'), amount: s.amount, friendUid: s.uid };
+      return { ...p, settledAt: old?.settledAt && remainingOf(p) <= 0 ? old.settledAt : null };
+    });
+    return { total: amountNum, paidByMe: true, people };
+  }, [hhOn, household, user, amountNum, cents, transactionToEdit]);
+  const sharedInfo = hhOn ? hhInfo : manualSplit.sharedInfo;
+  const sharedMine = hhOn
+    ? (hhInfo ? roundMoney(amountNum - hhInfo.people.reduce((acc, p) => acc + p.amount - (p.absorbed || 0), 0), currency) : amountNum)
+    : manualSplit.sharedMine;
 
   const resetForNext = () => {
     setAmount(''); setDescription(''); setCategory(''); setMerchant(''); setItems(undefined); setAutoSum(false);
-    setShared(null); setSuggestedCat(null); setIsFixed(false); setIsBusiness(initialBusiness); setForeign(null); setPhoto(null);
+    setShared(null); setInHousehold(false); setSuggestedCat(null); setIsFixed(false); setIsBusiness(initialBusiness); setForeign(null); setPhoto(null);
     autoCategory.current = '';
     noCategoryOk.current = false;
     setSaleCosts([]);
@@ -365,7 +392,7 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
         userId: user.uid, type, amount: sharedInfo ? sharedMine : amountNum, description, category, merchant, paymentMethod,
         date, time, isFixed, isBusiness, bizId, transactionToEdit, sharedInfo,
         countBeforeId: beforeBase && countBefore && targetAccount?.id ? targetAccount.id : undefined,
-        original: foreignOriginal, photoId,
+        original: foreignOriginal, photoId, householdId: hhOn && household ? household.id : null,
       });
 
       recordUsage(usageBucket, finalCategory);
@@ -486,7 +513,11 @@ export function AddExpenseModal({ onClose, onSuccess, transactionToEdit: editTar
                             changeItems={changeItems} setDraftNext={setDraftNext} mixed={mixed} split={split} setSplit={setSplit}
                             category={category} typedCategories={typedCategories} recentCategories={recentCategories} transactions={transactions} />
             )}
-            {type === 'gasto' && (
+            {canHousehold && household && (
+              <HouseholdSection household={household} on={inHousehold} info={hhInfo} mine={sharedMine} fmt={fmt}
+                                setOn={(v) => { setInHousehold(v); if (v) setShared(null); }} />
+            )}
+            {type === 'gasto' && !hhOn && (
               <ShareSection shared={shared} setShared={setShared} amountNum={amountNum} peopleNames={peopleNames} friends={friends}
                             linkFor={linkFor} editId={transactionToEdit?.id} fmt={fmt} cents={cents}
                             canSend={!transactionToEdit && !!user && !user.isAnonymous} onSend={() => setSendOpen(true)} />

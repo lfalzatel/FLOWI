@@ -29,6 +29,7 @@ export interface Transaction {
   photoId?: string | null;  // foto de la factura en fl_receipt_photos (lib/receiptPhoto.ts)
   original?: import('./fx').OriginalAmount | null; // pagado en otra moneda (100 USD); amount sigue en la moneda de la persona
   sharedLinkId?: string | null; // te lo compartió un amigo de FLOWI (fl_shared_links)
+  householdId?: string | null;  // gasto del hogar (lib/households.ts): se reparte solo entre los miembros
   saleId?: string;           // Mi negocio: une una venta (ingreso) con sus costos (gastos: producto, envío…)
   bizId?: string;            // Mi negocio: de cuál negocio es (si falta, del primero; lib/businesses.ts)
   delivery?: import('./bizDelivery').Delivery | null; // Mi negocio: entrega al cliente (lib/bizDelivery.ts)

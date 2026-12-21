@@ -401,6 +401,18 @@ exports.avisarSolicitudAmistad = onDocumentCreated({ document: 'fl_friend_reques
   }));
 });
 
+// Te invitaron a un hogar (lib/households.ts)
+exports.avisarInvitacionHogar = onDocumentCreated({ document: 'fl_household_invites/{id}', region: 'us-central1' }, async (event) => {
+  const r = event.data?.data();
+  if (!r || r.status !== 'pending' || !r.to) return;
+  await pushTo(r.to, (lang) => ({
+    title: msg(lang, '🏠 {a} te invitó a su hogar', { a: firstName(r.fromName, lang) }),
+    body: msg(lang, '«{a}»: compartan los gastos de la casa en FLOWI.', { a: String(r.householdName || '').slice(0, 40) }),
+    url: '/servicios/hogar',
+    tag: `hogar-${event.params.id}`,
+  }));
+});
+
 // Aceptaron tu solicitud
 exports.avisarAmistadAceptada = onDocumentUpdated({ document: 'fl_friend_requests/{id}', region: 'us-central1' }, async (event) => {
   const before = event.data?.before.data();
@@ -418,6 +430,19 @@ exports.avisarAmistadAceptada = onDocumentUpdated({ document: 'fl_friend_request
 exports.avisarGastoCompartido = onDocumentCreated({ document: 'fl_shared_links/{id}', region: 'us-central1' }, async (event) => {
   const l = event.data?.data();
   if (!l || l.status !== 'pending' || !l.friend) return;
+  // Gasto del hogar (lib/households.ts): le entra solo, no tiene que aceptarlo
+  if (l.household) {
+    await pushTo(l.friend, (lang) => ({
+      title: msg(lang, '🏠 {a} anotó un gasto del hogar', { a: firstName(l.ownerName, lang) }),
+      body: msg(lang, '{a}: te toca ${b}.', {
+        a: String(l.description || msg(lang, 'Un gasto')).slice(0, 60),
+        b: Math.round(Number(l.share || 0)).toLocaleString(msgLocale(lang)),
+      }),
+      url: '/servicios/hogar',
+      tag: `hogar-gasto-${event.params.id}`,
+    }));
+    return;
+  }
   await pushTo(l.friend, (lang) => ({
     title: msg(lang, '👥 {a} compartió un gasto contigo', { a: firstName(l.ownerName, lang) }),
     body: msg(lang, '{a}: te toca ${b}. Acéptalo en FLOWI.', {
@@ -501,6 +526,7 @@ exports.avisarCambioCompartido = onDocumentUpdated({ document: 'fl_shared_links/
   const after = event.data?.after.data();
   if (!before || !after) return;
   if (before.status === 'pending' && after.status === 'accepted') {
+    if (after.household) return; // los del hogar se aceptan solos: no hace falta avisar
     await pushTo(after.owner, (lang) => ({
       title: msg(lang, '🤝 {a} aceptó el gasto compartido', { a: firstName(after.friendName, lang) }),
       body: msg(lang, '{a} ya está en su FLOWI.', { a: String(after.description || '').slice(0, 60) }),
@@ -705,6 +731,23 @@ exports.eliminarMiCuenta = onCall({ region: 'us-central1', timeoutSeconds: 300 }
     reqs.docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
     removed += reqs.size;
+  }
+
+  // Hogar: sale de los hogares (si queda vacío, se borra) y se borran sus invitaciones
+  const homes = await db.collection('fl_households').where('members', 'array-contains', uid).get();
+  for (const h of homes.docs) {
+    const members = (h.get('members') || []).filter((m) => m !== uid);
+    if (!members.length) await h.ref.delete();
+    else await h.ref.update({ members, split: null, ...(h.get('owner') === uid ? { owner: members[0] } : {}) });
+    removed += 1;
+  }
+  for (;;) {
+    const inv = await db.collection('fl_household_invites').where('users', 'array-contains', uid).limit(400).get();
+    if (inv.empty) break;
+    const batch = db.batch();
+    inv.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    removed += inv.size;
   }
 
   await userRef.delete();

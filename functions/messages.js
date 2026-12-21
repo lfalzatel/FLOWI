@@ -59,6 +59,10 @@ const EN = {
   'Volviste al plan gratis: tus datos siguen ahí. Toca para renovar cuando quieras.': 'You are back on the free plan: your data is still there. Tap to renew whenever you want.',
   '🏆 ¡Quedaste #{a} en el ranking del mes!': '🏆 You placed #{a} in this month’s ranking!',
   'Por tu uso constante ganaste una semana de Premium.': 'For your steady use you won a week of Premium.',
+  '🏠 {a} anotó un gasto del hogar': '🏠 {a} added a household expense',
+  '{a}: te toca ${b}.': '{a}: your share is ${b}.',
+  '🏠 {a} te invitó a su hogar': '🏠 {a} invited you to their household',
+  '«{a}»: compartan los gastos de la casa en FLOWI.': '“{a}”: share household expenses in FLOWI.',
 };
 
 // Portugués de Portugal (pt-PT): trato de "tu", vocabulario de Portugal (igual que lib/i18n-pt.ts)
@@ -121,6 +125,10 @@ const PT = {
   'Volviste al plan gratis: tus datos siguen ahí. Toca para renovar cuando quieras.': 'Voltaste ao plano grátis: os teus dados continuam lá. Toca para renovar quando quiseres.',
   '🏆 ¡Quedaste #{a} en el ranking del mes!': '🏆 Ficaste em #{a} no ranking do mês!',
   'Por tu uso constante ganaste una semana de Premium.': 'Pelo teu uso constante ganhaste uma semana de Premium.',
+  '🏠 {a} anotó un gasto del hogar': '🏠 {a} registou uma despesa do lar',
+  '{a}: te toca ${b}.': '{a}: a sua parte é ${b}.',
+  '🏠 {a} te invitó a su hogar': '🏠 {a} convidou-o para o lar',
+  '«{a}»: compartan los gastos de la casa en FLOWI.': '“{a}”: partilhem as despesas da casa no FLOWI.',
 };
 
 // Español de España (es-ES): solo las frases que cambian frente al español de Colombia (igual que lib/i18n-es-es.ts)

@@ -422,7 +422,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.share is number && request.resource.data.share >= 0
         && request.resource.data.keys().hasOnly(['owner', 'friend', 'users', 'ownerName', 'friendName', 'txId', 'friendTxId',
-             'description', 'category', 'date', 'share', 'status', 'payments', 'removed', 'absorbed', 'createdAt', 'updatedAt'])
+             'description', 'category', 'date', 'share', 'status', 'payments', 'removed', 'absorbed', 'createdAt', 'updatedAt',
+             'household', 'total'])
         && get(/databases/$(database)/documents/fl_expenses/$(request.resource.data.txId)).data.userId == request.auth.uid
         && friendsAccepted(request.auth.uid, request.resource.data.friend);
       allow update: if signedIn()
@@ -431,7 +432,7 @@ service cloud.firestore {
           // Quien pagó: los datos del gasto, los abonos y lo que asumió; o marcarlo como borrado
           (resource.data.owner == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['description', 'category', 'date', 'share', 'status', 'payments', 'removed', 'absorbed', 'updatedAt'])
+                 .hasOnly(['description', 'category', 'date', 'share', 'status', 'payments', 'removed', 'absorbed', 'updatedAt', 'household', 'total'])
             && (request.resource.data.status == resource.data.status || request.resource.data.status == 'deleted'))
           // El amigo: aceptarlo o rechazarlo, sus abonos y el gasto que se creó en su app
           || (resource.data.friend == request.auth.uid
@@ -441,6 +442,75 @@ service cloud.firestore {
                 || (resource.data.status == 'accepted' && request.resource.data.status == 'rejected')))
         );
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    // ── Hogar (lib/households.ts): 2 a 6 amigos comparten los gastos de la casa ──
+    // Lo ven sus miembros (y a quien invitaron, para poder entrar). Cada miembro cambia el nombre y el reparto,
+    // sale cuando quiera, y quien lo creó puede sacar a alguien. Para entrar hace falta una invitación pendiente.
+    function validHouseholdName(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.names is map
+        && d.members is list && d.members.size() >= 1 && d.members.size() <= 6
+        && (d.split == null || d.split is map);
+    }
+    function householdInvite(hid) {
+      return /databases/$(database)/documents/fl_household_invites/$(hid + '_' + request.auth.uid);
+    }
+    match /fl_households/{id} {
+      allow read: if signedIn() && (request.auth.uid in resource.data.members
+        || (exists(householdInvite(id)) && get(householdInvite(id)).data.status == 'pending'));
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.split == null
+        && validHouseholdName(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'members', 'names', 'split', 'createdAt', 'updatedAt']);
+      allow update: if signedIn()
+        && validHouseholdName(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'members', 'names', 'split', 'createdAt', 'updatedAt'])
+        && (
+          // Un miembro: el nombre del hogar y el reparto
+          (request.auth.uid in resource.data.members
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'split', 'updatedAt']))
+          // Un miembro sale (o quien lo creó saca a alguien): queda uno menos, el resto igual
+          || (request.auth.uid in resource.data.members
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'split', 'owner', 'updatedAt'])
+            && request.resource.data.members.size() == resource.data.members.size() - 1
+            && resource.data.members.hasAll(request.resource.data.members)
+            && (!(request.auth.uid in request.resource.data.members) || resource.data.owner == request.auth.uid)
+            && request.resource.data.owner in request.resource.data.members
+            && (request.resource.data.owner == resource.data.owner || resource.data.owner == request.auth.uid)
+            && request.resource.data.split == null)
+          // Un invitado entra: se agrega al final con su nombre y el reparto vuelve a partes iguales
+          || (!(request.auth.uid in resource.data.members)
+            && exists(householdInvite(id)) && get(householdInvite(id)).data.status == 'pending'
+            && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'split', 'updatedAt'])
+            && request.resource.data.split == null)
+        );
+      allow delete: if signedIn() && resource.data.members == [request.auth.uid];
+    }
+
+    // Invitación a un hogar: la envía un miembro a un amigo aceptado; solo el invitado la acepta o rechaza
+    match /fl_household_invites/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.users == [request.auth.uid, request.resource.data.to]
+        && request.resource.data.status == 'pending'
+        && id == request.resource.data.household + '_' + request.resource.data.to
+        && request.resource.data.keys().hasOnly(['household', 'householdName', 'from', 'fromName', 'to', 'users', 'status', 'createdAt'])
+        && request.auth.uid in get(/databases/$(database)/documents/fl_households/$(request.resource.data.household)).data.members
+        && !(request.resource.data.to in get(/databases/$(database)/documents/fl_households/$(request.resource.data.household)).data.members)
+        && get(/databases/$(database)/documents/fl_households/$(request.resource.data.household)).data.members.size() < 6
+        && friendsAccepted(request.auth.uid, request.resource.data.to);
+      allow update: if signedIn()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
     }
 
     // ── Gastos enviados a un amigo (lib/sentExpenses.ts): son 100 % de quien los recibe ──
