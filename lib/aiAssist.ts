@@ -91,7 +91,7 @@ async function getGeminiModels(key: string): Promise<string[]> {
 /** Guarda la llave de Gemini si funciona (la prueba consultando los modelos) */
 export async function connectGemini(raw: string): Promise<boolean> {
   const key = raw.trim();
-  if (!/^[\w-]{20,}$/.test(key)) return false;
+  if (!/^[\w.-]{20,}$/.test(key)) return false; // "AIza…" o las nuevas "AQ.…"
   const models = await listGeminiModels(key).catch(() => null);
   if (!models?.length) return false;
   storageSet(GEMINI_KEY, key);
