@@ -7,7 +7,15 @@ export interface ReceiptText {
   date?: string;   // AAAA-MM-DD tal como está impresa (quien la usa revisa que sea reciente)
   time?: string;   // como está impresa ("10:37 p.m.")
   merchant?: string;
+  description?: string; // el concepto de un comprobante del banco ("Cargo por impuesto 4x1.000")
 }
+
+const MONTHS: Record<string, number> = {
+  ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12,
+};
+const MONTH_WORD = /\b(\d{1,2})\s*(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\.?\s*(?:de\s+|del\s+)?(\d{4})\b/i;
+// Fechas y horas: se quitan antes de buscar valores (si no, "2026" o "09:31" parecen plata)
+const DATE_OR_TIME = new RegExp(`${MONTH_WORD.source}|\\b\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{1,4}\\b|\\b\\d{1,2}:\\d{2}(?::\\d{2})?`, 'gi');
 
 // "45.900" → 45900 · "10,450.00" → 10450 · "$ 382.939,00" → 382939 · "4,450" → 4450 · "1.250.000" → 1250000
 export function parseAmountText(raw: string): number | undefined {
@@ -18,15 +26,16 @@ export function parseAmountText(raw: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-// Números con forma de valor: con separador de miles (45.900, 1,250,000) o de 4 a 7 cifras seguidas
-const AMOUNT = /\$?\s?(?:\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:[.,]\d{2})?(?!\d)/g;
+// Números con forma de valor: con separador de miles (45.900, 1,250,000), de 4 a 7 cifras seguidas, o
+// con signo de pesos aunque sean pequeños ("$-58,00" de un cobro del banco)
+const AMOUNT = /\$\s?-?\s?\d{1,3}(?:[.,]\d{2})?(?![\d.,])|-?\$?\s?(?:\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:[.,]\d{2})?(?!\d)/g;
 const amountsIn = (line: string) =>
-  (line.match(AMOUNT) || []).map(parseAmountText).filter((n): n is number => !!n && n < 100_000_000);
+  (line.replace(DATE_OR_TIME, ' ').match(AMOUNT) || []).map(parseAmountText).filter((n): n is number => !!n && n < 100_000_000);
 
 // Renglones que no son el valor de la compra
 const NOT_PRICE = /\bnit\b|tel[eé]?f?|\bcel\b|factura|resoluci|autoriz|cufe|\bcaja\b|cajero|\bc\.?c\b|documento|tarjeta|aprobaci|\bref\b|consecutivo|terminal/i;
 const NOT_TOTAL = /sub\s*-?\s*total|total\s*(?:de\s*)?(?:items?|art[ií]culos?|unidades|unid|iva|impuestos?|descuentos?|ahorro|productos)|efectivo|cambio|vueltas|recibido|propina\s*sugerida/i;
-const TOTAL = /total|a\s*pagar|neto/i;
+const TOTAL = /total|a\s*pagar|neto|^valor\b|valor\s+(?:de\s+la\s+)?(?:operaci|transacci|compra|pagado|del\s+pago)/i;
 
 export function parseReceiptText(text: string): ReceiptText {
   const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -47,8 +56,13 @@ export function parseReceiptText(text: string): ReceiptText {
     if (all.length) out.total = Math.max(...all);
   }
 
-  // Fecha: 15/12/2026, 15-12-26, 2026-12-15 (en Colombia el día va primero)
+  // Fecha: 15/12/2026, 15-12-26, 2026-12-15 (en Colombia el día va primero), «20 diciembre 2026»
   for (const l of lines) {
+    const w = l.match(MONTH_WORD);
+    if (w && Number(w[1]) >= 1 && Number(w[1]) <= 31) {
+      out.date = `${w[3]}-${String(MONTHS[w[2].toLowerCase()]).padStart(2, '0')}-${String(Number(w[1])).padStart(2, '0')}`;
+      break;
+    }
     const iso = l.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
     const dmy = l.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
     let y = 0, m = 0, d = 0;
@@ -69,13 +83,23 @@ export function parseReceiptText(text: string): ReceiptText {
     if (t && Number(t[1]) <= 23) { out.time = `${t[1]}:${t[2]}${t[3] ? ` ${t[3].toLowerCase()}.m.` : ''}`; break; }
   }
 
-  // Comercio: el primer renglón de arriba con letras (no NIT, dirección ni teléfono)
-  for (const l of lines.slice(0, 5)) {
+  // Comprobantes del banco: «Concepto» o «Comercio» y el dato en el renglón de abajo
+  lines.forEach((l, i) => {
+    const next = lines[i + 1];
+    if (!next || out.description) return;
+    if (/^(concepto|descripci[oó]n|detalle|motivo)\s*:?$/i.test(l)) out.description = next.slice(0, 60);
+    if (/^(comercio|establecimiento|destino|para|beneficiario)\s*:?$/i.test(l) && !out.merchant) out.merchant = next.slice(0, 40);
+  });
+
+  // Comercio: el primer renglón de arriba con letras (no NIT, dirección, teléfono ni títulos como «Detalle del movimiento»)
+  for (const l of out.merchant ? [] : lines.slice(0, 5)) {
+    if (/detalle|movimiento|comprobante|transacci|constancia|^recibo|concepto|fecha|hora|valor/i.test(l)) continue;
     const letters = (l.match(/[a-záéíóúñ]/gi) || []).length;
     if (letters >= 4 && letters / l.length > 0.6 && !NOT_PRICE.test(l) && !/\b(calle|cra|carrera|av|avenida|dir|kr|cl)\b/i.test(l)) {
       out.merchant = l.replace(/[^a-záéíóúüñ\d &.'-]/gi, '').trim().slice(0, 40);
       break;
     }
   }
+  if (out.merchant && out.merchant === out.description) delete out.merchant; // el concepto no es un comercio
   return out;
 }

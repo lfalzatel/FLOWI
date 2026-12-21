@@ -60,4 +60,22 @@ check('fecha año-mes-día', iso.date === '2026-11-30' && iso.total === 89900);
 const nada = parseReceiptText('foto borrosa sin numeros');
 check('sin valores no inventa total', nada.total === undefined);
 
+// Comprobante de la app del BBVA (cobro del 4x1.000)
+const bbva = parseReceiptText(`BBVA
+DETALLE DEL MOVIMIENTO
+Concepto
+Cargo por impuesto 4x1.000
+Fecha de la operación
+20 diciembre 2026
+Hora
+09:31 p.m.
+VALOR
+Valor de la operación
+$-58,00`);
+check('comprobante del banco: valor pequeño con $ y centavos', bbva.total === 58);
+check('fecha con el mes en letras', bbva.date === '2026-12-20');
+check('hora del comprobante', bbva.time === '09:31 p.m.');
+check('concepto como descripción', bbva.description === 'Cargo por impuesto 4x1.000');
+check('el año no se toma como valor', parseReceiptText('Fecha 3 de nov de 2026\nTotal $ 12.500').total === 12500);
+
 if (fails) { console.log(`\n${fails} prueba(s) fallaron`); process.exit(1); }

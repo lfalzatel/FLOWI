@@ -160,12 +160,12 @@ export function VoiceTxCard({ res, update, hl, onFocusField, onPickCategory, mat
               </div>
             </div>
           );
-        })() : res.date ? (
-          // Hoy: también se puede cambiar la fecha (antes solo la hora, y el campo cortaba "p. m.")
+        })() : (
+          // Hoy (o sin fecha leída, que se guarda hoy): siempre se ve y se puede cambiar la fecha y la hora
           <div className={`space-y-0.5 normal-case ${hl('date')}`}>
             <span className="text-[9px] font-bold text-text-muted uppercase block">{tr('Fecha y hora')}</span>
             <div className="flex items-center gap-2">
-              <DateInput autoComplete="off" value={res.date} max={new Date().toLocaleDateString('en-CA')}
+              <DateInput autoComplete="off" value={res.date || new Date().toLocaleDateString('en-CA')} max={new Date().toLocaleDateString('en-CA')}
                      onChange={(e) => { if (e.target.value) update('date', e.target.value); }}
                      aria-label={tr('Cambiar la fecha')}
                      className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
@@ -175,7 +175,7 @@ export function VoiceTxCard({ res, update, hl, onFocusField, onPickCategory, mat
                      className={`flex-1 min-w-0 px-2 py-1 text-xs bg-black/40 border border-white/20 text-text-primary rounded-lg t-sq`} />
             </div>
           </div>
-        ) : null}
+        )}
         {res.type === 'gasto' && res.items?.length ? (
           <div className="space-y-2">
             <ReceiptItemsList items={res.items} total={res.amount}
