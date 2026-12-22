@@ -78,4 +78,27 @@ check('hora del comprobante', bbva.time === '09:31 p.m.');
 check('concepto como descripción', bbva.description === 'Cargo por impuesto 4x1.000');
 check('el año no se toma como valor', parseReceiptText('Fecha 3 de nov de 2026\nTotal $ 12.500').total === 12500);
 
+// Comprobantes de Nequi: dice "¿Cuánto?" y la referencia y el celular parecen plata
+const nequiText = (cuanto, cel, ref) => `Comprobante de pago
+Envío Realizado
+Para
+Tienda 10
+${cuanto}
+$ 40.000,00
+Número Nequi
+${cel}
+Fecha
+22 de diciembre de 2026 a las 01:21 a. m.
+Referencia
+${ref}`;
+const nequi = parseReceiptText(nequiText('¿Cuánto?', '300 379 0999', 'M00076619'));
+check('Nequi: el valor de «¿Cuánto?»', nequi.total === 40000);
+check('Nequi: para quién y fecha', nequi.merchant === 'Tienda 10' && nequi.date === '2026-12-22');
+check('Nequi: celular con puntos y ¿ mal leído', parseReceiptText(nequiText('éCuanto?', '300.379.0999', '> M00076619')).total === 40000);
+check('Nequi: aunque no se lea «¿Cuánto?», ni celular ni referencia', parseReceiptText(nequiText('xx', '300.379.0999', 'M00076619')).total === 40000);
+check('referencia solo con números', parseReceiptText('pan 2.500\nReferencia\n876619').total === 2500);
+check('«¿Cuánto?» y el valor en el mismo renglón', parseReceiptText('¿Cuánto? $ 15.000,00\nReferencia M9876543').total === 15000);
+check('$ leído como S y COP pegado', parseReceiptText('Total S45.900').total === 45900 && parseReceiptText('Total COP45900').total === 45900);
+check('dos columnas no parecen un celular', parseReceiptText('leche 325.000 4500').total === 325000);
+
 if (fails) { console.log(`\n${fails} prueba(s) fallaron`); process.exit(1); }

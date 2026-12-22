@@ -6,7 +6,7 @@ import { updateUserProfile, type Transaction } from '@/lib/firestore';
 import { auth, db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { dayKeyNow, isPremium, receiptsDailyLimit, receiptsUsed, showLimit } from '@/lib/plans';
-import { readReceiptWithAi } from '@/lib/aiAssist';
+import { readReceiptWithAi, type AiWhy } from '@/lib/aiAssist';
 import { normalizeText } from '@/lib/categories';
 import { VoiceDraft, clearDraft, clearReceiptPhotos, saveDraft, saveReceiptPhotos } from '@/lib/drafts';
 import type { ParsedVoiceItem } from '@/lib/voiceParser';
@@ -14,6 +14,22 @@ import { currentLocale, tr } from '@/lib/i18n';
 import { compressReceiptPhoto } from '@/lib/receiptPhoto';
 
 type Auth = ReturnType<typeof useAuth>;
+
+// Por qué no leyó la IA: sin conectar (why vacío) o conectada pero falló, y la razón
+export function aiWhyText(why: AiWhy | null): string {
+  if (!why) return tr('Gemini no está conectado en este celular.');
+  const ia = { ia: why.ia };
+  switch (why.kind) {
+    case 'quota': return tr('{ia} está conectado, pero llegó al límite gratis por ahora. Prueba más tarde.', ia);
+    case 'bad-key': return tr('{ia} no aceptó tu llave: vuelve a conectarlo.', ia);
+    case 'busy': return tr('{ia} está conectado, pero está ocupado ahora. Prueba en un minuto.', ia);
+    case 'timeout': return tr('{ia} está conectado, pero se demoró demasiado.', ia);
+    case 'network': return tr('{ia} está conectado, pero falló la conexión a internet.', ia);
+    case 'unreadable': return tr('{ia} está conectado, pero no entendió la foto.', ia);
+    case 'no-model': return tr('{ia} está conectado, pero ahora no tiene un modelo gratis que lea fotos.', ia);
+    default: return tr('{ia} está conectado, pero no pudo leer la foto.', ia);
+  }
+}
 
 // Gasto por foto del recibo (o pantallazo de movimientos del banco) leído con la IA gratuita:
 // límite de recibos del día, "Otra foto" gratis, borrador por si la app se recarga y avisos de error.
@@ -38,6 +54,7 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
   const [receiptsLeft, setReceiptsLeft] = useState<number | null>(null);
   // Leído con el lector del celular (sin IA): solo total, fecha y comercio
   const [readOffline, setReadOffline] = useState(false);
+  const [aiWhy, setAiWhy] = useState<AiWhy | null>(null); // por qué no leyó la IA; null = no hay ninguna conectada
   // Foto del recibo achicada para guardarla con el gasto (solo recibos, no pantallazos del banco)
   const [receiptPhoto, setReceiptPhoto] = useState<string | null>(null);
   const [keepPhoto, setKeepPhoto] = useState(true);
@@ -94,6 +111,7 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
       const kind = read.results.length > 1 || read.result.rawText === 'Movimientos del banco' ? 'movimientos' : 'recibo';
       setReadKind(kind);
       setReadOffline(!!read.offline);
+      setAiWhy(read.why || null);
       if (kind === 'recibo') setReceiptPhoto(await photoP);
       setParsedResults(items);
       setReceiptStatus('done');
@@ -107,7 +125,8 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
     }
     setReceiptStatus(read.reason === 'no-key' ? 'no-key' : 'error');
     setReceiptError(
-      read.reason === 'unreadable' ? tr('No pude leer el total en la foto. Prueba con más luz, el recibo derecho y completo en la imagen.')
+      read.why && (read.why.kind === 'quota' || read.why.kind === 'bad-key') ? aiWhyText(read.why)
+      : read.reason === 'unreadable' ? tr('No pude leer el total en la foto. Prueba con más luz, el recibo derecho y completo en la imagen.')
       : read.reason === 'no-model' ? tr('Ahora no hay un modelo gratuito que lea imágenes. Inténtalo más tarde.')
       : read.reason === 'timeout' ? tr('La IA gratuita está lenta ahora y no alcanzó a leerlo. Inténtalo otra vez en un momento, o díctalo.')
       : read.reason === 'busy' ? tr('La IA gratuita está ocupada en este momento. Inténtalo en un minuto, o díctalo.')
@@ -115,6 +134,6 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
     );
   };
 
-  return { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, readOffline, photoAsk, setPhotoAsk,
+  return { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, readOffline, aiWhy, photoAsk, setPhotoAsk,
            receiptInputRef, retakeNextRef, handleReceiptFile, receiptPhoto, keepPhoto, setKeepPhoto };
 }
