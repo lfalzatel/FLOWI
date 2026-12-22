@@ -60,11 +60,26 @@ export function disconnectGemini() {
 // ── Gemini (Google AI Studio) con la llave gratuita de la persona ─────────
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta';
 
+// Por qué no respondió la IA, para decírselo a la persona con sus palabras
+export type AiWhyKind = 'quota' | 'bad-key' | 'busy' | 'timeout' | 'network' | 'no-model' | 'unreadable' | 'failed';
+export interface AiWhy { ia: 'Gemini' | 'OpenRouter'; kind: AiWhyKind }
+class AiHttpError extends Error { constructor(public kind: AiWhyKind) { super(kind); } }
+
+async function failKind(res: Response): Promise<AiWhyKind> {
+  if (res.status === 429 || res.status === 402) return 'quota';
+  if (res.status >= 500) return 'busy';
+  if (res.status === 401 || res.status === 403) return 'bad-key';
+  // Gemini responde 400 (no 401) cuando la llave no sirve
+  if (res.status === 400 && /api[ _]key/i.test(await res.text().catch(() => ''))) return 'bad-key';
+  if (res.status === 404) return 'no-model';
+  return 'failed';
+}
+
 // Los modelos de Google cambian: se consultan y se eligen los "flash" (rápidos y con cupo gratis amplio):
 // primero los completos y estables más nuevos; los "lite" y los de prueba quedan de respaldo.
-async function listGeminiModels(key: string): Promise<string[] | null> {
+async function listGeminiModels(key: string): Promise<string[]> {
   const res = await fetch(`${GEMINI_API}/models?pageSize=1000`, { headers: { 'x-goog-api-key': key } });
-  if (!res.ok) return null;
+  if (!res.ok) throw new AiHttpError(await failKind(res));
   const { models } = await res.json();
   const ids: string[] = (models || [])
     .filter((m: any) => (m.supportedGenerationMethods || []).includes('generateContent'))
@@ -83,7 +98,7 @@ async function getGeminiModels(key: string): Promise<string[]> {
       if (Date.now() - at < MODELS_CACHE_MS && models?.length) return models;
     } catch {}
   }
-  const models = (await listGeminiModels(key)) || [];
+  const models = await listGeminiModels(key);
   if (models.length) storageSet(GEMINI_MODELS_CACHE, JSON.stringify({ at: Date.now(), models }));
   return models;
 }
@@ -312,18 +327,24 @@ interface AskArgs {
   accept?: (content: string) => boolean; // ¿la respuesta sirve? (por defecto: trae un JSON)
 }
 
-async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: false; reason: AiFail }> {
+async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: false; reason: AiFail; why?: AiWhy }> {
   const gKey = getGeminiKey();
   const oKey = getOpenRouterKey();
   if (!gKey && !oKey) return { ok: false, reason: 'no-key' };
   const vision = !!a.images?.length;
   const accept = a.accept || ((c: string) => !!extractJson(c));
   const deadline = Date.now() + a.timeoutMs;
-  const tries: { name: string; run: (signal: AbortSignal) => Promise<Response>; read: (data: any) => string; onGone?: () => void }[] = [];
+  const fails: AiWhy[] = [];
+  const caught = (ia: AiWhy['ia']) => (e: unknown) => {
+    fails.push({ ia, kind: e instanceof AiHttpError ? e.kind : 'network' });
+    return [] as string[];
+  };
+  const tries: { ia: AiWhy['ia']; name: string; run: (signal: AbortSignal) => Promise<Response>; read: (data: any) => string; onGone?: () => void }[] = [];
 
   if (gKey) {
-    for (const model of await getGeminiModels(gKey).catch(() => [] as string[])) {
+    for (const model of await getGeminiModels(gKey).catch(caught('Gemini'))) {
       tries.push({
+        ia: 'Gemini',
         name: model,
         run: signal => fetch(`${GEMINI_API}/models/${model}:generateContent`, {
           method: 'POST', signal,
@@ -343,9 +364,10 @@ async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: 
     }
   }
   if (oKey) {
-    const models = await (vision ? getFreeVisionModels(oKey) : getFreeModels(oKey)).catch(() => [] as string[]);
+    const models = await (vision ? getFreeVisionModels(oKey) : getFreeModels(oKey)).catch(caught('OpenRouter'));
     for (const model of models) {
       tries.push({
+        ia: 'OpenRouter',
         name: model,
         run: signal => fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST', signal,
@@ -365,12 +387,19 @@ async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: 
       });
     }
   }
-  if (!tries.length) return { ok: false, reason: 'no-model' };
+  // La causa más útil de la IA principal de la persona (si tiene Gemini, la de Gemini)
+  const why = (): AiWhy => {
+    const ia = gKey ? 'Gemini' : 'OpenRouter';
+    const mine = fails.filter(f => f.ia === ia).map(f => f.kind);
+    const order: AiWhyKind[] = ['bad-key', 'quota', 'busy', 'network', 'timeout', 'unreadable', 'failed', 'no-model'];
+    return { ia, kind: order.find(k => mine.includes(k)) || 'no-model' };
+  };
+  if (!tries.length) return { ok: false, reason: 'no-model', why: why() };
 
   let busy = false, slow = false, unreadable = false;
   for (let i = 0; i < tries.length; i++) {
     const left = deadline - Date.now();
-    if (left < 3000) { slow = true; break; }
+    if (left < 3000) { slow = true; fails.push({ ia: tries[i].ia, kind: 'timeout' }); break; }
     // Cada modelo tiene su parte del tiempo, para que uno lento no se lo gaste todo
     const share = Math.max(Math.min(left, 20_000), Math.floor(left / (tries.length - i)));
     const ctl = new AbortController();
@@ -380,18 +409,21 @@ async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: 
       if (!res.ok) {
         if (res.status === 429 || res.status >= 500) busy = true;
         if (res.status === 404 || res.status === 400) tries[i].onGone?.(); // modelo retirado: se vuelve a consultar la lista
+        fails.push({ ia: tries[i].ia, kind: await failKind(res) });
         continue;
       }
       const content = tries[i].read(await res.json());
       if (content && accept(content)) return { ok: true, content };
       unreadable = true;
+      fails.push({ ia: tries[i].ia, kind: 'unreadable' });
     } catch {
       if (ctl.signal.aborted) slow = true;
+      fails.push({ ia: tries[i].ia, kind: ctl.signal.aborted ? 'timeout' : 'network' });
     } finally {
       clearTimeout(timer);
     }
   }
-  return { ok: false, reason: unreadable ? 'unreadable' : busy ? 'busy' : slow ? 'timeout' : 'failed' };
+  return { ok: false, reason: unreadable ? 'unreadable' : busy ? 'busy' : slow ? 'timeout' : 'failed', why: why() };
 }
 
 // Prepara la foto del recibo para la IA. Antes se reducía a 1280 px por el lado largo y un recibo largo y
@@ -509,8 +541,8 @@ function recentDate(v: unknown): string | undefined {
 }
 
 export type ReceiptReadResult =
-  | { ok: true; result: ParsedVoiceResult; results: ParsedVoiceResult[]; bank?: string; offline?: boolean }
-  | { ok: false; reason: AiFail };
+  | { ok: true; result: ParsedVoiceResult; results: ParsedVoiceResult[]; bank?: string; offline?: boolean; why?: AiWhy }
+  | { ok: false; reason: AiFail; why?: AiWhy };
 
 // Una o varias fotos del MISMO recibo (un recibo largo puede venir en 2 o más fotos, de arriba hacia abajo).
 // Primero con la IA de la persona (Gemini y luego OpenRouter, modelo por modelo); si ninguna responde o no
@@ -518,7 +550,7 @@ export type ReceiptReadResult =
 export async function readReceiptWithAi(file: File | File[], categories: { label: string; isCustom?: boolean }[]): Promise<ReceiptReadResult> {
   const files = Array.isArray(file) ? file.slice(0, 4) : [file];
   const customLabels = categories.filter(c => c.isCustom).map(c => c.label);
-  const ai = getAiKey() ? await readReceiptAi(files, customLabels) : ({ ok: false, reason: 'no-key' } as const);
+  const ai = getAiKey() ? await readReceiptAi(files, customLabels) : ({ ok: false, reason: 'no-key', why: undefined } as const);
   if (ai.ok) return ai;
   const offline = await readReceiptOffline(files).catch(() => null);
   if (!offline?.total) return ai;
@@ -534,7 +566,7 @@ export async function readReceiptWithAi(file: File | File[], categories: { label
     ...(date ? { date } : {}),
     ...(printedTime(offline.time, date) ? { time: printedTime(offline.time, date) } : {}),
   };
-  return { ok: true, result, results: [result], offline: true };
+  return { ok: true, result, results: [result], offline: true, why: ai.why };
 }
 
 async function readReceiptAi(files: File[], customLabels: string[]): Promise<ReceiptReadResult> {

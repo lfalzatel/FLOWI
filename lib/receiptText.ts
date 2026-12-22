@@ -29,16 +29,23 @@ export function parseAmountText(raw: string): number | undefined {
 // Números con forma de valor: con separador de miles (45.900, 1,250,000), de 4 a 7 cifras seguidas, o
 // con signo de pesos aunque sean pequeños ("$-58,00" de un cobro del banco)
 const AMOUNT = /\$\s?-?\s?\d{1,3}(?:[.,]\d{2})?(?![\d.,])|-?\$?\s?(?:\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:[.,]\d{2})?(?!\d)/g;
+// Números que nunca son plata, aunque estén en cualquier renglón: el celular (323 379 0999), una referencia
+// con letras (M00076619), los que empiezan por cero y los de 9 o más cifras seguidas
+const NOT_MONEY = /\b3\d{2}([ .-]?)\d{3}\1\d{4}\b|\b(?!cop|s\d)[a-z]+-?\d{4,}\w*|\b[a-z]*0\d{3,}\w*|\b\d{9,}\b/gi;
 const amountsIn = (line: string) =>
-  (line.replace(DATE_OR_TIME, ' ').match(AMOUNT) || []).map(parseAmountText).filter((n): n is number => !!n && n < 100_000_000);
+  (line.replace(DATE_OR_TIME, ' ').replace(NOT_MONEY, ' ').match(AMOUNT) || []).map(parseAmountText).filter((n): n is number => !!n && n < 100_000_000);
 
 // Renglones que no son el valor de la compra
 const NOT_PRICE = /\bnit\b|tel[eé]?f?|\bcel\b|factura|resoluci|autoriz|cufe|\bcaja\b|cajero|\bc\.?c\b|documento|tarjeta|aprobaci|\bref\b|consecutivo|terminal/i;
 const NOT_TOTAL = /sub\s*-?\s*total|total\s*(?:de\s*)?(?:items?|art[ií]culos?|unidades|unid|iva|impuestos?|descuentos?|ahorro|productos)|efectivo|cambio|vueltas|recibido|propina\s*sugerida/i;
-const TOTAL = /total|a\s*pagar|neto|^valor\b|valor\s+(?:de\s+la\s+)?(?:operaci|transacci|compra|pagado|del\s+pago)/i;
+// "¿Cuánto?" es como lo dice Nequi (el lector a veces cambia el ¿ por otra letra)
+const TOTAL = /total|a\s*pagar|neto|^valor\b|^monto\b|cu[aá]nto\s*\??\s*(?:\$|$)|valor\s+(?:de\s+la\s+)?(?:operaci|transacci|compra|pagado|del\s+pago)/i;
+// Título de un dato que no es plata y que trae el número en el renglón de abajo ("Referencia", "Número Nequi")
+const ID_LABEL = /^\W*(?:referencia|(?:n[uú]mero|no\.?|nro\.?)\s+(?:de\s+)?(?:nequi|celular|cuenta|referencia|comprobante|aprobaci[oó]n|transacci[oó]n|operaci[oó]n)|celular|cuenta|llave|comprobante|cus|c[oó]digo)\b[^\d$]*$/i;
 
 export function parseReceiptText(text: string): ReceiptText {
-  const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const all = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const lines = all.map((l, i) => (i > 0 && ID_LABEL.test(all[i - 1]) && !l.includes('$') ? l.replace(/\d[\d.,]*/g, ' ').trim() : l));
   const out: ReceiptText = {};
 
   // Total: el valor mayor de los renglones que dicen TOTAL o A PAGAR (sin subtotal, IVA, efectivo ni cambio).

@@ -36,7 +36,7 @@ import { VoiceCommandCard } from './voice/VoiceCommandCard';
 import { VoiceTxCard } from './voice/VoiceTxCard';
 import { VoiceCategoryPicker } from './voice/VoiceCategoryPicker';
 import { saveVoiceItems } from './voice/saveVoiceItems';
-import { useReceiptReader } from './voice/useReceiptReader';
+import { aiWhyText, useReceiptReader } from './voice/useReceiptReader';
 import { useSpeechListener } from './voice/useSpeechListener';
 import { useVoiceInvest } from './voice/useVoiceInvest';
 import { VoiceInvestPanel } from './voice/VoiceInvestPanel';
@@ -86,7 +86,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 
   // Gasto por foto del recibo (voice/useReceiptReader)
-  const { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, readOffline, photoAsk, setPhotoAsk,
+  const { readKind, setReadKind, receiptStatus, setReceiptStatus, receiptError, receiptsLeft, readOffline, aiWhy, photoAsk, setPhotoAsk,
           receiptInputRef, retakeNextRef, handleReceiptFile, receiptPhoto, keepPhoto, setKeepPhoto } = useReceiptReader({
     user, profile, allCategories, payOptions, transactions, parsedResults, setParsedResults,
     beforeRead: () => {
@@ -556,7 +556,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 <span>
                   {readKind === 'movimientos'
                     ? (parsedResults.length === 1 ? tr('Leí 1 movimiento de tu banco. Revisa y borra los que no quieras; la foto no se guarda.') : tr('Leí {n} movimientos de tu banco. Revisa y borra los que no quieras; la foto no se guarda.', { n: parsedResults.length }))
-                    : readOffline ? tr('Leído con el lector del celular, sin IA: revisa el valor y la fecha antes de guardar. Con Gemini u OpenRouter conectados en Configuración se lee mejor, con los productos.')
+                    : readOffline ? `${tr('Leído con el lector del celular, sin IA: revisa el valor y la fecha antes de guardar.')} ${aiWhyText(aiWhy)}`
                     : receiptPhoto ? tr('Leído del recibo con IA. Revisa el valor antes de guardar.') : tr('Leído del recibo con IA. Revisa el valor antes de guardar; la foto no se guarda.')}
                   {receiptsLeft !== null && (receiptsLeft === 0
                     ? tr(' Este era tu último recibo de hoy; mañana se renuevan.')
@@ -564,11 +564,11 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 </span>
               </p>
             )}
-            {/* Leído sin IA: invitar a conectar Gemini (gratis, 3 toques) para leer los productos */}
-            {receiptStatus === 'done' && readOffline && aiStatus === 'idle' && (
+            {/* Leído sin IA: conectar Gemini solo si falta o si la llave no sirve (si está conectado y falló, no) */}
+            {receiptStatus === 'done' && readOffline && aiStatus === 'idle' && (!aiWhy || aiWhy.kind === 'bad-key') && (
               <button type="button" onClick={() => { onClose(); router.push('/configuracion#ia'); }}
                       className="w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5 border border-accent/50 text-accent bg-accent/10 hover:bg-accent/20 rounded-xl t-sq t-mono t-up">
-                ✨ {tr('Leer mejor: conectar Gemini gratis (3 toques)')}
+                ✨ {aiWhy ? tr('Volver a conectar {ia}', { ia: aiWhy.ia }) : tr('Leer mejor: conectar Gemini gratis (3 toques)')}
               </button>
             )}
             {receiptStatus === 'done' && readKind === 'recibo' && receiptPhoto && (
