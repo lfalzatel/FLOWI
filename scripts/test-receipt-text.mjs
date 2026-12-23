@@ -101,4 +101,45 @@ check('«¿Cuánto?» y el valor en el mismo renglón', parseReceiptText('¿Cuá
 check('$ leído como S y COP pegado', parseReceiptText('Total S45.900').total === 45900 && parseReceiptText('Total COP45900').total === 45900);
 check('dos columnas no parecen un celular', parseReceiptText('leche 325.000 4500').total === 325000);
 
+// Recibo de caja con códigos de producto y el TOTAL con las letras separadas (caso real)
+const caja = total => parseReceiptText(`INVERSIONES JOMARA SAS
+COMPROBANTE DE PAGO
+Fecha: 2026/12/24
+Hora : 12:05 a
+Descripcion
+Item U.M Pre-Uni Cant Total
+GASEOSA POSTOBON 3125 DUO GRT LIQ
+4944 UNI 15,100 1 15,100*
+CILANTRO kg A GRANEL
+900234 KG 17,000 0.190 3,230
+LECHE MUA SEMIDESC
+6113 SIX 4,400 1 26,400
+${total}`);
+const conTotal = caja('T O T A L ............ $141,354\nOtros : 007 TARJETA DEBITO 141,354');
+check('TOTAL con letras separadas', conTotal.total === 141354 && conTotal.sure === true);
+const conTarjeta = caja('T A T T . A L .... N\nOtros 007 TARJETA DEBITO 141,354');
+check('sin leer TOTAL: lo pagado con tarjeta', conTarjeta.total === 141354 && conTarjeta.sure === true);
+const cortado = caja('');
+check('el código del producto no es el total', cortado.total === 26400 && !cortado.sure);
+check('fecha año/mes/día con barras', conTotal.date === '2026-12-24');
+
+// Limpieza de la foto (lib/receiptClean.ts): papel con media hoja en sombra sobre una tela oscura
+const cleanJs = path.join(outDir, 'receiptClean.mjs');
+fs.writeFileSync(cleanJs, ts.transpileModule(fs.readFileSync(path.join(root, 'lib/receiptClean.ts'), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText);
+const { cleanReceiptPixels } = await import(pathToFileURL(cleanJs).href);
+const w = 300, h = 300, foto = new Uint8Array(w * h);
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  const papel = x > 80 && x < 220;
+  const letra = papel && y % 20 < 3 && x > 100 && x < 200 && x % 8 < 3;
+  const luz = y < 150 ? 210 : 110;
+  foto[y * w + x] = !papel ? 15 + (x * 7 + y * 3) % 12 : letra ? luz * 0.4 : luz;
+}
+const limpia = cleanReceiptPixels(foto, w, h);
+check('las letras quedan oscuras con luz y en sombra', limpia[40 * w + 105] < 60 && limpia[240 * w + 105] < 60);
+check('el papel queda blanco con luz y en sombra', limpia[50 * w + 150] > 240 && limpia[250 * w + 150] > 240);
+check('la tela del fondo desaparece', limpia[150 * w + 30] === 255 && limpia[150 * w + 280] === 255);
+check('pantallazo oscuro: se deja la foto original', cleanReceiptPixels(new Uint8Array(w * h).fill(20), w, h) === null);
+
 if (fails) { console.log(`\n${fails} prueba(s) fallaron`); process.exit(1); }

@@ -4,6 +4,7 @@
 
 export interface ReceiptText {
   total?: number;
+  sure?: boolean;  // el total salió de un renglón de TOTAL o de pago (no es solo el valor más alto)
   date?: string;   // AAAA-MM-DD tal como está impresa (quien la usa revisa que sea reciente)
   time?: string;   // como está impresa ("10:37 p.m.")
   merchant?: string;
@@ -35,6 +36,17 @@ const NOT_MONEY = /\b3\d{2}([ .-]?)\d{3}\1\d{4}\b|\b(?!cop|s\d)[a-z]+-?\d{4,}\w*
 const amountsIn = (line: string) =>
   (line.replace(DATE_OR_TIME, ' ').replace(NOT_MONEY, ' ').match(AMOUNT) || []).map(parseAmountText).filter((n): n is number => !!n && n < 100_000_000);
 
+// Con separador de miles o signo de pesos: es un precio seguro. Un número pegado ("900234") puede ser el código del producto
+const PRICE_LIKE = /\$|\d[.,]\d{3}(?!\d)/;
+const pricesIn = (line: string) => amountsIn((line.replace(NOT_MONEY, ' ').match(AMOUNT) || []).filter(a => PRICE_LIKE.test(a)).join('  '));
+
+// Lo pagado con tarjeta o transferencia es igual al total ("TARJETA DEBITO 141,354")
+const PAID = /tarjeta\s*(?:de\s*)?(?:d[eé]b|cr[eé]d)|\bt\.?\s*(?:d[eé]bito|cr[eé]dito)|dat[aá]fono|transferencia|\bnequi\b|daviplata/i;
+// Títulos de las columnas ("Item U.M Pre-Uni Cant Total"): ese "Total" no es el del recibo
+const HEADER = /\bcant\b|cantidad|pre-?\s?uni|descripci|vr\.?\s*unit/i;
+// "T O T A L" (letras separadas) → "TOTAL"
+const joinSpaced = (l: string) => l.replace(/(^|[^A-Za-zÀ-ÿ\d])((?:[A-ZÁÉÍÓÚÑ][ .]){3,}[A-ZÁÉÍÓÚÑ])(?![A-Za-zÀ-ÿ\d])/g, (_, pre, w) => pre + w.replace(/[ .]/g, ''));
+
 // Renglones que no son el valor de la compra
 const NOT_PRICE = /\bnit\b|tel[eé]?f?|\bcel\b|factura|resoluci|autoriz|cufe|\bcaja\b|cajero|\bc\.?c\b|documento|tarjeta|aprobaci|\bref\b|consecutivo|terminal/i;
 const NOT_TOTAL = /sub\s*-?\s*total|total\s*(?:de\s*)?(?:items?|art[ií]culos?|unidades|unid|iva|impuestos?|descuentos?|ahorro|productos)|efectivo|cambio|vueltas|recibido|propina\s*sugerida/i;
@@ -44,22 +56,27 @@ const TOTAL = /total|a\s*pagar|neto|^valor\b|^monto\b|cu[aá]nto\s*\??\s*(?:\$|$
 const ID_LABEL = /^\W*(?:referencia|(?:n[uú]mero|no\.?|nro\.?)\s+(?:de\s+)?(?:nequi|celular|cuenta|referencia|comprobante|aprobaci[oó]n|transacci[oó]n|operaci[oó]n)|celular|cuenta|llave|comprobante|cus|c[oó]digo)\b[^\d$]*$/i;
 
 export function parseReceiptText(text: string): ReceiptText {
-  const all = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const lines = all.map((l, i) => (i > 0 && ID_LABEL.test(all[i - 1]) && !l.includes('$') ? l.replace(/\d[\d.,]*/g, ' ').trim() : l));
+  const all = text.split(/\r?\n/).map(l => joinSpaced(l.replace(/\s+/g, ' ').trim())).filter(Boolean);
+  const lines = all.map((l, i) => (i > 0 && ID_LABEL.test(all[i - 1]) && !l.includes('$') && l.search(DATE_OR_TIME) < 0 ? l.replace(/\d[\d.,]*/g, ' ').trim() : l));
   const out: ReceiptText = {};
 
   // Total: el valor mayor de los renglones que dicen TOTAL o A PAGAR (sin subtotal, IVA, efectivo ni cambio).
   // Si el renglón no trae el número, suele venir en el renglón siguiente.
   const fromTotals: number[] = [];
   lines.forEach((l, i) => {
-    if (!TOTAL.test(l) || NOT_TOTAL.test(l) || NOT_PRICE.test(l)) return;
+    if (!TOTAL.test(l) || NOT_TOTAL.test(l) || NOT_PRICE.test(l) || HEADER.test(l)) return;
     const here = amountsIn(l);
     fromTotals.push(...(here.length ? here : amountsIn(lines[i + 1] || '')));
   });
-  if (fromTotals.length) out.total = Math.max(...fromTotals);
+  const paid = lines.filter(l => PAID.test(l) && !NOT_TOTAL.test(l)).flatMap(pricesIn);
+  if (fromTotals.length) { out.total = Math.max(...fromTotals); out.sure = true; }
+  else if (paid.length) { out.total = Math.max(...paid); out.sure = true; }
   else {
     // Sin la palabra TOTAL: el valor más alto de los renglones con precios (sin efectivo ni cambio)
-    const all = lines.filter(l => !NOT_PRICE.test(l) && !NOT_TOTAL.test(l)).flatMap(amountsIn);
+    // Primero los que tienen forma de precio; los números pegados pueden ser códigos de producto.
+    const rest = lines.filter(l => !NOT_PRICE.test(l) && !NOT_TOTAL.test(l));
+    const priced = rest.flatMap(pricesIn);
+    const all = priced.length ? priced : rest.flatMap(amountsIn);
     if (all.length) out.total = Math.max(...all);
   }
 
