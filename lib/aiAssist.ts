@@ -33,7 +33,8 @@ function storageRemove(key: string) {
 }
 
 const GEMINI_KEY = 'flowi_gemini_key';
-const GEMINI_MODELS_CACHE = 'flowi_gemini_models';
+const GEMINI_MODELS_CACHE = 'flowi_gemini_models_2'; // _2: ahora incluye los "lite"
+const GEMINI_SPENT = 'flowi_gemini_spent'; // modelos sin cupo hoy: { modelo: hasta cuándo }
 
 export function getOpenRouterKey(): string | null {
   return storageGet(KEY_STORAGE);
@@ -55,6 +56,7 @@ export function disconnectAi() {
 export function disconnectGemini() {
   storageRemove(GEMINI_KEY);
   storageRemove(GEMINI_MODELS_CACHE);
+  storageRemove(GEMINI_SPENT);
 }
 
 // ── Gemini (Google AI Studio) con la llave gratuita de la persona ─────────
@@ -76,7 +78,8 @@ async function failKind(res: Response): Promise<AiWhyKind> {
 }
 
 // Los modelos de Google cambian: se consultan y se eligen los "flash" (rápidos y con cupo gratis amplio):
-// primero los completos y estables más nuevos; los "lite" y los de prueba quedan de respaldo.
+// primero los completos y estables más nuevos y después los "lite". Google da a cada modelo su propio cupo
+// gratis: si a uno se le acaba, el siguiente todavía puede leer.
 async function listGeminiModels(key: string): Promise<string[]> {
   const res = await fetch(`${GEMINI_API}/models?pageSize=1000`, { headers: { 'x-goog-api-key': key } });
   if (!res.ok) throw new AiHttpError(await failKind(res));
@@ -87,7 +90,9 @@ async function listGeminiModels(key: string): Promise<string[]> {
     .filter((id: string) => /^gemini-/.test(id) && /flash/.test(id) && !/image|tts|audio|live|embedding|native|computer|robotics/.test(id));
   const version = (id: string) => (/flash-latest$/.test(id) ? 99 : Number(id.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1] || 0));
   const score = (id: string) => (/lite/.test(id) ? 2000 : 0) + (/preview|exp/.test(id) ? 1000 : 0) - version(id);
-  return ids.sort((a, b) => score(a) - score(b)).slice(0, 3);
+  ids.sort((a, b) => score(a) - score(b));
+  const lite = ids.filter(id => /lite/.test(id));
+  return [...ids.filter(id => !/lite/.test(id)).slice(0, 3), ...lite.slice(0, 2)];
 }
 
 async function getGeminiModels(key: string): Promise<string[]> {
@@ -103,6 +108,25 @@ async function getGeminiModels(key: string): Promise<string[]> {
   return models;
 }
 
+// Cupo agotado (429): Google dice si es el del día o el del minuto, y cuánto esperar
+export function readQuota(body: string): { day: boolean; waitMs?: number } {
+  const day = /PerDay/i.test(body) || /limit:\s*0\b/.test(body);
+  const s = body.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1];
+  return { day, ...(s ? { waitMs: Math.ceil(Number(s) * 1000) } : {}) };
+}
+// El cupo del día vuelve a medianoche del Pacífico: se anota para no perder tiempo con ese modelo
+function spentGemini(): Record<string, number> {
+  try {
+    const all = JSON.parse(storageGet(GEMINI_SPENT) || '{}');
+    return Object.fromEntries(Object.entries(all).filter(([, until]) => Number(until) > Date.now())) as Record<string, number>;
+  } catch { return {}; }
+}
+function markGeminiSpent(model: string) {
+  const la = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const left = 86_400_000 - (la.getHours() * 3600 + la.getMinutes() * 60 + la.getSeconds()) * 1000;
+  storageSet(GEMINI_SPENT, JSON.stringify({ ...spentGemini(), [model]: Date.now() + left }));
+}
+
 /** Guarda la llave de Gemini si funciona (la prueba consultando los modelos) */
 export async function connectGemini(raw: string): Promise<boolean> {
   const key = raw.trim();
@@ -110,6 +134,7 @@ export async function connectGemini(raw: string): Promise<boolean> {
   const models = await listGeminiModels(key).catch(() => null);
   if (!models?.length) return false;
   storageSet(GEMINI_KEY, key);
+  storageRemove(GEMINI_SPENT);
   storageSet(GEMINI_MODELS_CACHE, JSON.stringify({ at: Date.now(), models }));
   return true;
 }
@@ -342,7 +367,10 @@ async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: 
   const tries: { ia: AiWhy['ia']; name: string; run: (signal: AbortSignal) => Promise<Response>; read: (data: any) => string; onGone?: () => void }[] = [];
 
   if (gKey) {
-    for (const model of await getGeminiModels(gKey).catch(caught('Gemini'))) {
+    const all = await getGeminiModels(gKey).catch(caught('Gemini'));
+    const spent = spentGemini();
+    const withQuota = all.filter(m => !spent[m]);
+    for (const model of withQuota.length ? withQuota : all) {
       tries.push({
         ia: 'Gemini',
         name: model,
@@ -397,7 +425,19 @@ async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: 
   if (!tries.length) return { ok: false, reason: 'no-model', why: why() };
 
   let busy = false, slow = false, unreadable = false;
-  for (let i = 0; i < tries.length; i++) {
+  // Los ocupados o con el cupo del minuto lleno tienen una segunda oportunidad, después de esperar un poco
+  const first = tries.length;
+  const again: { t: (typeof tries)[number]; waitMs: number }[] = [];
+  for (let i = 0; ; i++) {
+    if (i === first && again.length) {
+      const next = again.sort((x, y) => x.waitMs - y.waitMs)[0];
+      // Solo si la espera es corta y queda tiempo para leer
+      if (next.waitMs <= 35_000 && deadline - Date.now() - next.waitMs > 10_000) {
+        await new Promise(r => setTimeout(r, next.waitMs));
+        tries.push(next.t);
+      }
+    }
+    if (i >= tries.length) break;
     const left = deadline - Date.now();
     if (left < 3000) { slow = true; fails.push({ ia: tries[i].ia, kind: 'timeout' }); break; }
     // Cada modelo tiene su parte del tiempo, para que uno lento no se lo gaste todo
@@ -409,6 +449,9 @@ async function askAi(a: AskArgs): Promise<{ ok: true; content: string } | { ok: 
       if (!res.ok) {
         if (res.status === 429 || res.status >= 500) busy = true;
         if (res.status === 404 || res.status === 400) tries[i].onGone?.(); // modelo retirado: se vuelve a consultar la lista
+        const quota = res.status === 429 ? readQuota(await res.clone().text().catch(() => '')) : null;
+        if (quota?.day && tries[i].ia === 'Gemini') markGeminiSpent(tries[i].name);
+        if (i < first && (res.status >= 500 || (quota && !quota.day && quota.waitMs))) again.push({ t: tries[i], waitMs: quota?.waitMs || 2500 });
         fails.push({ ia: tries[i].ia, kind: await failKind(res) });
         continue;
       }
