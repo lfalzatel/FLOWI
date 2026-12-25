@@ -1,6 +1,8 @@
 // Saca el total, la fecha, la hora y el comercio del TEXTO de un recibo leído en el celular (sin IA).
-// Es el último recurso cuando ninguna IA responde: menos preciso que la IA (no separa productos),
+// Es el último recurso cuando ninguna IA responde: menos preciso que la IA,
 // pero nunca depende de internet ni de cuentas. Sin dependencias, para poder probarlo solo.
+
+import { parseReceiptItems, type TextItem } from './receiptTextItems';
 
 export interface ReceiptText {
   total?: number;
@@ -8,6 +10,7 @@ export interface ReceiptText {
   date?: string;   // AAAA-MM-DD tal como está impresa (quien la usa revisa que sea reciente)
   time?: string;   // como está impresa ("10:37 p.m.")
   merchant?: string;
+  items?: TextItem[]; // productos, si se reconocen
   description?: string; // el concepto de un comprobante del banco ("Cargo por impuesto 4x1.000")
 }
 
@@ -78,6 +81,14 @@ export function parseReceiptText(text: string): ReceiptText {
     const priced = rest.flatMap(pricesIn);
     const all = priced.length ? priced : rest.flatMap(amountsIn);
     if (all.length) out.total = Math.max(...all);
+  }
+
+  // Productos. Si cuadran con el total, además corrigen una cifra mal leída; sin total, la suma es lo mejor que hay
+  if (out.total) {
+    const got = parseReceiptItems(lines, fromTotals.concat(paid));
+    if (got.items.length) out.items = got.items;
+    if (got.total) { out.total = got.total; out.sure = true; }
+    else if (!out.sure && got.items.length > 1) out.total = got.items.reduce((a, i) => a + i.total, 0);
   }
 
   // Fecha: 15/12/2026, 15-12-26, 2026-12-15 (en Colombia el día va primero), «20 diciembre 2026»

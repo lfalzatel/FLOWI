@@ -13,7 +13,10 @@ const js = ts.transpileModule(fs.readFileSync(path.join(root, 'lib/receiptText.t
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 const out = path.join(outDir, 'receiptText.mjs');
-fs.writeFileSync(out, js);
+fs.writeFileSync(out, js.replace("'./receiptTextItems'", "'./receiptTextItems.mjs'"));
+fs.writeFileSync(path.join(outDir, 'receiptTextItems.mjs'), ts.transpileModule(fs.readFileSync(path.join(root, 'lib/receiptTextItems.ts'), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText);
 const { parseReceiptText, parseAmountText } = await import(pathToFileURL(out).href);
 
 let fails = 0;
@@ -51,7 +54,7 @@ const sinTotal = parseReceiptText(`Panaderia El Trigal
 pan 2.500
 cafe 3.000
 gaseosa 4.200`);
-check('sin la palabra TOTAL: el valor mayor', sinTotal.total === 4200);
+check('sin la palabra TOTAL: la suma de los productos', sinTotal.total === 9700 && sinTotal.items.length === 3);
 check('sin fecha', sinTotal.date === undefined);
 
 const iso = parseReceiptText('Fecha 2026-11-30\nTotal $ 89.900');
@@ -120,8 +123,53 @@ check('TOTAL con letras separadas', conTotal.total === 141354 && conTotal.sure =
 const conTarjeta = caja('T A T T . A L .... N\nOtros 007 TARJETA DEBITO 141,354');
 check('sin leer TOTAL: lo pagado con tarjeta', conTarjeta.total === 141354 && conTarjeta.sure === true);
 const cortado = caja('');
-check('el código del producto no es el total', cortado.total === 26400 && !cortado.sure);
+check('el código del producto no es el total', cortado.total === 15100 + 3230 + 26400 && !cortado.sure);
 check('fecha año/mes/día con barras', conTotal.date === '2026-12-24');
+
+// Productos: lo que de verdad leyó el celular de una factura arrugada y con sombra (varias cifras mal leídas)
+const real = parseReceiptText(`COMPROBANTE DE PAGO
+Caja 1005-01 Turno: 1 CASTRILL
+Consec, $: - 7481 Fecha: 2026/12/24
+Hora + 12:05 a
+Cliente +: CONSUMIDOR FINAL VENTAS DE CO
+Descripcion .
+Ttem —U,M Pre-Uni; Cant Total
+GASEOSA POSTOBON 3125m1 DUO GRT LIQ
+4944 UNI 15.10 1 15,100
+GASEOSA COCA COLA (2.51 ORIG
+4882 UNI 9,350 1 9,350*
+PANELA REAL DULCINELA 908g COQUITO
+4284 UNI. 7,850 1 7,850
+PAÑELA REAL DULCINELA 908g COQUITO
+4284 UNI 7,850 1 7,850 |
+MIX VEGETÁLES SAN MIGUEL 500g CONGELADOS
+6790 UNI - 12,350 1 12,350
+PASTEL POLLO TROCIFRES 4909
+1985 UNI 25,950 1% 23,950
+CROQUETAS YUCA MAFRY 980g CONGELADOR -
+3522 UNI 17,350 1 17,350 "A
+CILANTRO kg A GRANEL N f
+900234 KG 17,000 0.190 3,20, Y
+PINENTON ROJO Ko A GRANEL — 4 '
+900100 KG 7,800 0.20 11,599 /
+MARACUYA kg A GRANEL HL 4
+900225 KG + 8,600 1.390 1.411,954
+CEBOLLA HUEVO BLANCA SIN PELAR: Kg GRANEL
+1. 900023 KG 6,290 0.705: 7 4,371 £Á
+LECHE MUA 1.11 SEMIDESC/DESLAC UNT y
+113 SIX - 4,400 1 26,400
+- ——— > TP ÍA
+TOTAL eddier.doo.s $141,384 ,— y
+Otros + 007 TARJETA DEBITO — 141.394`);
+check('salen los 12 productos', real.items?.length === 12);
+check('valores de cada producto', real.items?.map(i => i.total).join() === '15100,9350,7850,7850,12350,23950,17350,3230,1599,11954,4371,26400');
+check('la suma corrige la cifra mal leída del total', real.total === 141354);
+check('kilos y paquete de 6', real.items?.[9].qty === 1.39 && real.items[9].unit === 'kg' && real.items[11].qty === 6 && real.items[11].price === 4400);
+check('productos en un solo renglón', mercado.items?.map(i => `${i.name}=${i.total}`).join() === 'HUEVOS AA 30UND=16050,ARROZ DIANA 1KG=4450');
+const porCant = parseReceiptText('TIENDA LA 10\nPAN 2 3.000 6.000\nLECHE ENTERA\n2 x 3.500 7.000\nTOTAL 13.000');
+check('cantidad × precio, en uno o dos renglones', porCant.items?.map(i => `${i.qty}x${i.price}=${i.total}`).join() === '2x3000=6000,2x3500=7000');
+check('si TOTAL y la tarjeta coinciden, la suma no los cambia', parseReceiptText('ARROZ 4.000\nPAPA 5.000\nTOTAL 9.500\nTARJETA DEBITO 9.500').total === 9500);
+check('los comprobantes del banco no traen productos', !bbva.items && !nequi.items);
 
 // Limpieza de la foto (lib/receiptClean.ts): papel con media hoja en sombra sobre una tela oscura
 const cleanJs = path.join(outDir, 'receiptClean.mjs');

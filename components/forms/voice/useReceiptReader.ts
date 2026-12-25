@@ -52,7 +52,7 @@ export function useReceiptReader({ user, profile, allCategories, payOptions, tra
   const [receiptError, setReceiptError] = useState('');
   // Recibos que le quedan hoy (plan gratis); null = no mostrar
   const [receiptsLeft, setReceiptsLeft] = useState<number | null>(null);
-  // Leído con el lector del celular (sin IA): solo total, fecha y comercio
+  // Leído con el lector del celular (sin IA): total, fecha, comercio y, si se reconocen, productos
   const [readOffline, setReadOffline] = useState(false);
   const [aiWhy, setAiWhy] = useState<AiWhy | null>(null); // por qué no leyó la IA; null = no hay ninguna conectada
   // Foto del recibo achicada para guardarla con el gasto (solo recibos, no pantallazos del banco)

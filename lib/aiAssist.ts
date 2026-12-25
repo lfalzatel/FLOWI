@@ -589,7 +589,7 @@ export type ReceiptReadResult =
 
 // Una o varias fotos del MISMO recibo (un recibo largo puede venir en 2 o más fotos, de arriba hacia abajo).
 // Primero con la IA de la persona (Gemini y luego OpenRouter, modelo por modelo); si ninguna responde o no
-// tiene IA conectada, con el lector del celular (solo total, fecha y comercio, para que la persona revise).
+// tiene IA conectada, con el lector del celular (total, fecha, comercio y los productos que reconozca, para que la persona revise).
 export async function readReceiptWithAi(file: File | File[], categories: { label: string; isCustom?: boolean }[]): Promise<ReceiptReadResult> {
   const files = Array.isArray(file) ? file.slice(0, 4) : [file];
   const customLabels = categories.filter(c => c.isCustom).map(c => c.label);
@@ -601,6 +601,10 @@ export async function readReceiptWithAi(file: File | File[], categories: { label
   const guess = categorizeText(`${offline.description || ''} ${offline.merchant || ''}`.trim(), 'gasto', customLabels.map(label => ({ label, isCustom: true })));
   const category = matchCategory(guess.category, 'gasto', customLabels);
   const merchant = guess.merchant || offline.merchant;
+  const items = sanitizeReceiptItems(offline.items).map(it => {
+    const own = matchCategory(categorizeText(it.name, 'gasto', customLabels.map(label => ({ label, isCustom: true }))).category, 'gasto', customLabels);
+    return { ...it, category: own === 'Otros' ? category : own };
+  });
   const result: ParsedVoiceResult = {
     kind: 'transaction', type: 'gasto', amount: Math.round(offline.total), category,
     description: String(offline.description || merchant || category).slice(0, 80),
@@ -608,6 +612,7 @@ export async function readReceiptWithAi(file: File | File[], categories: { label
     ...(merchant ? { merchant } : {}),
     ...(date ? { date } : {}),
     ...(printedTime(offline.time, date) ? { time: printedTime(offline.time, date) } : {}),
+    ...(items.length ? { items } : {}),
   };
   return { ok: true, result, results: [result], offline: true, why: ai.why };
 }

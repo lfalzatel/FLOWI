@@ -556,7 +556,7 @@ export function VoiceAssistantModal({ onClose, onSelectParsed, onOpenManual, onS
                 <span>
                   {readKind === 'movimientos'
                     ? (parsedResults.length === 1 ? tr('Leí 1 movimiento de tu banco. Revisa y borra los que no quieras; la foto no se guarda.') : tr('Leí {n} movimientos de tu banco. Revisa y borra los que no quieras; la foto no se guarda.', { n: parsedResults.length }))
-                    : readOffline ? `${tr('Leído con el lector del celular, sin IA: revisa el valor y la fecha antes de guardar.')} ${aiWhyText(aiWhy)}`
+                    : readOffline ? `${(parsedResults[0] as any)?.items?.length ? tr('Leído con el lector del celular, sin IA: revisa el valor, la fecha y los productos antes de guardar.') : tr('Leído con el lector del celular, sin IA: revisa el valor y la fecha antes de guardar.')} ${aiWhyText(aiWhy)}`
                     : receiptPhoto ? tr('Leído del recibo con IA. Revisa el valor antes de guardar.') : tr('Leído del recibo con IA. Revisa el valor antes de guardar; la foto no se guarda.')}
                   {receiptsLeft !== null && (receiptsLeft === 0
                     ? tr(' Este era tu último recibo de hoy; mañana se renuevan.')
