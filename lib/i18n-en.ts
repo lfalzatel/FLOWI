@@ -4085,6 +4085,7 @@ export const EN: Record<string, string> = {
   'Marca un gasto como compartido': 'Mark an expense as shared',
   'Elige con quién y cuánto le toca a cada uno': 'Pick who with and how much each one owes',
   'Cobra por WhatsApp y marca cuando te paguen': 'Collect on WhatsApp and mark it when they pay',
+  'Leído con el lector del celular, sin IA: revisa el valor, la fecha y los productos antes de guardar.': 'Read by your phone, without AI: check the amount, date and products before saving.',
   'Leído con el lector del celular, sin IA: revisa el valor y la fecha antes de guardar.': 'Read by your phone, without AI: check the amount and date before saving.',
   'Gemini no está conectado en este celular.': 'Gemini isn’t connected on this phone.',
   '{ia} está conectado, pero llegó al límite gratis por ahora. Prueba más tarde.': '{ia} is connected, but it reached its free limit for now. Try later.',
